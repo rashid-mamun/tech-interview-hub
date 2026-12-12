@@ -4,7 +4,7 @@ title: 'Scenarios'
 ---
 
 
-## 101. Can inheritance be used purely for code reuse?
+## 154. Can inheritance be used purely for code reuse?
 
 Technically হ্যাঁ — অনেক ভাষায় inheritance ব্যবহার করে সহজেই parent class-এর method reuse করা যায়, কম্পাইলার কোনো বাধা দেয় না। কিন্তু এটি একটি **common এবং widely-recognized design mistake**, কারণ inheritance-এর সঠিক অর্থ হলো একটি **is-a substitutability relationship** (দেখুন প্রশ্ন ২), শুধু "কোড শেয়ার করা সুবিধাজনক" নয়। যদি দুটি class-এর মধ্যে সত্যিকারের conceptual is-a সম্পর্ক না থাকে, কিন্তু শুধু কিছু common method আছে বলে একটিকে আরেকটির subclass বানানো হয়, তাহলে এটি একটি ভুল abstraction তৈরি করে যা পরে maintain করা কঠিন হয়ে পড়ে।
 
@@ -39,9 +39,9 @@ class EmployeeDirectory {
 
 ---
 
-## 102. If all fields of a class are private, is the class automatically well encapsulated?
+## 155. If all fields of a class are private, is the class automatically well encapsulated?
 
-**না।** `private` field শুধু **data hiding** নিশ্চিত করে (দেখুন প্রশ্ন ১০), কিন্তু encapsulation-এর আসল পরীক্ষা হলো: object কি নিজের **invariant রক্ষা করতে পারছে**? যদি একটি class-এর সব field private কিন্তু প্রতিটির জন্য একটি unrestricted public setter থাকে, তাহলে সেই private-nesss কার্যত অর্থহীন হয়ে যায়:
+**না।** `private` field শুধু **data hiding** নিশ্চিত করে (দেখুন প্রশ্ন ১২), কিন্তু encapsulation-এর আসল পরীক্ষা হলো: object কি নিজের **invariant রক্ষা করতে পারছে**? যদি একটি class-এর সব field private কিন্তু প্রতিটির জন্য একটি unrestricted public setter থাকে, তাহলে সেই private-nesss কার্যত অর্থহীন হয়ে যায়:
 
 ```java
 class Account {
@@ -86,7 +86,7 @@ public List<Item> getItems() {
 
 ---
 
-## 103. Can a subclass violate the contract of its parent even if the code compiles?
+## 156. Can a subclass violate the contract of its parent even if the code compiles?
 
 **হ্যাঁ, absolutely।** Compiler শুধু **syntactic** সঠিকতা যাচাই করে — method signature মিলছে কিনা, return type compatible কিনা, ইত্যাদি। কিন্তু parent class-এর **semantic contract** (যেমন "এই method কখনো negative return করবে না", "এই collection ordered থাকবে", "এই method কখনো exception throw করবে না") compiler-এর কাছে অদৃশ্য — এটি শুধু documentation, convention, বা unit test-এর মাধ্যমে enforce হয়।
 
@@ -132,7 +132,7 @@ void resize(Rectangle r) {
 
 ---
 
-## 104. Why is a `Bird` class with a mandatory `fly()` method problematic if `Penguin` inherits from it?
+## 157. Why is a `Bird` class with a mandatory `fly()` method problematic if `Penguin` inherits from it?
 
 ```java
 class Bird {
@@ -187,7 +187,7 @@ class Penguin implements SwimmingBird {
 
 ---
 
-## 105. A class has many `if/else` checks based on object type. What OOP design problem might this indicate?
+## 158. A class has many `if/else` checks based on object type. What OOP design problem might this indicate?
 
 ```java
 double calculateArea(Shape shape) {
@@ -234,11 +234,11 @@ double calculateArea(Shape shape) {
 }
 ```
 
-এখন একটি নতুন shape (যেমন `Triangle`) যোগ করতে শুধু নতুন একটি class লিখলেই হয়, `calculateArea()`-এ কোনো পরিবর্তন লাগে না। যদি "type-check" আসলে "কোন algorithm ব্যবহার হবে" এই ধরনের সিদ্ধান্তকে represent করে (object-এর নিজস্ব identity-এর অংশ না হয়ে, বরং বাইরের একটি স্বাধীন পছন্দ হয়), তাহলে Strategy pattern (দেখুন প্রশ্ন ৭৪) আরও উপযুক্ত হতে পারে — উভয় সমাধানই মূল idea শেয়ার করে: **conditional branching-কে polymorphic dispatch দিয়ে প্রতিস্থাপন করা।**
+এখন একটি নতুন shape (যেমন `Triangle`) যোগ করতে শুধু নতুন একটি class লিখলেই হয়, `calculateArea()`-এ কোনো পরিবর্তন লাগে না। যদি "type-check" আসলে "কোন algorithm ব্যবহার হবে" এই ধরনের সিদ্ধান্তকে represent করে (object-এর নিজস্ব identity-এর অংশ না হয়ে, বরং বাইরের একটি স্বাধীন পছন্দ হয়), তাহলে Strategy pattern (দেখুন প্রশ্ন ৮৪) আরও উপযুক্ত হতে পারে — উভয় সমাধানই মূল idea শেয়ার করে: **conditional branching-কে polymorphic dispatch দিয়ে প্রতিস্থাপন করা।**
 
 ---
 
-## 106. A class handles validation, database access, email sending, logging, and business logic. What is wrong with the design?
+## 159. A class handles validation, database access, email sending, logging, and business logic. What is wrong with the design?
 
 ```java
 class OrderProcessor {
@@ -263,7 +263,7 @@ class OrderProcessor {
 }
 ```
 
-এই class-টির মূল সমস্যা হলো এটি একসাথে **অনেকগুলো সম্পূর্ণ ভিন্ন কারণে বদলাতে পারে** — validation rule বদলালে, database schema/technology বদলালে, email provider বদলালে, বা logging format বদলালে, প্রতিটি ক্ষেত্রেই এই একই class-টি touch করতে হবে। এই ধরনের class-কে প্রায়ই **God Object** বলা হয় (দেখুন প্রশ্ন ১১৬) — এটি অতিরিক্ত অনেক দায়িত্ব একা বহন করছে।
+এই class-টির মূল সমস্যা হলো এটি একসাথে **অনেকগুলো সম্পূর্ণ ভিন্ন কারণে বদলাতে পারে** — validation rule বদলালে, database schema/technology বদলালে, email provider বদলালে, বা logging format বদলালে, প্রতিটি ক্ষেত্রেই এই একই class-টি touch করতে হবে। এই ধরনের class-কে প্রায়ই **God Object** বলা হয় (দেখুন প্রশ্ন ১৬৯) — এটি অতিরিক্ত অনেক দায়িত্ব একা বহন করছে।
 
 এর ব্যবহারিক সমস্যা: এই class **unit test করা কঠিন** (business logic টেস্ট করতে গেলেও একটি real (বা mocked) database connection এবং SMTP client দরকার হয়ে পড়ে); **reuse করা কঠিন** (যদি কোনো অন্য জায়গায় শুধু validation logic দরকার হয়, পুরো class-সহ তার database/email dependency-ও টেনে আনতে হয়); এবং **একাধিক developer/team-এর একই file-এ কাজ করার সময় merge conflict বাড়ায়।**
 
@@ -321,7 +321,7 @@ class OrderProcessor {
 
 ---
 
-## 107. An interface contains many methods, but most implementing classes use only a few. What is wrong?
+## 160. An interface contains many methods, but most implementing classes use only a few. What is wrong?
 
 ```java
 interface Worker {
@@ -345,7 +345,7 @@ class Developer implements Worker {
 }
 ```
 
-এই ধরনের একটি বৃহৎ, "সবকিছু-সহ" interface-কে প্রায়ই **"fat interface"** বলা হয়। সমস্যা হলো এটি implementing class-দের এমন method implement করতে বাধ্য করে যা তাদের জন্য conceptually অপ্রাসঙ্গিক — এবং প্রায়ই দেখা যায় সেই class-গুলো সেই method-এর জন্য একটি empty body, বা একটি `throw new UnsupportedOperationException()` দিয়ে "কোনোরকমে compile করানো" implementation দেয় (যা প্রশ্ন ১০৪-এর `Penguin.fly()`-এর মতোই একটি LSP violation তৈরি করে)। এছাড়া `Worker` interface-এর কোনো একটি method-এর signature বদলালে, সেই method ব্যবহারই না-করা সব implementing class-কেও পুনরায় compile/পরিবর্তন করতে হয় — একটি অপ্রয়োজনীয় coupling তৈরি হয়।
+এই ধরনের একটি বৃহৎ, "সবকিছু-সহ" interface-কে প্রায়ই **"fat interface"** বলা হয়। সমস্যা হলো এটি implementing class-দের এমন method implement করতে বাধ্য করে যা তাদের জন্য conceptually অপ্রাসঙ্গিক — এবং প্রায়ই দেখা যায় সেই class-গুলো সেই method-এর জন্য একটি empty body, বা একটি `throw new UnsupportedOperationException()` দিয়ে "কোনোরকমে compile করানো" implementation দেয় (যা প্রশ্ন ১৫৭-এর `Penguin.fly()`-এর মতোই একটি LSP violation তৈরি করে)। এছাড়া `Worker` interface-এর কোনো একটি method-এর signature বদলালে, সেই method ব্যবহারই না-করা সব implementing class-কেও পুনরায় compile/পরিবর্তন করতে হয় — একটি অপ্রয়োজনীয় coupling তৈরি হয়।
 
 ### Which SOLID principle applies?
 
@@ -383,7 +383,7 @@ class TeamLead implements Coder, Manager { // যার যতগুলো role 
 
 ---
 
-## 108. Every time a new payment method is added, the existing payment class must be modified. Which principle is being violated?
+## 161. Every time a new payment method is added, the existing payment class must be modified. Which principle is being violated?
 
 ```java
 class PaymentService {
@@ -404,7 +404,7 @@ class PaymentService {
 
 ### How could interfaces, polymorphism, Strategy, or Factory help?
 
-`PaymentMethod` interface এবং Strategy/Factory pattern একসাথে ব্যবহার করে OCP অনুসরণ করা সম্ভব (দেখুন প্রশ্ন ২ এবং ৭৪):
+`PaymentMethod` interface এবং Strategy/Factory pattern একসাথে ব্যবহার করে OCP অনুসরণ করা সম্ভব (দেখুন প্রশ্ন ২ এবং ৮৪):
 
 ```java
 interface PaymentMethod {
@@ -435,7 +435,7 @@ class PaymentService {
 
 ---
 
-## 109. How would you design a Notification system supporting Email, SMS, and Push Notifications?
+## 162. How would you design a Notification system supporting Email, SMS, and Push Notifications?
 
 ### Which abstractions would you introduce?
 
@@ -492,11 +492,11 @@ class NotificationService {
 
 ### How would you add a new channel without modifying existing business logic?
 
-যেহেতু `NotificationService` এবং caller code শুধু `NotificationChannel` interface-এর ওপর নির্ভর করে (concrete implementation-এর ওপর নয়), তাই একটি নতুন channel (যেমন `WhatsAppChannel` বা `SlackChannel`) যোগ করতে শুধু একটি নতুন class লিখে `NotificationChannel` implement করতে হয়, এবং সেটিকে `channels` list-এ যোগ করতে হয় (dependency injection configuration-এ) — `NotificationService`-এর নিজের কোনো কোড বদলাতে হয় না। এটি একটি সরাসরি প্রয়োগ প্রশ্ন ১০৮-এ আলোচিত Open/Closed Principle-এর।
+যেহেতু `NotificationService` এবং caller code শুধু `NotificationChannel` interface-এর ওপর নির্ভর করে (concrete implementation-এর ওপর নয়), তাই একটি নতুন channel (যেমন `WhatsAppChannel` বা `SlackChannel`) যোগ করতে শুধু একটি নতুন class লিখে `NotificationChannel` implement করতে হয়, এবং সেটিকে `channels` list-এ যোগ করতে হয় (dependency injection configuration-এ) — `NotificationService`-এর নিজের কোনো কোড বদলাতে হয় না। এটি একটি সরাসরি প্রয়োগ প্রশ্ন ১৬১-এ আলোচিত Open/Closed Principle-এর।
 
 ---
 
-## 110. How would you design a Payment system supporting multiple payment methods?
+## 163. How would you design a Payment system supporting multiple payment methods?
 
 একটি সম্পূর্ণ payment system শুধু "কীভাবে charge করা হয়" (Strategy) না, বরং "কোন strategy তৈরি করা হবে" (Factory)-ও প্রয়োজন হতে পারে:
 
@@ -544,7 +544,7 @@ class CheckoutService {
 
 ---
 
-## 111. How would you design a Parking Lot system using OOP?
+## 164. How would you design a Parking Lot system using OOP?
 
 ### What main classes and relationships would you identify?
 
@@ -639,7 +639,7 @@ class Ticket {
 }
 ```
 
-এখানে মূল entity: `Vehicle` (এবং তার subtype), `ParkingSpot`, `ParkingFloor`, `ParkingLot`, `Ticket`, এবং সম্ভবত একটি `PaymentProcessor`/`FeeCalculator` (যা প্রশ্ন ১১০-এর ধরনেই design করা যায়)। সম্পর্কগুলো মূলত composition-based: একটি `ParkingLot`-এ একাধিক `ParkingFloor` **আছে**, একটি `ParkingFloor`-এ একাধিক `ParkingSpot` **আছে** — এগুলো "has-a" সম্পর্ক, "is-a" নয়।
+এখানে মূল entity: `Vehicle` (এবং তার subtype), `ParkingSpot`, `ParkingFloor`, `ParkingLot`, `Ticket`, এবং সম্ভবত একটি `PaymentProcessor`/`FeeCalculator` (যা প্রশ্ন ১৬৩-এর ধরনেই design করা যায়)। সম্পর্কগুলো মূলত composition-based: একটি `ParkingLot`-এ একাধিক `ParkingFloor` **আছে**, একটি `ParkingFloor`-এ একাধিক `ParkingSpot` **আছে** — এগুলো "has-a" সম্পর্ক, "is-a" নয়।
 
 ### Where would you use inheritance?
 
@@ -647,18 +647,18 @@ Inheritance ব্যবহৃত হয় `Vehicle` hierarchy-তে (`Car`, `
 
 ### Where would you use composition?
 
-Composition ব্যবহৃত হয় `ParkingLot`-`ParkingFloor`-`ParkingSpot` সম্পর্কে (has-a), এবং `ParkingSpot`-`Vehicle`-এর সম্পর্কেও (একটি spot একটি vehicle **ধরে রাখে**, কোনো spot নিজে একটি vehicle নয়)। এছাড়া `ParkingLot` যদি payment/fee-calculation logic-এর জন্য একটি আলাদা `FeeCalculator` বা `PaymentMethod` ব্যবহার করে (দেখুন প্রশ্ন ১১০), সেটিও composition — `ParkingLot` একটি payment-processing **রাখে**, নিজে একটি payment processor নয়। এই ধরনের বেশিরভাগ "system design" প্রশ্নে composition-ই প্রধান organizing tool হয়ে থাকে, inheritance শুধু সেইসব জায়গায় সীমাবদ্ধ থাকে যেখানে সত্যিকারের is-a সম্পর্ক এবং substitutability প্রয়োজন (যেমন `Vehicle` hierarchy)।
+Composition ব্যবহৃত হয় `ParkingLot`-`ParkingFloor`-`ParkingSpot` সম্পর্কে (has-a), এবং `ParkingSpot`-`Vehicle`-এর সম্পর্কেও (একটি spot একটি vehicle **ধরে রাখে**, কোনো spot নিজে একটি vehicle নয়)। এছাড়া `ParkingLot` যদি payment/fee-calculation logic-এর জন্য একটি আলাদা `FeeCalculator` বা `PaymentMethod` ব্যবহার করে (দেখুন প্রশ্ন ১৬৩), সেটিও composition — `ParkingLot` একটি payment-processing **রাখে**, নিজে একটি payment processor নয়। এই ধরনের বেশিরভাগ "system design" প্রশ্নে composition-ই প্রধান organizing tool হয়ে থাকে, inheritance শুধু সেইসব জায়গায় সীমাবদ্ধ থাকে যেখানে সত্যিকারের is-a সম্পর্ক এবং substitutability প্রয়োজন (যেমন `Vehicle` hierarchy)।
 
 ---
 
-## 112. How do you decide whether something should be a class, an interface, or just a simple function/data structure?
+## 165. How do you decide whether something should be a class, an interface, or just a simple function/data structure?
 
 সিদ্ধান্তটি নির্ভর করে concept-টি আসলে কী represent করছে তার ওপর:
 
 - **Simple function** উপযুক্ত যখন operation-টি stateless এবং কোনো object identity-র সাথে যুক্ত নয় — যেমন `calculateDistance(pointA, pointB)`, `formatDate(date)`। এখানে কোনো state maintain করার দরকার নেই, শুধু input থেকে output গণনা করতে হয়।
 - **Simple data structure** (struct, record, plain object) উপযুক্ত যখন প্রয়োজন শুধু data একসাথে group করা, কোনো significant behavior বা invariant enforcement ছাড়াই — যেমন `Point(x, y)`, `Coordinates(lat, lng)`।
 - **Class** উপযুক্ত যখন state এবং সেই state-কে রক্ষা/পরিবর্তনের rule (invariant) একসাথে দরকার — যেমন `BankAccount`, `Order`, যেখানে state পরিবর্তনের একটি নির্দিষ্ট, enforceable নিয়ম আছে।
-- **Interface** উপযুক্ত যখন একাধিক (সম্ভবত unrelated) implementation একই capability/contract মেনে চলবে, এবং caller সেই concrete implementation থেকে decoupled থাকতে চায় — যেমন `PaymentMethod`, `NotificationChannel` (দেখুন প্রশ্ন ১৭)।
+- **Interface** উপযুক্ত যখন একাধিক (সম্ভবত unrelated) implementation একই capability/contract মেনে চলবে, এবং caller সেই concrete implementation থেকে decoupled থাকতে চায় — যেমন `PaymentMethod`, `NotificationChannel` (দেখুন প্রশ্ন ১৯)।
 
 ### Why should every noun in a requirement not automatically become a class?
 
@@ -672,9 +672,9 @@ Composition ব্যবহৃত হয় `ParkingLot`-`ParkingFloor`-`Parking
 
 ---
 
-## 113. How do you decide between an interface and an abstract class?
+## 166. How do you decide between an interface and an abstract class?
 
-এই সিদ্ধান্তটি তিনটি মূল প্রশ্নের ওপর নির্ভর করে (দেখুন প্রশ্ন ১৮-এও এই আলোচনা বিস্তারিতভাবে আছে):
+এই সিদ্ধান্তটি তিনটি মূল প্রশ্নের ওপর নির্ভর করে (দেখুন প্রশ্ন ২০-এও এই আলোচনা বিস্তারিতভাবে আছে):
 
 ### Is shared implementation required?
 
@@ -682,7 +682,7 @@ Composition ব্যবহৃত হয় `ParkingLot`-`ParkingFloor`-`Parking
 
 ### Is shared state required?
 
-যদি সব subtype-এর একটি common field/state দরকার হয় (যেমন উপরে `ReportExporter`-এর `Clock clock`, দেখুন প্রশ্ন ১৬) — যা প্রতিটি subclass constructor-এর মাধ্যমে পায় — তাহলে abstract class উপযুক্ত, কারণ interface-এ (Java-তে) instance field রাখা যায় না। Shared state না থাকলে interface যথেষ্ট।
+যদি সব subtype-এর একটি common field/state দরকার হয় (যেমন প্রশ্ন ১৮-এর `Animal` abstract class-এর `name` field, যা প্রতিটি subclass `super(name)` দিয়ে constructor-এর মাধ্যমে পায়) — তাহলে abstract class উপযুক্ত, কারণ interface-এ (Java-তে) instance field রাখা যায় না; interface-এর field সবসময় `public static final` constant। Shared state না থাকলে interface যথেষ্ট।
 
 ### Are unrelated classes expected to support the same capability?
 
@@ -692,27 +692,27 @@ Composition ব্যবহৃত হয় `ParkingLot`-`ParkingFloor`-`Parking
 
 ---
 
-## 114. How do you decide between inheritance and composition?
+## 167. How do you decide between inheritance and composition?
 
 ### Is true behavioral substitutability present?
 
-মূল প্রশ্নটি হলো: "একটি child object কি সব জায়গায় parent object-এর জায়গায় নিরাপদে ব্যবহার করা যাবে, program-এর correctness না ভেঙেই?" (এটাই Liskov Substitution Principle-এর মূল test, দেখুন প্রশ্ন ১০৩)। যদি উত্তর হ্যাঁ হয় — সত্যিকারের is-a সম্পর্ক এবং behavioral compatibility আছে — তাহলে inheritance যুক্তিসঙ্গত। যদি সম্পর্কটি শুধু "কিছু common attribute/method আছে" (কিন্তু behavior সম্পূর্ণ compatible নয়, যেমন `Square`/`Rectangle` বা `Penguin`/`Bird`-এর `fly()` উদাহরণ) — তাহলে inheritance ভুল পছন্দ, এবং composition বা একটি ভিন্ন abstraction (যেমন capability-interface) বেশি উপযুক্ত।
+মূল প্রশ্নটি হলো: "একটি child object কি সব জায়গায় parent object-এর জায়গায় নিরাপদে ব্যবহার করা যাবে, program-এর correctness না ভেঙেই?" (এটাই Liskov Substitution Principle-এর মূল test, দেখুন প্রশ্ন ১৫৬)। যদি উত্তর হ্যাঁ হয় — সত্যিকারের is-a সম্পর্ক এবং behavioral compatibility আছে — তাহলে inheritance যুক্তিসঙ্গত। যদি সম্পর্কটি শুধু "কিছু common attribute/method আছে" (কিন্তু behavior সম্পূর্ণ compatible নয়, যেমন `Square`/`Rectangle` বা `Penguin`/`Bird`-এর `fly()` উদাহরণ) — তাহলে inheritance ভুল পছন্দ, এবং composition বা একটি ভিন্ন abstraction (যেমন capability-interface) বেশি উপযুক্ত।
 
 ### Is behavior likely to change independently?
 
-যদি একটি object-এর behavior-এর একটি অংশ (যেমন "কীভাবে discount গণনা করা হয়", বা "কীভাবে data serialize করা হয়") ভবিষ্যতে independently, runtime-এ, বা একাধিক ভিন্ন combination-এ বদলানোর সম্ভাবনা থাকে, তাহলে composition অনেক বেশি flexible: একটি আলাদা, injectable object (Strategy pattern, দেখুন প্রশ্ন ৭৪) সেই behavior-কে represent করতে পারে, এবং runtime-এই সেটি বদলানো যায়, নতুন subclass তৈরি না করেই। Inheritance এর তুলনায় rigid — behavior compile-time-এ class hierarchy দিয়ে fixed হয়ে যায়, এবং প্রতিটি নতুন combination-এর জন্য একটি নতুন subclass প্রয়োজন হতে পারে (দেখুন প্রশ্ন ৭৬-এর Decorator আলোচনায় combinatorial explosion সমস্যা)।
+যদি একটি object-এর behavior-এর একটি অংশ (যেমন "কীভাবে discount গণনা করা হয়", বা "কীভাবে data serialize করা হয়") ভবিষ্যতে independently, runtime-এ, বা একাধিক ভিন্ন combination-এ বদলানোর সম্ভাবনা থাকে, তাহলে composition অনেক বেশি flexible: একটি আলাদা, injectable object (Strategy pattern, দেখুন প্রশ্ন ৮৪) সেই behavior-কে represent করতে পারে, এবং runtime-এই সেটি বদলানো যায়, নতুন subclass তৈরি না করেই। Inheritance এর তুলনায় rigid — behavior compile-time-এ class hierarchy দিয়ে fixed হয়ে যায়, এবং প্রতিটি নতুন combination-এর জন্য একটি নতুন subclass প্রয়োজন হতে পারে (দেখুন প্রশ্ন ৮৬-এর Decorator আলোচনায় combinatorial explosion সমস্যা)।
 
 **সংক্ষিপ্ত heuristic:** "is-a এবং সবসময় সত্য" হলে inheritance বিবেচনা করা যায়; "has-a", "uses-a", বা "behavior পরিবর্তনশীল/pluggable" হলে composition প্রায় সবসময় নিরাপদ এবং flexible পছন্দ। সন্দেহ হলে composition-কে default হিসেবে বেছে নেওয়াই বেশিরভাগ আধুনিক OOP guideline-এর পরামর্শ ("favor composition over inheritance")।
 
 ---
 
-## 115. How does good OOP design improve testability?
+## 168. How does good OOP design improve testability?
 
 ভালো OOP design (clear responsibility, encapsulation, abstraction-based dependency) সরাসরি testability বাড়ায়, কারণ এটি একটি system-কে ছোট, স্বাধীনভাবে verify-যোগ্য অংশে ভাগ করে। একটি well-encapsulated object তার নিজের behavior-এর জন্য দায়ী, তাই সেই object-কে test করতে পুরো system চালানোর দরকার হয় না — শুধু সেই object-এর public contract-এর ওপর test লেখা যায়।
 
 ### Why are loosely coupled objects easier to test?
 
-যদি একটি class অন্য class-গুলোর সাথে **tightly coupled** হয় (যেমন সরাসরি `new DatabaseConnection()` করে ভেতরে ব্যবহার করা), তাহলে সেই class-কে test করতে গেলে একটি real database লাগবে — যা test-কে ধীর, fragile (network/environment-নির্ভর), এবং setup-জটিল করে তোলে। **Loosely coupled** design-এ (dependency injection দিয়ে interface পাস করা, দেখুন প্রশ্ন ১৭), test-এর সময় একটি lightweight fake/mock implementation পাঠানো যায়, যা কোনো external resource ছাড়াই দ্রুত, deterministic ফলাফল দেয়।
+যদি একটি class অন্য class-গুলোর সাথে **tightly coupled** হয় (যেমন সরাসরি `new DatabaseConnection()` করে ভেতরে ব্যবহার করা), তাহলে সেই class-কে test করতে গেলে একটি real database লাগবে — যা test-কে ধীর, fragile (network/environment-নির্ভর), এবং setup-জটিল করে তোলে। **Loosely coupled** design-এ (dependency injection দিয়ে interface পাস করা, দেখুন প্রশ্ন ১৯), test-এর সময় একটি lightweight fake/mock implementation পাঠানো যায়, যা কোনো external resource ছাড়াই দ্রুত, deterministic ফলাফল দেয়।
 
 ### How do abstractions help with mocks, fakes, or alternate implementations?
 
@@ -734,18 +734,18 @@ CheckoutService service = new CheckoutService(new FakePaymentGateway());
 // এখন CheckoutService-এর logic test করা যায়, real payment processor ছাড়াই
 ```
 
-যদি `CheckoutService` সরাসরি `StripeGateway` তৈরি করত (constructor-এর ভেতরে `new StripeGateway(...)`), তাহলে এই সহজ substitution সম্ভব হতো না — dependency injection-এর মাধ্যমে interface পাস করার সুযোগ থাকাটাই এই flexibility-র মূল কারণ। এই কারণেই "program to an interface" (প্রশ্ন ১১৭) নীতিটি শুধু flexibility-র জন্য নয়, testability-র জন্যও গুরুত্বপূর্ণ একটি design decision।
+যদি `CheckoutService` সরাসরি `StripeGateway` তৈরি করত (constructor-এর ভেতরে `new StripeGateway(...)`), তাহলে এই সহজ substitution সম্ভব হতো না — dependency injection-এর মাধ্যমে interface পাস করার সুযোগ থাকাটাই এই flexibility-র মূল কারণ। এই কারণেই "program to an interface" (প্রশ্ন ১৭০) নীতিটি শুধু flexibility-র জন্য নয়, testability-র জন্যও গুরুত্বপূর্ণ একটি design decision।
 
 ---
 
-## 116. What are common OOP code smells?
+## 169. What are common OOP code smells?
 
 **Code smell** হলো এমন একটি সংকেত যা নির্দেশ করে code-টি হয়তো compile ও run করছে ঠিকঠাক, কিন্তু তার underlying design-এ একটি সমস্যা লুকিয়ে আছে — এটি নিজে কোনো bug নয়, কিন্তু ভবিষ্যতে maintainability সমস্যা তৈরি করার সম্ভাবনা নির্দেশ করে।
 
 ### What are God Object, deep inheritance, duplicated behavior, feature envy, primitive obsession, and circular dependencies?
 
-- **God Object:** একটি single class যা অতিরিক্ত অনেক দায়িত্ব বহন করে (দেখুন প্রশ্ন ১০৬-এর `OrderProcessor` উদাহরণ) — validation, persistence, notification, business logic — সবকিছু একসাথে, যা SRP-এর সরাসরি লঙ্ঘন।
-- **Deep inheritance (hierarchy):** যখন একটি class hierarchy অনেকগুলো স্তর গভীর (যেমন `A → B → C → D → E`), তখন একটি নির্দিষ্ট method-এর actual behavior বুঝতে অনেকগুলো স্তর "ট্রেস" করতে হয়, এবং কোনো একটি স্তরে পরিবর্তন আনলে নিচের সব স্তরে অপ্রত্যাশিত প্রভাব পড়ার ঝুঁকি বাড়ে (fragile base class problem, প্রশ্ন ১০১-এ আলোচিত)।
+- **God Object:** একটি single class যা অতিরিক্ত অনেক দায়িত্ব বহন করে (দেখুন প্রশ্ন ১৫৯-এর `OrderProcessor` উদাহরণ) — validation, persistence, notification, business logic — সবকিছু একসাথে, যা SRP-এর সরাসরি লঙ্ঘন।
+- **Deep inheritance (hierarchy):** যখন একটি class hierarchy অনেকগুলো স্তর গভীর (যেমন `A → B → C → D → E`), তখন একটি নির্দিষ্ট method-এর actual behavior বুঝতে অনেকগুলো স্তর "ট্রেস" করতে হয়, এবং কোনো একটি স্তরে পরিবর্তন আনলে নিচের সব স্তরে অপ্রত্যাশিত প্রভাব পড়ার ঝুঁকি বাড়ে (fragile base class problem, প্রশ্ন ১৫৪-এ আলোচিত)।
 - **Duplicated behavior:** একই logic একাধিক জায়গায় copy-paste করা থাকা — একটি bug fix বা rule পরিবর্তন করতে হলে সব জায়গায় খুঁজে খুঁজে পরিবর্তন করতে হয়, এবং কোনো একটি জায়গা মিস হয়ে গেলে inconsistency তৈরি হয়।
 - **Feature envy:** একটি method যেটি নিজের class-এর data-র চেয়ে অন্য কোনো class-এর data নিয়ে বেশি কাজ করে — এটি ইঙ্গিত দেয় যে সেই method-টি হয়তো ভুল class-এ আছে, এটি বরং সেই অন্য class-এই থাকা উচিত ছিল (encapsulation দুর্বল হওয়ার একটি সংকেত)।
 - **Primitive obsession:** domain concept (যেমন money, email address, phone number) represent করতে plain primitive type (যেমন `double`, `String`) ব্যবহার করা, একটি dedicated value-object type তৈরি না করে — এর ফলে validation logic ছড়িয়ে-ছিটিয়ে থাকে এবং type system domain-নির্দিষ্ট ভুল (যেমন একটি email-এর জায়গায় ভুলবশত একটি phone number পাস করে দেওয়া, যেহেতু দুটোই `String`) ধরতে পারে না।
@@ -753,11 +753,11 @@ CheckoutService service = new CheckoutService(new FakePaymentGateway());
 
 ### How can these smells indicate design problems?
 
-এই smell-গুলোর প্রতিটিই একটি সাধারণ underlying সমস্যার ভিন্ন প্রকাশ: **responsibility ভুলভাবে বণ্টিত হয়েছে**, অথবা **coupling খুব বেশি, cohesion খুব কম** (দেখুন প্রশ্ন ১২০)। এগুলো compile-time বা এমনকি runtime error তৈরি করে না — code পুরোপুরি কাজ করতে পারে — কিন্তু এগুলো ভবিষ্যতে পরিবর্তন আনা কঠিন, ঝুঁকিপূর্ণ এবং ব্যয়বহুল করে তোলে। এই কারণেই code smell চেনা গুরুত্বপূর্ণ: এগুলো "এখনই ভাঙা" জিনিসের সংকেত নয়, বরং "ভবিষ্যতে সমস্যা তৈরি করবে" এমন জিনিসের প্রাথমিক সতর্কবার্তা।
+এই smell-গুলোর প্রতিটিই একটি সাধারণ underlying সমস্যার ভিন্ন প্রকাশ: **responsibility ভুলভাবে বণ্টিত হয়েছে**, অথবা **coupling খুব বেশি, cohesion খুব কম** (দেখুন প্রশ্ন ১৭৩)। এগুলো compile-time বা এমনকি runtime error তৈরি করে না — code পুরোপুরি কাজ করতে পারে — কিন্তু এগুলো ভবিষ্যতে পরিবর্তন আনা কঠিন, ঝুঁকিপূর্ণ এবং ব্যয়বহুল করে তোলে। এই কারণেই code smell চেনা গুরুত্বপূর্ণ: এগুলো "এখনই ভাঙা" জিনিসের সংকেত নয়, বরং "ভবিষ্যতে সমস্যা তৈরি করবে" এমন জিনিসের প্রাথমিক সতর্কবার্তা।
 
 ---
 
-## 117. What does "program to an interface, not an implementation" mean?
+## 170. What does "program to an interface, not an implementation" mean?
 
 এই নীতিটি বলে: caller code-কে সবসময় একটি **abstraction** (interface, বা abstract class)-এর ওপর নির্ভর করা উচিত, কোনো নির্দিষ্ট **concrete class**-এর ওপর সরাসরি নির্ভর করা উচিত নয় — এমনকি যদি বর্তমানে শুধুমাত্র একটি concrete implementation-ই বিদ্যমান থাকে।
 
@@ -781,28 +781,28 @@ class OrderService {
 
 ### Why does this improve flexibility and testability?
 
-**Flexibility:** যেহেতু `OrderService` কোনো নির্দিষ্ট database technology-র নাম জানে না, ভবিষ্যতে database বদলানো (MySQL থেকে PostgreSQL, বা এমনকি একটি সম্পূর্ণ ভিন্ন storage mechanism-এ) সম্ভব হয় শুধু একটি নতুন `OrderRepository` implementation লিখে, `OrderService`-এর কোনো কোড না ছুঁয়েই। **Testability:** test-এর সময় একটি real database-এর বদলে একটি in-memory fake `OrderRepository` পাস করা যায় (দেখুন প্রশ্ন ১১৫), যা test-কে দ্রুত এবং deterministic করে তোলে। মূলত এই নীতিটি হলো encapsulation এবং abstraction-এর একটি practical, actionable rule — "কোন জিনিসের ওপর নির্ভর করবো" সিদ্ধান্ত নেওয়ার সময় সবসময় সবচেয়ে narrow, stable contract বেছে নেওয়া, সবচেয়ে specific implementation নয়।
+**Flexibility:** যেহেতু `OrderService` কোনো নির্দিষ্ট database technology-র নাম জানে না, ভবিষ্যতে database বদলানো (MySQL থেকে PostgreSQL, বা এমনকি একটি সম্পূর্ণ ভিন্ন storage mechanism-এ) সম্ভব হয় শুধু একটি নতুন `OrderRepository` implementation লিখে, `OrderService`-এর কোনো কোড না ছুঁয়েই। **Testability:** test-এর সময় একটি real database-এর বদলে একটি in-memory fake `OrderRepository` পাস করা যায় (দেখুন প্রশ্ন ১৬৮), যা test-কে দ্রুত এবং deterministic করে তোলে। মূলত এই নীতিটি হলো encapsulation এবং abstraction-এর একটি practical, actionable rule — "কোন জিনিসের ওপর নির্ভর করবো" সিদ্ধান্ত নেওয়ার সময় সবসময় সবচেয়ে narrow, stable contract বেছে নেওয়া, সবচেয়ে specific implementation নয়।
 
 ---
 
-## 118. What does "encapsulate what varies" mean?
+## 171. What does "encapsulate what varies" mean?
 
 এই নীতিটি বলে: একটি system-এর যে অংশটি **সময়ের সাথে বদলাতে পারে বা একাধিক variant-এ থাকতে পারে**, সেটিকে চিহ্নিত করে একটি আলাদা, isolated abstraction-এর পেছনে "encapsulate" (বন্দি) করে রাখা উচিত, যাতে সেই পরিবর্তনশীল অংশটি বাকি, স্থিতিশীল code-কে প্রভাবিত না করে। বিপরীতভাবে, যা **বদলায় না**, সেটিকে stable code-এই রাখা যায়, কোনো অতিরিক্ত abstraction ছাড়াই।
 
-উদাহরণস্বরূপ, প্রশ্ন ৭৪-এর discount উদাহরণে: "discount কীভাবে গণনা করা হবে" — এই অংশটিই ভবিষ্যতে বদলাতে পারে (নতুন discount type যোগ হতে পারে), তাই সেটিকে `DiscountStrategy` interface-এর পেছনে encapsulate করা হয়েছে। কিন্তু "checkout-এর সময় discount apply করে final price বের করা" — এই overall workflow-টি স্থিতিশীল, তাই সেটি `PriceCalculator`-এর মধ্যে সরাসরি, plain code হিসেবে থেকে যায়।
+উদাহরণস্বরূপ, প্রশ্ন ৮৪-এর discount উদাহরণে: "discount কীভাবে গণনা করা হবে" — এই অংশটিই ভবিষ্যতে বদলাতে পারে (নতুন discount type যোগ হতে পারে), তাই সেটিকে `DiscountStrategy` interface-এর পেছনে encapsulate করা হয়েছে। কিন্তু "checkout-এর সময় discount apply করে final price বের করা" — এই overall workflow-টি স্থিতিশীল, তাই সেটি `PriceCalculator`-এর মধ্যে সরাসরি, plain code হিসেবে থেকে যায়।
 
 ### How does this idea appear in Strategy, Factory, and other patterns?
 
-- **Strategy:** "কোন algorithm ব্যবহার হবে" — এই পরিবর্তনশীল অংশটি একটি interface-এর পেছনে encapsulate করা হয় (দেখুন প্রশ্ন ৭৪), caller সেই variation থেকে সম্পূর্ণ অপরিবর্তিত থাকে।
-- **Factory Method/Abstract Factory:** "কোন concrete class-এর object তৈরি হবে" — এই পরিবর্তনশীল সিদ্ধান্তটি factory-র পেছনে encapsulate করা হয় (দেখুন প্রশ্ন ৭২), caller code শুধু abstraction-এর মাধ্যমে object পায়, creation logic-এর কোনো পরিবর্তনের প্রভাব caller-এ পৌঁছায় না।
-- **Decorator:** "কোন additional behavior যোগ করা হবে" — এই পরিবর্তনশীল combination-টি individual decorator class-এ encapsulate করা হয় (দেখুন প্রশ্ন ৭৬), মূল object-এর class স্পর্শ না করেই।
-- **Observer:** "কারা event-এ react করবে, এবং কীভাবে" — এই পরিবর্তনশীল অংশ (observer-দের তালিকা এবং তাদের individual behavior) subject class থেকে সম্পূর্ণ আলাদা রাখা হয় (দেখুন প্রশ্ন ৭৫)।
+- **Strategy:** "কোন algorithm ব্যবহার হবে" — এই পরিবর্তনশীল অংশটি একটি interface-এর পেছনে encapsulate করা হয় (দেখুন প্রশ্ন ৮৪), caller সেই variation থেকে সম্পূর্ণ অপরিবর্তিত থাকে।
+- **Factory Method/Abstract Factory:** "কোন concrete class-এর object তৈরি হবে" — এই পরিবর্তনশীল সিদ্ধান্তটি factory-র পেছনে encapsulate করা হয় (দেখুন প্রশ্ন ৮২), caller code শুধু abstraction-এর মাধ্যমে object পায়, creation logic-এর কোনো পরিবর্তনের প্রভাব caller-এ পৌঁছায় না।
+- **Decorator:** "কোন additional behavior যোগ করা হবে" — এই পরিবর্তনশীল combination-টি individual decorator class-এ encapsulate করা হয় (দেখুন প্রশ্ন ৮৬), মূল object-এর class স্পর্শ না করেই।
+- **Observer:** "কারা event-এ react করবে, এবং কীভাবে" — এই পরিবর্তনশীল অংশ (observer-দের তালিকা এবং তাদের individual behavior) subject class থেকে সম্পূর্ণ আলাদা রাখা হয় (দেখুন প্রশ্ন ৮৫)।
 
 মূলত এই একটি নীতিই বেশিরভাগ classic design pattern-এর অন্তর্নিহিত motivation — প্রতিটি pattern কোনো না কোনো নির্দিষ্ট ধরনের "variation"-কে কীভাবে সবচেয়ে ভালোভাবে isolate করা যায়, তার একটি প্রমাণিত সমাধান দেয়।
 
 ---
 
-## 119. Can a program use classes everywhere and still have poor OOP design?
+## 172. Can a program use classes everywhere and still have poor OOP design?
 
 **হ্যাঁ, absolutely — এবং এটি খুবই common।** শুধু `class` keyword ব্যবহার করা, বা syntax-level OOP feature (inheritance, method) ব্যবহার করা মানেই ভালো object-oriented design নয়। একটি খুবই সাধারণ উদাহরণ হলো **anemic domain model**: যেখানে সব class শুধু data ধারণ করে (fields + getter/setter), কোনো real behavior/logic ছাড়াই, এবং সব actual logic আলাদা "Service" বা "Manager" class-এ থাকে যা সেই data-object-গুলোকে বাইরে থেকে manipulate করে — এটি structurally OOP (classes ব্যবহার করছে) কিন্তু conceptually procedural programming, শুধু class syntax-এ মোড়ানো:
 
@@ -823,7 +823,7 @@ class OrderService {
 }
 ```
 
-এখানে `Order`-এর নিজের কোনো method নেই যা তার state protect করে — যেকোনো বাইরের code `order.status = "..."` লিখে সরাসরি বদলে দিতে পারে, encapsulation সম্পূর্ণভাবে অনুপস্থিত (দেখুন প্রশ্ন ১০২)।
+এখানে `Order`-এর নিজের কোনো method নেই যা তার state protect করে — যেকোনো বাইরের code `order.status = "..."` লিখে সরাসরি বদলে দিতে পারে, encapsulation সম্পূর্ণভাবে অনুপস্থিত (দেখুন প্রশ্ন ১৫৫)।
 
 ### What characteristics actually make a design object-oriented?
 
@@ -838,33 +838,33 @@ class OrderService {
 
 ---
 
-## 120. How would you evaluate whether an OOP design is good?
+## 173. How would you evaluate whether an OOP design is good?
 
 একটি design ভালো কিনা মূল্যায়ন করার জন্য কয়েকটি নির্দিষ্ট, actionable প্রশ্ন জিজ্ঞেস করা যায়, প্রতিটি এই ডকুমেন্টে আলোচিত ধারণাগুলোর সাথে সরাসরি সংযুক্ত:
 
 ### Are responsibilities clear?
 
-প্রতিটি class/module-এর কি একটি স্পষ্ট, single, describe-করা-সহজ দায়িত্ব আছে (SRP, প্রশ্ন ১০৬)? একটি class-এর নাম এবং তার actual content যদি না মেলে (যেমন একটি "Validator" class যেটা database access-ও করছে), সেটি একটি লাল পতাকা।
+প্রতিটি class/module-এর কি একটি স্পষ্ট, single, describe-করা-সহজ দায়িত্ব আছে (SRP, প্রশ্ন ১৫৯)? একটি class-এর নাম এবং তার actual content যদি না মেলে (যেমন একটি "Validator" class যেটা database access-ও করছে), সেটি একটি লাল পতাকা।
 
 ### Are object invariants protected?
 
-State পরিবর্তনের সব পথ কি controlled এবং validated (encapsulation, প্রশ্ন ৯, ১০২)? নাকি কোনো বাইরের code যেকোনো সময় object-কে একটি invalid state-এ ফেলে দিতে পারে?
+State পরিবর্তনের সব পথ কি controlled এবং validated (encapsulation, প্রশ্ন ১১, ১৫৫)? নাকি কোনো বাইরের code যেকোনো সময় object-কে একটি invalid state-এ ফেলে দিতে পারে?
 
 ### Is coupling reasonable?
 
-Class-গুলো কি একে অপরের internal implementation detail-এর ওপর নির্ভর করছে, নাকি শুধু stable abstraction-এর ওপর (প্রশ্ন ১১৭)? একটি class পরিবর্তন করলে কতগুলো অন্য class-এ ঢেউ ছড়ায় — এই সংখ্যা যত কম, coupling তত ভালো।
+Class-গুলো কি একে অপরের internal implementation detail-এর ওপর নির্ভর করছে, নাকি শুধু stable abstraction-এর ওপর (প্রশ্ন ১৭০)? একটি class পরিবর্তন করলে কতগুলো অন্য class-এ ঢেউ ছড়ায় — এই সংখ্যা যত কম, coupling তত ভালো।
 
 ### Is cohesion high?
 
-একটি class-এর ভেতরের সব field/method কি সত্যিকারের সম্পর্কিত এবং একে অপরের সাথে একসাথে কাজ করে (high cohesion), নাকি সেগুলো শুধু "কাকতালীয়ভাবে" একই class-এ রাখা হয়েছে (low cohesion, প্রায়ই God Object-এর লক্ষণ, প্রশ্ন ১১৬)?
+একটি class-এর ভেতরের সব field/method কি সত্যিকারের সম্পর্কিত এবং একে অপরের সাথে একসাথে কাজ করে (high cohesion), নাকি সেগুলো শুধু "কাকতালীয়ভাবে" একই class-এ রাখা হয়েছে (low cohesion, প্রায়ই God Object-এর লক্ষণ, প্রশ্ন ১৬৯)?
 
 ### Can the design be extended without modifying unrelated code?
 
-নতুন feature/variant যোগ করতে কি existing, ইতিমধ্যে-কাজ-করা code পরিবর্তন করতে হয়, নাকি শুধু নতুন code যোগ করলেই যথেষ্ট (Open/Closed Principle, প্রশ্ন ১০৮)? এই একটি প্রশ্নই প্রায়ই সবচেয়ে ভালোভাবে predict করে একটি codebase ভবিষ্যতে কতটা maintain করা সহজ হবে।
+নতুন feature/variant যোগ করতে কি existing, ইতিমধ্যে-কাজ-করা code পরিবর্তন করতে হয়, নাকি শুধু নতুন code যোগ করলেই যথেষ্ট (Open/Closed Principle, প্রশ্ন ১৬১)? এই একটি প্রশ্নই প্রায়ই সবচেয়ে ভালোভাবে predict করে একটি codebase ভবিষ্যতে কতটা maintain করা সহজ হবে।
 
 ### Is the design easy to test and understand?
 
-একটি নির্দিষ্ট class/method-এর behavior verify করতে কি পুরো system চালানোর দরকার হয়, নাকি সেটি isolation-এ test করা যায় (testability, প্রশ্ন ১১৫)? এবং একজন নতুন developer কি কোডটি পড়ে যুক্তিসঙ্গত সময়ে বুঝতে পারবে সেটি কী করছে এবং কেন?
+একটি নির্দিষ্ট class/method-এর behavior verify করতে কি পুরো system চালানোর দরকার হয়, নাকি সেটি isolation-এ test করা যায় (testability, প্রশ্ন ১৬৮)? এবং একজন নতুন developer কি কোডটি পড়ে যুক্তিসঙ্গত সময়ে বুঝতে পারবে সেটি কী করছে এবং কেন?
 
 এই ছয়টি প্রশ্নের কোনোটিরই একটি সহজ, yes/no, স্বয়ংক্রিয়ভাবে পরিমাপযোগ্য উত্তর নেই — ভালো OOP design মূল্যায়ন করা তাই সবসময় কিছুটা judgment-নির্ভর থেকে যায়। কিন্তু এই প্রশ্নগুলো ধারাবাহিকভাবে জিজ্ঞেস করার অভ্যাস একটি design-কে সময়ের সাথে সাথে ভালো দিকে চালিত করে, এবং এই পুরো document-এ আলোচিত প্রতিটি ধারণা (encapsulation, abstraction, SOLID principle, design pattern) আসলে এই ছয়টি মূল প্রশ্নেরই বিভিন্ন, নির্দিষ্ট প্রয়োগ।
 

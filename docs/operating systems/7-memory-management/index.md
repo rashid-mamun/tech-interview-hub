@@ -5,7 +5,7 @@ sidebar_label: 'Memory Management'
 ---
 
 
-## 27. What is the difference between a logical (virtual) address and a physical address?
+## 44. What is the difference between a logical (virtual) address and a physical address?
 
 ```mermaid
 flowchart LR
@@ -37,6 +37,35 @@ CPU যখন একটি logical (virtual) address generate করে, তখ�
 
 Logical এবং Physical address-এর এই separation-এর কারণেই **process isolation**, **memory protection**, এবং **virtual memory** সম্ভব হয়। ফলে প্রতিটি process মনে করে তার নিজস্ব memory রয়েছে, যদিও বাস্তবে একাধিক process একই physical RAM নিরাপদভাবে share করে।
 
+### What are dynamic loading, dynamic linking, and overlays?
+
+* **Dynamic loading:** program-এর একটি routine শুধু **প্রথমবার call হলে** memory-তে load হয় — কখনো ব্যবহৃত না হওয়া code (যেমন error handler) memory নেয় না। Program নিজেই এটি করে, OS-এর বিশেষ support লাগে না।
+* **Dynamic linking:** library compile-এর সময় program-এ copy হয় না (**static linking**-এর মতো), বরং **runtime-এ** যুক্ত হয়। Program-এ একটি ছোট **stub** থাকে যা প্রথম call-এ আসল library function খুঁজে নিজেকে তার address দিয়ে বদলে দেয়। এভাবেই **shared library** (Linux `.so`, Windows `.dll`) — সব process memory-তে একটিই copy share করে, আর library update করলে program আবার compile করতে হয় না। এর জন্য OS-এর সাহায্য লাগে (ভিন্ন process-এর memory-তে একই library map করা)।
+* **Overlays:** virtual memory আসার **আগের** কৌশল — program memory-র চেয়ে বড় হলে programmer নিজে তাকে কয়েকটি অংশে ভাগ করতেন; যে অংশ এখন দরকার শুধু সেটি memory-তে, শেষ হলে তার জায়গায় পরের অংশ (overlay) load। পুরো কাজ programmer-এর, OS-এর নয় — কঠিন ও ভুলপ্রবণ; virtual memory এই দায়িত্ব OS-কে দিয়ে দেয়।
+
+
+### When are program addresses bound to physical memory (address binding)?
+
+Source code-এর symbolic address (variable নাম) → compiler-এর relocatable address → শেষে physical address। এই **binding** তিন সময়ে হতে পারে:
+
+| Binding time | কখন | Logical = Physical? | উদাহরণ / প্রভাব |
+|---|---|---|---|
+| **Compile time** | Compile-এর সময়ই জানা process কোথায় বসবে | **হ্যাঁ** | Absolute code (MS-DOS `.COM`); অবস্থান বদলালে recompile |
+| **Load time** | Load-এর সময় ঠিক হয় | **হ্যাঁ** | Relocatable code; অবস্থান বদলালে reload |
+| **Execution time** | Runtime-এ, প্রতিটি access-এ | **না** — logical address-কেই তখন **virtual address** বলা হয় | Process চলাকালীন সরানো যায়; MMU লাগে — আধুনিক সব OS |
+
+**Exam trap:** logical ও physical address **শুধু execution-time binding-এ** আলাদা হয়।
+
+**Relocation register-এর সবচেয়ে সহজ MMU (numerical):** relocation (base) register = **14000**, limit register = **3000**
+
+* Logical address **346** → প্রথমে check: 346 < 3000 ✔ → physical = 14000 + 346 = **14346**
+* Logical address **3500** → 3500 ≥ 3000 → **trap** (addressing error), OS process-কে বন্ধ করে
+* Process-এর logical range **0 থেকে 2999**, physical range **14000 থেকে 16999**।
+
+User program কখনো physical address (14346) দেখে না — সে শুধু 0–2999-এর মধ্যে কাজ করে।
+
+**Address space-এর আকার:** m-bit logical address হলে logical address space = 2ᵐ byte; RAM-এর আকার 2ⁿ byte হলে physical address-এ n bit লাগে। যেমন 4 GB RAM = 2³² → 32-bit physical address।
+
 ### What hardware component translates logical addresses to physical addresses?
 
 Logical address থেকে physical address-এ translation করার কাজটি করে **Memory Management Unit (MMU)**। এটি একটি dedicated hardware component, যা modern processor-এ সাধারণত CPU-এর ভেতরেই integrated থাকে।
@@ -51,7 +80,7 @@ Logical address থেকে physical address-এ translation করার ক�
    * **Page Number**
    * **Offset**
 5. MMU প্রথমে **TLB**-তে translation খুঁজে দেখে। যদি TLB-তে না পাওয়া যায় (TLB miss), তাহলে page table থেকে সংশ্লিষ্ট **frame number** বের করে।
-6. এরপর **frame number** এবং **offset** একত্র করে final **physical address** তৈরি করা হয়।
+6. এরপর **physical address = frame number × page size + offset** তৈরি করা হয় — binary-তে এর মানে frame number-এর bit-গুলোর ঠিক পেছনে offset-এর bit-গুলো বসানো (concatenation), সাধারণ যোগ নয়।
 7. এই translated physical address ব্যবহার করেই RAM-এ actual read/write operation সম্পন্ন হয়।
 
 MMU-এর কারণে ordinary user process তার actual physical memory location সরাসরি ব্যবহার করে না। Operating System প্রয়োজন হলে page-কে অন্য physical frame-এ relocate করতে পারে; page table বা relocation information update করলেই হয়, process code পরিবর্তনের দরকার হয় না।
@@ -59,7 +88,7 @@ MMU-এর কারণে ordinary user process তার actual physical memor
 > **মনে রাখুন:** Virtual-memory enabled normal load/store-এ CPU virtual address ব্যবহার করে, MMU সেটিকে physical address-এ translate করে। Boot/physical mode, DMA এবং কিছু privileged/device operation এই simplified path-এর ব্যতিক্রম হতে পারে।
 
 
-## 28. What is the difference between internal and external fragmentation?
+## 45. What is the difference between internal and external fragmentation?
 
 ```mermaid
 flowchart TB
@@ -119,7 +148,21 @@ Compaction একটি **ব্যয়বহুল (costly)** operation, ক�
 > * **Internal Fragmentation = Allocated block-এর ভেতরে wasted space।**
 > * **External Fragmentation = Free memory block-গুলোর মাঝে ছড়িয়ে থাকা gaps, যেগুলো contiguous না হওয়ায় বড় allocation সম্ভব হয় না।**
 
-## 29. What is paging, and how does it solve the fragmentation problem?
+**Internal fragmentation numerical:** page size 2,048 byte, process size 72,766 byte
+
+* 72,766 / 2,048 = 35 পূর্ণ page, বাকি 72,766 − 35 × 2,048 = **1,086 byte**
+* তাই **36টি page** লাগবে; শেষ page-এ নষ্ট = 2,048 − 1,086 = **962 byte**
+* সবচেয়ে খারাপ ক্ষেত্রে (process 1 byte বেশি) প্রায় **একটি পুরো page** নষ্ট; গড়ে প্রতি process **অর্ধেক page**।
+
+**Page size-এর trade-off:** ছোট page → কম internal fragmentation, কিন্তু বড় page table ও বেশি TLB miss। বড় page → উল্টো।
+
+**External fragmentation কতটা গুরুতর — 50-percent rule:** First-fit-এর statistical analysis বলে, N টি allocated block থাকলে আরও প্রায় **0.5N** block fragmentation-এ নষ্ট হয় — অর্থাৎ memory-র প্রায় **এক-তৃতীয়াংশ ব্যবহারের অযোগ্য** হতে পারে।
+
+**Variable partition-এ hole কে পাবে (placement strategy):** first-fit (প্রথম যথেষ্ট বড় hole), best-fit (সবচেয়ে ছোট যথেষ্ট hole), worst-fit (সবচেয়ে বড় hole)। Simulation অনুযায়ী first-fit ও best-fit, worst-fit-এর চেয়ে ভালো; first-fit সাধারণত দ্রুততম। (Worked numerical দেখুন Dynamic Memory Allocation chapter-এ।)
+
+**External fragmentation-এর সমাধান:** (১) compaction — শুধু execution-time binding থাকলে সম্ভব; (২) process-কে non-contiguous হতে দেওয়া — **paging** ও **segmentation**।
+
+## 46. What is paging, and how does it solve the fragmentation problem?
 
 ```mermaid
 flowchart LR
@@ -154,6 +197,41 @@ Paging এই সমস্যাটি দূর করে কারণ—
 
 অতএব, base-page allocation-এর ক্ষেত্রে paging process-level **external fragmentation দূর করে**, তবে **internal fragmentation** ও page-table overhead থাকে। Kernel-এর higher-order contiguous allocation, huge page বা DMA buffer-এর ক্ষেত্রে physical fragmentation এখনও relevant হতে পারে।
 
+
+> **কেন page size সবসময় 2-এর power (512 B, 4 KB, 2 MB …):** তাহলে address-এর নিচের d bit সরাসরি offset, উপরের bit page number — ভাগ বা গুণ ছাড়াই শুধু bit কেটে নেওয়া যায়, hardware-এ অত্যন্ত দ্রুত। Frame size সবসময় page size-এর সমান।
+
+### How do you translate a logical address to a physical address in paging? (numerical)
+
+Page size = 2ᵈ হলে logical address-এর **নিচের d bit = offset**, বাকি উপরের bit = **page number**:
+
+```text
+| page number (p) | offset (d) |
+   m − d bit          d bit
+Physical address = frame(p) × page size + d
+```
+
+**উদাহরণ ১ (decimal):** page size = 1 KB (1024 byte), page table-এ page 2 → frame 5। Logical address **2500**:
+
+* p = 2500 / 1024 = **2** (integer division), d = 2500 − 2 × 1024 = **452**
+* frame = page_table[2] = **5**
+* Physical = 5 × 1024 + 452 = **5572**
+
+**উদাহরণ ২ (hex — exam-এ সবচেয়ে সহজ উপায়):** 32-bit address, page size 4 KB = 2¹² → offset 12 bit = শেষ 3টি hex digit। Virtual address **0x00403ABC**:
+
+* page number = **0x00403**, offset = **0xABC**
+* page table বলে page 0x00403 → frame **0x1A2**
+* Physical = frame-এর পেছনে offset বসাও = **0x1A2ABC** (= 0x1A2 × 0x1000 + 0xABC)
+
+**উদাহরণ ৩ (bit ও table size বের করা):** 32-bit logical address, 4 KB page, 1 GB RAM
+
+* Offset = log₂(4096) = **12 bit**; page number = 32 − 12 = **20 bit** → **2²⁰ = 1,048,576 page**
+* Physical address = log₂(2³⁰) = **30 bit**; frame number = 30 − 12 = **18 bit** → 2¹⁸ = 262,144 frame
+* PTE-তে 18-bit frame + কয়েকটি flag bit → **4 byte** PTE ধরা হয়
+* Page table size = 2²⁰ × 4 B = **4 MB প্রতিটি process-এর জন্য**
+
+**Page table কোথায় থাকে:** RAM-এ; **PTBR (Page-Table Base Register)** তার শুরুর address রাখে — context switch-এ শুধু এই register বদলালেই address space বদলে যায়। **PTLR (Page-Table Length Register)** page table-এর আকার রাখে; page number এর বেশি হলে trap।
+
+**Shared pages:** reentrant (নিজেকে পরিবর্তন করে না এমন) code — যেমন standard C library — একটি physical copy রেখে অনেক process-এর page table-এ একই frame map করা যায়। 40 জন user একই 2 MB library ব্যবহার করলে 80 MB-এর জায়গায় 2 MB লাগে।
 
 ### What is a page table, and what kind of information does each page table entry contain?
 
@@ -248,8 +326,18 @@ Translation ধাপগুলো হলো—
 1. p1 ব্যবহার করে **Outer Page Table (Page Directory)** index করা হয়।
 2. এটি সংশ্লিষ্ট **Inner Page Table**-এর address দেয়।
 3. এরপর p2 ব্যবহার করে Inner Page Table থেকে **Frame Number** পাওয়া যায়।
-4. সবশেষে Frame Number-এর সঙ্গে Offset যুক্ত করে Physical Address তৈরি করা হয়।
+4. সবশেষে **Physical Address = Frame Number × Page Size + Offset** (frame bit-এর পেছনে offset bit বসানো)।
 
+
+**Two-level page table-এর bit split (numerical):** 32-bit address, 4 KB page, 4-byte PTE
+
+* একটি page-এ ধরে 4096 / 4 = **1024 entry = 2¹⁰** → প্রতিটি level 10 bit
+* তাই address ভাগ: **| p1 = 10 bit | p2 = 10 bit | offset = 12 bit |**
+* Outer page table = 1024 entry × 4 B = **4 KB** (ঠিক একটি page-এ ধরে)
+* Process শুধু 4 MB ব্যবহার করলে (ধরে নিচ্ছি 4 MB একটানা ও 4 MB-aligned; বাস্তবে code নিচে আর stack ওপরে থাকায় অন্তত 2টি inner table লাগে, অর্থাৎ 12 KB): outer table 4 KB + একটি inner table 4 KB = **8 KB** — single-level-এর 4 MB-এর তুলনায় বিশাল সাশ্রয়।
+* TLB miss হলে memory access: outer table + inner table + data = **3**।
+
+**64-bit address-এ কেন আরও level লাগে:** 4 KB page-এ single-level table-এ 2⁵² entry — অসম্ভব। x86-64 আসলে 48-bit virtual address ব্যবহার করে: **| 9 | 9 | 9 | 9 | 12 |** — চার level (প্রতিটি table 512 entry × 8 B = 4 KB)। 57-bit-এ পাঁচ level। Level যত বাড়ে, TLB miss তত ব্যয়বহুল — এজন্য TLB ও page-walk cache জরুরি।
 
 ### কেন Large Address Space-এর জন্য এটি উপকারী?
 
@@ -288,7 +376,25 @@ TLB হলো একটি ছোট এবং খুব দ্রুত hardwar
 
 
 
-## 30. What is segmentation, and how does it differ from paging?
+### What are hashed and inverted page tables?
+
+Multi-level table-এর বিকল্প দুটি structure, বড় (64-bit) address space-এর জন্য:
+
+**Hashed page table:** virtual page number-কে hash করে একটি table-এ রাখা; একই hash-এ পড়া entry-গুলো linked list-এ। প্রতিটি element: (virtual page number, frame number, next pointer)। Lookup: hash → chain-এ page number মেলানো। Sparse address space-এ ভালো। Variant: **clustered page table** — প্রতিটি entry একাধিক পাশাপাশি page cover করে।
+
+**Inverted page table:** প্রতি process-এ একটি করে table-এর বদলে পুরো system-এ **একটিই table**, যেখানে **প্রতিটি physical frame-এর জন্য একটি entry** — entry বলে "এই frame-এ কোন process-এর (pid) কোন page আছে"।
+
+| বিষয় | সাধারণ (per-process) page table | Inverted page table |
+|---|---|---|
+| Entry সংখ্যা | প্রতিটি **virtual page**-এর জন্য | প্রতিটি **physical frame**-এর জন্য |
+| Table সংখ্যা | প্রতি process-এ একটি | পুরো system-এ একটি |
+| Memory | Virtual address space-এর অনুপাতে (বড়) | RAM-এর অনুপাতে (ছোট) |
+| Lookup | সরাসরি index — দ্রুত | পুরো table **search** (pid, page) — ধীর, তাই hash table + TLB লাগে |
+| Shared memory | সহজ | কঠিন — একটি frame-এ একটিই (pid, page) mapping |
+
+উদাহরণ: IBM PowerPC, UltraSPARC। Address = **`<pid, page number, offset>`**; মিল পাওয়া entry-র **index-ই frame number**।
+
+## 47. What is segmentation, and how does it differ from paging?
 
 ```mermaid
 flowchart TB
@@ -330,6 +436,23 @@ Address translation-এর ধাপগুলো—
 4. Offset যদি limit-এর বাইরে যায়, তাহলে protection fault ঘটে। Unix/Linux user program-এ এমন invalid memory access অনেক সময় `SIGSEGV` বা segmentation fault হিসেবে দেখা যায়।
 
 
+**Segmentation numerical:** segment table
+
+| Segment | Limit | Base |
+|---|---|---|
+| 0 | 1000 | 1400 |
+| 1 | 400 | 6300 |
+| 2 | 400 | 4300 |
+| 3 | 1100 | 3200 |
+| 4 | 1000 | 4700 |
+
+* **<2, 53>:** 53 < 400 ✔ → physical = 4300 + 53 = **4353**
+* **<3, 852>:** 852 < 1100 ✔ → physical = 3200 + 852 = **4052**
+* **<0, 1222>:** 1222 ≥ 1000 → **trap** (segment-এর বাইরে — segmentation fault)
+* **<1, 400>:** 400 ≥ 400 → **trap** (valid offset 0 থেকে limit − 1)
+
+Segment table-ও RAM-এ থাকে: **STBR (Segment-Table Base Register)** তার অবস্থান, **STLR (Segment-Table Length Register)** segment-এর সংখ্যা রাখে — segment number **s ≥ STLR** হলে trap।
+
 **Segmentation vs Paging — মূল পার্থক্য**
 
 | বিষয়                 | Paging                                                    | Segmentation                                             |
@@ -359,6 +482,11 @@ Address translation-এর ধাপগুলো—
 4. একটি **Segment Table** প্রতিটি segment-এর জন্য সংশ্লিষ্ট Page Table-এর address বা pointer সংরক্ষণ করে।
 
 
+> **নোট:** "প্রতিটি segment-এর নিজের page table" হলো textbook-এর MULTICS-style model। Intel 32-bit x86-এর design আলাদা (নিচে): সেখানে segmentation প্রথমে একটি **linear address** তৈরি করে, তারপর পুরো process-এর জন্য **একটিই paging hierarchy** (page directory + page table) সেই linear address-কে physical-এ নেয় — segment-প্রতি আলাদা page table নেই।
+>
+> এই scheme-এ প্রতিটি segment-এর **শেষ page-এ internal fragmentation** হয়, এবং translation-এ offset-কে আবার page number + page offset-এ ভাগ করতে হয়।
+
+
 **Address Translation Process**: Logical address তিনটি অংশ নিয়ে গঠিত—
 * **Segment Number (s)**
 * **Page Number (p)**
@@ -368,7 +496,7 @@ Translation ধাপগুলো—
 
 1. Segment Number ব্যবহার করে Segment Table থেকে সংশ্লিষ্ট Page Table-এর address পাওয়া যায়।
 2. Page Number ব্যবহার করে Page Table থেকে Frame Number বের করা হয়।
-3. Frame Number-এর সঙ্গে Offset যোগ করে Final Physical Address তৈরি করা হয়।
+3. **Physical Address = Frame Number × Page Size + Offset**। (Pure segmentation-এ base + offset সত্যিই যোগ; paging-এ frame-কে page size দিয়ে গুণ করে তারপর offset — এই পার্থক্য numerical-এ গুরুত্বপূর্ণ।)
 
 
 ### কেন একটি System Segmentation এবং Paging দুটোই ব্যবহার করবে?
@@ -412,7 +540,7 @@ Intel-এর **32-bit x86 architecture**-এ segmentation এবং paging উ�
 
 এই hybrid design ঐতিহাসিক ও কিছু architecture-এ গুরুত্বপূর্ণ। তবে mainstream x86-64 OS সাধারণত flat segmentation-এর সঙ্গে paging-কে মূল isolation/allocation mechanism হিসেবে ব্যবহার করে; textbook segmentation-with-paging model সব modern platform-এর dominant implementation নয়।
 
-## 31. What is swapping, and how does it relate to memory management?
+## 48. What is swapping, and how does it relate to memory management?
 
 ```mermaid
 flowchart LR
@@ -465,6 +593,19 @@ Swapping-এর প্রধান অসুবিধা হলো—
 যদি system বারবার page swap করতে থাকে এবং CPU-এর বেশিরভাগ সময় page আনা-নেওয়াতেই ব্যয় হয়, তাহলে সেই অবস্থাকে **Thrashing** বলা হয়।
 
 
+**Swap time numerical:** process size 100 MB, disk transfer rate 50 MB/s
+
+* Swap out = 100 / 50 = **2 s**, swap in = **2 s** → মোট **4 s** (latency যোগ করলে আরও বেশি)
+* তাই পুরো process swap করা খুব ধীর — RR quantum-এর মতো ছোট সময়ের scheduling-এর সাথে খাপ খায় না। এই কারণেই আধুনিক OS পুরো process নয়, page swap করে।
+
+**Swapping-এর সীমাবদ্ধতা ও নিয়ম:**
+
+* **Pending I/O থাকলে swap করা যায় না:** process-এর buffer-এ device (DMA) data লিখছে; process সরালে device অন্য process-এর memory-তে লিখবে। সমাধান: pending I/O-সহ process swap না করা, অথবা I/O শুধু OS buffer-এ করা (**double buffering**) এবং পরে process-এ copy।
+* **Swap in-এর পর আগের জায়গায় ফিরতে হবে কিনা:** execution-time binding থাকলে যেকোনো জায়গায় ফেরানো যায়; compile/load-time binding থাকলে একই জায়গায় ফিরতে হবে।
+* Classical swapping-এর সিদ্ধান্ত নেয় **medium-term scheduler** — degree of multiprogramming কমাতে।
+* **Mobile OS (iOS, Android) সাধারণত swap করে না** — flash storage-এর write-জীবন সীমিত ও space কম। বদলে memory কম পড়লে app নিজে memory ছাড়তে বলা হয় বা app বন্ধ করা হয় (state save করে)।
+* Linux-এ **zram/zswap** RAM-এর ভেতরেই compressed swap রাখে — disk-এর চেয়ে অনেক দ্রুত।
+
 ### How does swapping differ from paging in terms of granularity?
 
 দুটি technique-এর সবচেয়ে গুরুত্বপূর্ণ পার্থক্য হলো **granularity**, অর্থাৎ একবারে কতটুকু memory স্থানান্তর করা হয়।
@@ -515,7 +656,7 @@ Operating System শুধুমাত্র প্রয়োজনীয় p
 > * Modern OS → **Page-level Swapping / Demand Paging**
 
 
-## 32. What is the difference between contiguous and non-contiguous memory allocation?
+## 49. What is the difference between contiguous and non-contiguous memory allocation?
 
 ```mermaid
 flowchart TB
@@ -538,6 +679,17 @@ flowchart TB
 * বড় contiguous free block না থাকলে পর্যাপ্ত মোট free memory থাকা সত্ত্বেও allocation ব্যর্থ হতে পারে।
 
 
+**Contiguous allocation-এর দুটি scheme:**
+
+| Scheme | কীভাবে | Fragmentation | সমস্যা |
+|---|---|---|---|
+| **Fixed (static) partition** | Memory আগে থেকেই নির্দিষ্ট আকারের partition-এ ভাগ; প্রতি partition-এ একটি process | **Internal** (partition-এর বাকি অংশ নষ্ট) | Degree of multiprogramming = partition সংখ্যা; partition-এর চেয়ে বড় process চলে না |
+| **Variable (dynamic) partition** | Process-এর ঠিক যতটুকু লাগে ততটুকু hole থেকে কেটে দেওয়া | **External** (মাঝে ছোট ছোট hole) | Hole management, compaction লাগে |
+
+OS free **hole-গুলোর list** রাখে; process শেষ হলে তার জায়গা hole হয়, পাশের hole থাকলে **merge** হয়।
+
+**Protection:** প্রতিটি address-এ hardware check করে — logical address < **limit register** হলে তবেই **relocation register** যোগ হয়, নইলে trap। Context switch-এ dispatcher এই দুটি register নতুন process-এর মান দিয়ে load করে।
+
 ### Non-contiguous Memory Allocation কী?
 
 **Non-contiguous memory allocation** হলো এমন একটি memory allocation technique যেখানে একটি process-এর memory বিভিন্ন স্থানে (non-contiguousভাবে) ছড়িয়ে থাকা physical memory block-এ সংরক্ষণ করা যায়।
@@ -556,7 +708,7 @@ Paging-এর ক্ষেত্রে process-এর page-গুলো বি�
 | Memory Layout           | একটানা memory block                | বিভিন্ন স্থানে ছড়িয়ে থাকা block                                             |
 | Physical Contiguity     | প্রয়োজন                           | প্রয়োজন নেই                                                                  |
 | Address Translation     | তুলনামূলক সহজ                      | MMU এবং mapping table (Page Table/Segment Table) প্রয়োজন                     |
-| Fragmentation           | সাধারণত External Fragmentation হয় | Paging-এ External Fragmentation থাকে না (তবে Internal Fragmentation হতে পারে) |
+| Fragmentation           | Variable partition-এ External; fixed partition-এ Internal | Paging-এ External Fragmentation থাকে না (তবে Internal Fragmentation হতে পারে) |
 | Memory Utilization      | তুলনামূলক কম efficient             | বেশি efficient                                                                |
 | Flexibility             | কম                                 | বেশি                                                                          |
 | আধুনিক Operating System | User-process allocation-এ uncommon; kernel/DMA/huge page-এ এখনও দরকার | User virtual memory-র standard approach |
@@ -594,3 +746,25 @@ Operating System প্রতিটি page-এর জন্য read, write এ�
 Contiguous memory খুঁজে পুরো process relocate করার প্রয়োজন হয় না।
 
 **8. Large Address Space সহজে Handle করা যায়:** Paging এবং Multi-level Page Table ব্যবহার করে Operating System বড় virtual address space efficiently manage করতে পারে।
+
+**Paging-এর খরচ (সুবিধার পাশাপাশি বলতে হয়):** page table-এর জন্য memory (প্রতি process-এ, বড় address space-এ বিশাল); TLB ছাড়া প্রতি access-এ **দ্বিগুণ** memory access; শেষ page-এ internal fragmentation; context switch-এ TLB flush বা ASID management।
+
+---
+
+## 50. How does the OS protect memory (protection bits, NX, guard pages, ASLR)?
+
+Memory protection-এর উদ্দেশ্য: একটি process যেন (১) অন্য process বা kernel-এর memory ছুঁতে না পারে, (২) নিজের memory-ও শুধু অনুমোদিতভাবে ব্যবহার করে।
+
+| Mechanism | কীভাবে কাজ করে | কী থামায় |
+|---|---|---|
+| **Separate page table** | প্রতিটি process-এর নিজস্ব mapping; অন্য process-এর frame map-ই নেই | এক process অন্যের memory পড়া/লেখা |
+| **User/Supervisor bit** | PTE-তে চিহ্ন: kernel page user mode থেকে access করা যাবে না | User program-এর kernel memory পড়া |
+| **Read/Write bit** | Code ও read-only data লেখা নিষেধ | নিজের code overwrite করা; COW-এর ভিত্তিও এটি |
+| **NX / XD bit** (No-eXecute) | Stack ও heap page execute করা যাবে না (**W^X** নীতি: একই page লেখা ও চালানো দুটোই নয়) | Stack-এ inject করা shellcode চালানো |
+| **Guard page** | Stack-এর শেষে একটি unmapped page; সেখানে access = fault | Stack overflow-এ নীরবে পাশের memory নষ্ট হওয়া |
+| **Null page unmapped** | Address 0-র আশেপাশে কিছু map করা হয় না | Null pointer dereference নীরবে কাজ করা (crash করে ধরা পড়ে) |
+| **ASLR** (Address Space Layout Randomization) | প্রতিবার run-এ stack, heap, library, executable-এর address random | Attacker-এর আগে থেকে address জেনে exploit (return-to-libc, ROP) |
+
+**Violation হলে:** hardware protection fault তোলে → OS process-কে signal পাঠায় (Linux-এ `SIGSEGV` — "Segmentation fault (core dumped)") বা Windows-এ access violation।
+
+**Interview point:** buffer overflow attack-এর বিরুদ্ধে আধুনিক OS-এর স্তরভিত্তিক প্রতিরক্ষা — **NX** (inject করা code চালানো যায় না), **ASLR** (কোথায় লাফাবে জানা যায় না), **stack canary** (compiler return address-এর আগে একটি গোপন মান রাখে, পরিবর্তিত হলে program বন্ধ)।

@@ -228,7 +228,7 @@ accountB -> { accountNumber: B-205, balance: 9000 }
 | Type/definition | সেই type-এর runtime instance |
 | Common structure ও behavior define করে | নির্দিষ্ট state ধারণ করে |
 | সাধারণত একবার declare করা হয় (source code-এ) | বহু instance তৈরি হতে পারে (runtime-এ) |
-| Compile time-এ বিদ্যমান | Runtime-এ তৈরি ও destroy হয় |
+| Source code-এ define হয়; Java-তে runtime-এ প্রথম ব্যবহারের সময় class load হয় এবং একটি `Class` object হিসেবে থাকে | Runtime-এ `new` দিয়ে তৈরি হয় এবং unreachable হলে GC দিয়ে মুছে যায় |
 | `BankAccount` | `accountA`, `accountB` |
 
 ### What is an instance of a class?
@@ -299,7 +299,7 @@ class UserSession {
 | Copies | প্রতি object-এ আলাদা | class প্রতি একটি shared copy |
 | Access context | Instance method | Static ও instance context |
 | Typical use | Object identity/state | Constant, metadata, shared counter |
-| Lifetime | Object-এর সাথে তৈরি ও destroy হয় | Class load হওয়ার সাথে তৈরি, program শেষ হওয়া পর্যন্ত থাকে |
+| Lifetime | Object-এর সাথে তৈরি ও destroy হয় | Class load হওয়ার সাথে তৈরি, class unload হওয়া পর্যন্ত থাকে (সাধারণ application-এ কার্যত program শেষ হওয়া পর্যন্ত) |
 | Concurrency | Object sharing-এর ওপর নির্ভর | Mutable হলে synchronization দরকার |
 
 ### Which data belongs to each object?
@@ -395,5 +395,133 @@ System.out.println(first.getBalance()); // 6000
 ```
 
 এটি intentional collaboration হতে পারে (যেমন একটি shared cache বা registry, যেখানে সব caller-এর একই latest state দেখা দরকার), আবার surprising side effect-ও হতে পারে (যেমন একটি function-এ object parameter হিসেবে পাঠানো হলো, ভাবা হলো "শুধু পড়া হবে", কিন্তু function ভেতরে object mutate করে দিলো এবং caller-এর কাছে সেই পরিবর্তন visible হয়ে গেলো)। Risk কমাতে immutable value object (যেখানে object তৈরির পর আর বদলানো যায় না), defensive copy (object পাঠানোর আগে তার একটি duplicate তৈরি করা), clear ownership (কোন অংশ object-টির "মালিক" এবং কে শুধু ব্যবহার করছে তা স্পষ্ট রাখা), encapsulated mutation (mutation শুধু নির্দিষ্ট controlled method দিয়েই হতে পারে) এবং concurrent code-এ synchronization ব্যবহার করা হয়। Method parameter objectটিকে mutate করে কি না—API contract-এ (documentation বা type system দিয়ে) সেটিও পরিষ্কার থাকা উচিত, যাতে caller আগে থেকেই জানতে পারে কী আশা করা উচিত।
+
+---
+
+## 9. How do static typing, dynamic typing, and duck typing affect OOP?
+
+OOP-এর ধারণা (object, encapsulation, polymorphism) সব ভাষায় একই, কিন্তু **type checking কখন ও কীভাবে হয়**, তার ওপর ভিত্তি করে একই design ভিন্নভাবে লেখা হয়।
+
+| বিষয় | Static typing | Dynamic typing |
+|---|---|---|
+| Type check কখন | Compile time | Runtime |
+| ভাষা | Java, C++, C#, TypeScript, Kotlin | Python, JavaScript, Ruby |
+| Variable-এর type | Declare করা থাকে বা compiler infer করে | Value-এর সাথে থাকে, variable-এর নয় |
+| Type ভুলের ফল | Compile error | Runtime error (`AttributeError`, `TypeError`) |
+| Polymorphism-এর ভিত্তি | Declared subtype (interface/base class) | যে method আছে, সেটাই যথেষ্ট |
+| সুবিধা | আগেই bug ধরা পড়ে, IDE support, refactoring নিরাপদ | কম boilerplate, দ্রুত prototyping |
+
+### What is duck typing?
+
+**"If it walks like a duck and quacks like a duck, it's a duck."** Duck typing-এ object-এর **declared type** নয়, বরং তার **কোন method আছে** সেটাই গুরুত্বপূর্ণ। কোনো common interface implement করার দরকার নেই:
+
+```python
+class Duck:
+    def speak(self):
+        return "Quack"
+
+class Robot:                      # Duck-এর সাথে কোনো সম্পর্ক নেই
+    def speak(self):
+        return "Beep"
+
+def make_it_speak(thing):         # কোনো type declare নেই
+    print(thing.speak())          # speak() থাকলেই চলবে
+
+make_it_speak(Duck())             # Quack
+make_it_speak(Robot())            # Beep
+make_it_speak(42)                 # ❌ runtime-এ AttributeError
+```
+
+Java-তে একই polymorphism পেতে `Duck` ও `Robot`-কে একটি common `Speaker` interface implement করতে হতো (দেখুন প্রশ্ন ১৯) — **nominal typing**: type-এর নাম ও declared সম্পর্কই নির্ধারণ করে কে কার subtype।
+
+### What is structural typing?
+
+Static ও dynamic-এর মাঝামাঝি একটি পথ হলো **structural typing**: compile time-এ check হয়, কিন্তু declared সম্পর্কের বদলে **shape** (কোন member আছে) মিলিয়ে দেখা হয় — "compile-time duck typing"। TypeScript ও Go এভাবে কাজ করে:
+
+```typescript
+interface Speaker {
+    speak(): string;
+}
+
+class Robot {                        // "implements Speaker" লেখা নেই
+    speak() { return "Beep"; }
+}
+
+const s: Speaker = new Robot();      // ✅ shape মিলেছে, তাই compile হয়
+```
+
+C++ template-ও compile time-এ duck typing করে (দেখুন প্রশ্ন ১৫২), আর Python-এ `typing.Protocol` দিয়ে structural type hint দেওয়া যায়।
+
+### How does typing discipline change OOP design?
+
+- Static typed ভাষায় **interface/abstract type আগে design** করা হয়; abstraction compiler-এর কাছে স্পষ্ট থাকে, তাই "program to an interface" (দেখুন প্রশ্ন ১৭০) explicitly লেখা হয়।
+- Dynamic typed ভাষায় interface implicit — documentation, convention ও test-এর ওপর নির্ভর করে; তাই সেখানে ভালো unit test আরও বেশি জরুরি।
+- LSP (দেখুন প্রশ্ন ৬৫) দুই ধরনেই প্রযোজ্য — duck typing-এ substitute করা object-এরও একই behavioral contract মানতে হয়, শুধু method নাম মিললেই যথেষ্ট নয়।
+
+---
+
+## 10. What is the difference between class-based and prototype-based OOP?
+
+OOP-এ object তৈরির দুটি প্রধান model আছে:
+
+| বিষয় | Class-based | Prototype-based |
+|---|---|---|
+| Object কোথা থেকে আসে | একটি class (blueprint) থেকে instantiate | অন্য একটি existing object (prototype) থেকে |
+| Inheritance | Class → class (`extends`) | Object → object (prototype chain) |
+| Runtime-এ structure বদলানো | Java/C++-এ যায় না; Python/Ruby-তে class বদলানো যায় | যায় — যেকোনো object-এ property/method যোগ করা যায় |
+| ভাষা | Java, C++, C#, Python | JavaScript, Lua, Self |
+
+### How does prototypal inheritance work in JavaScript?
+
+JavaScript-এ প্রতিটি object-এর একটি hidden link থাকে তার **prototype**-এর দিকে। কোনো property object-এ না পেলে JavaScript prototype-এ খোঁজে, সেখানেও না পেলে তার prototype-এ — এভাবে **prototype chain** ধরে `null` পর্যন্ত:
+
+```javascript
+const animal = {
+    eat() { return `${this.name} is eating`; }
+};
+
+const dog = Object.create(animal);   // dog-এর prototype = animal
+dog.name = "Tommy";
+dog.bark = function () { return "Woof"; };
+
+console.log(dog.eat());    // "Tommy is eating" — dog-এ নেই, animal থেকে পাওয়া গেল
+console.log(dog.bark());   // "Woof"
+console.log(Object.getPrototypeOf(dog) === animal);   // true
+```
+
+```mermaid
+graph LR
+    D["dog<br/>name, bark()"] -->|prototype| A["animal<br/>eat()"]
+    A -->|prototype| O["Object.prototype<br/>toString(), hasOwnProperty()"]
+    O -->|prototype| N[null]
+```
+
+### Is the JavaScript `class` keyword real class-based OOP?
+
+না — ES6-এর `class` মূলত prototype-এর ওপর **syntactic sugar**। ভেতরে এখনো prototype chain-ই কাজ করে:
+
+```javascript
+class Animal {
+    constructor(name) { this.name = name; }
+    eat() { return `${this.name} is eating`; }
+}
+
+class Dog extends Animal {
+    bark() { return "Woof"; }
+}
+
+const d = new Dog("Tommy");
+console.log(typeof Animal);                                   // "function"
+console.log(Object.getPrototypeOf(Dog.prototype) === Animal.prototype);   // true
+```
+
+`eat()` প্রতিটি object-এ copy হয় না — একবার `Animal.prototype`-এ থাকে, সব instance prototype chain দিয়ে share করে। Runtime-এ `Animal.prototype.sleep = ...` লিখলে আগে তৈরি সব object-ও সাথে সাথে `sleep()` পেয়ে যায় — Java, C++, C#-এর মতো statically compiled class-based ভাষায় যা সম্ভব নয়। (Python, Ruby, Smalltalk-এর মতো dynamic class-based ভাষায় runtime-এ class-এ method যোগ করা যায় এবং পুরনো object-ও সেটি পায়, কারণ method lookup runtime-এ class-এর মাধ্যমে হয়।)
+
+### What are the trade-offs?
+
+- **Prototype-based:** অত্যন্ত flexible — runtime-এ behavior যোগ/বদল, object থেকে সরাসরি object তৈরি। কিন্তু বেশি flexibility মানে accidental mutation (যেমন built-in prototype বদলে ফেলা — "monkey patching") এবং কম predictable structure।
+- **Class-based:** structure আগে থেকে স্থির, compiler/IDE বেশি সাহায্য করতে পারে, বড় team-এ বোঝা সহজ।
+
+Prototype **design pattern** (দেখুন প্রশ্ন ৯০) class-based ভাষায় এই ধারণাটিই আনে — existing object clone করে নতুন object তৈরি।
 
 ---

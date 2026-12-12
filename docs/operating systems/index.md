@@ -23,7 +23,7 @@ flowchart LR
 3. [CPU Scheduling](./4-cpu-scheduling/index.md)
 4. [Synchronization](./5-synchronization/index.md) and [Deadlocks](./6-deadlocks/index.md)
 5. [Memory Management](./7-memory-management/index.md) and [Virtual Memory](./8-virtual-memory/index.md)
-6. [Disk and Storage](./9-disk-storage/index.md)
+6. [Disk and Storage](./9-disk-storage/index.md) and [File Systems and I/O](./12-file-systems-io/index.md)
 7. [Virtualization and Containers](./10-virtualization-containers/index.md)
 8. [Dynamic Memory Allocation](./11-dynamic-memory-allocation/index.md)
 

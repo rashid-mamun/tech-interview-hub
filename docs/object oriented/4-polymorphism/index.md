@@ -3,7 +3,7 @@ sidebar_position: 4
 title: 'Polymorphism'
 ---
 
-## 31. What is polymorphism?
+## 35. What is polymorphism?
 
 **Polymorphism** (গ্রিক শব্দ থেকে এসেছে — "poly" মানে অনেক, "morph" মানে রূপ) হলো Object-Oriented Programming (OOP)-এর একটি core principle, যার মাধ্যমে একই **interface**, **method name**, বা **operation** বিভিন্ন **object** বা **data type**-এর ক্ষেত্রে ভিন্ন ভিন্নভাবে (different behavior-এ) কাজ করতে পারে।
 
@@ -84,7 +84,7 @@ public class Main2 {
 
 ---
 
-## 32. What are the main types of polymorphism?
+## 36. What are the main types of polymorphism?
 
 Polymorphism প্রধানত দুইভাগে ভাগ করা হয় — **compile-time (static) polymorphism** এবং **runtime (dynamic) polymorphism**। কিন্তু programming language theory-তে আরও বিস্তারিতভাবে polymorphism-কে ৪টি ভাগে ভাগ করা হয়:
 
@@ -169,20 +169,23 @@ double x = 9.7;
 int y = (int) x; // explicit coercion (narrowing) -> 9
 ```
 
-এছাড়াও upcasting (child object কে parent reference-এ assign করা) কেও এক ধরনের coercion polymorphism বলা যায়:
+একটি common ভুল ধারণা হলো upcasting-কে coercion বলা। Upcasting-এ (child object-কে parent reference-এ assign করা) object-এর কোনো রূপান্তর হয় না — একই object শুধু parent type হিসেবে দেখা হয়। তাই এটি **subtype (inclusion) polymorphism**, coercion নয়:
 
 ```java
 Dog dog = new Dog();
-Animal a = dog; // upcasting, implicit coercion
+Animal a = dog; // upcasting — subtype polymorphism, কোনো conversion হয়নি
+System.out.println(a == dog); // true — একই object
 ```
+
+Coercion-এ value আসলেই অন্য type-এর নতুন value-তে রূপান্তরিত হয় (যেমন `int` 10 → `double` 10.0)।
 
 ---
 
-## 33. What is compile-time polymorphism?
+## 37. What is compile-time polymorphism?
 
 **Compile-time polymorphism** (যাকে **static polymorphism**-ও বলা হয়) হলো এমন এক ধরনের polymorphism যেখানে কোন method call হবে, তা **compiler** compile করার সময়েই (runtime-এ নয়) নির্ধারণ করে ফেলে — method-এর নাম, parameter-এর সংখ্যা, বা parameter-এর type দেখে।
 
-Java-তে এটি মূলত **method overloading** এবং **operator overloading** (Java-তে সীমিত, যেমন `+` operator string concatenation এবং addition দুইটার জন্যই কাজ করে) দিয়ে অর্জিত হয়।
+Java-তে এটি মূলত **method overloading** (এবং generics-ভিত্তিক parametric polymorphism) দিয়ে অর্জিত হয়। মনে রাখবেন, **Java user-defined operator overloading সমর্থন করে না** — `+` operator যে number addition ও String concatenation দুটোই করে, সেটি language-এর built-in rule, programmer নিজের class-এর জন্য কোনো operator overload করতে পারে না (C++ পারে, দেখুন প্রশ্ন ১৪০)। MCQ-তে "Does Java support operator overloading?" প্রশ্নের উত্তর **No**।
 
 ```java
 class Printer {
@@ -235,11 +238,11 @@ printArray(intArr); // T = Integer
 printArray(strArr); // T = String
 ```
 
-**Note (Java-specific detail):** Java-এর generics **type erasure** ব্যবহার করে বাস্তবায়িত হয় — অর্থাৎ, compile করার পর generic type information bytecode থেকে মুছে যায় এবং `Object` দিয়ে replace হয় (প্রয়োজনে automatic casting যোগ করা হয়)। এটি C++ templates-এর মতো নয়, যেখানে প্রতিটি type-এর জন্য আলাদা code generate হয় (template instantiation)।
+**Note (Java-specific detail):** Java-এর generics **type erasure** ব্যবহার করে বাস্তবায়িত হয় — অর্থাৎ, compile করার পর generic type information bytecode থেকে মুছে যায় এবং type parameter তার **bound** দিয়ে replace হয় — bound না থাকলে `Object`, আর `<T extends Number>` হলে `Number` (প্রয়োজনে automatic casting যোগ করা হয়; erasure-এর সীমাবদ্ধতা দেখুন প্রশ্ন ১১৭)। এটি C++ templates-এর মতো নয়, যেখানে প্রতিটি type-এর জন্য আলাদা code generate হয় (template instantiation)।
 
 ---
 
-## 34. What is runtime polymorphism?
+## 38. What is runtime polymorphism?
 
 **Runtime polymorphism** (বা **dynamic polymorphism**) হলো এমন polymorphism যেখানে কোন method call actually execute হবে, তা **compile-time-এ নয়, বরং program run হওয়ার সময় (runtime-এ)** নির্ধারিত হয় — object-এর **actual (runtime) type** দেখে, reference variable-এর declared type দেখে নয়।
 
@@ -283,7 +286,7 @@ public class Main {
 
 ### How does method overriding enable runtime polymorphism?
 
-**Method overriding** হলো — parent class-এর একটি method-কে child class একই signature (নাম, parameter list, return type) দিয়ে পুনরায় (নতুনভাবে) implement করা।
+**Method overriding** হলো — parent class-এর একটি method-কে child class একই signature (নাম ও parameter list) এবং একই বা covariant return type দিয়ে পুনরায় (নতুনভাবে) implement করা। মনে রাখবেন, Java-তে **method signature = method-এর নাম + parameter type-গুলো**; return type signature-এর অংশ নয়।
 
 যখন overriding হয়, JVM একটি বিশেষ mechanism ব্যবহার করে — **Virtual Method Table (vtable)**-এর মাধ্যমে (JVM-এ একে বলা হয় **method table**) — যাতে child class-এর overridden version parent-এর version-কে override করে দেয় object hierarchy-তে।
 
@@ -315,7 +318,7 @@ sequenceDiagram
 
 ---
 
-## 35. What is method overloading?
+## 39. What is method overloading?
 
 **Method overloading** হলো একই class-এর মধ্যে একই নামের একাধিক method থাকা, কিন্তু তাদের **parameter list** ভিন্ন হওয়া (parameter-এর সংখ্যা, type, অথবা order ভিন্ন)। এটি compile-time polymorphism-এর একটি উদাহরণ।
 
@@ -391,12 +394,13 @@ double getValue(int x) { return 1.0; } // ✅ বৈধ, কারণ parameter 
 
 ### How does the compiler choose the correct overloaded method?
 
-Compiler একটি নির্দিষ্ট ধাপে ধাপে (phase-wise) প্রক্রিয়া অনুসরণ করে **Overload Resolution** করতে:
+Java Language Specification (JLS) অনুযায়ী compiler **তিনটি phase**-এ **Overload Resolution** করে। প্রতিটি phase-এ applicable method পাওয়া গেলে পরের phase-এ যায় না, এবং একাধিক method applicable হলে তার মধ্যে **most specific** method বেছে নেয়:
 
-1. **Phase 1 — Exact match:** কোনো widening বা boxing/unboxing ছাড়াই যদি exact type match পাওয়া যায়, সেটাই ব্যবহার হয়।
-2. **Phase 2 — Widening primitive conversion:** exact match না পেলে, widening conversion (যেমন `int` → `long` → `double`) allow করে match খোঁজে।
-3. **Phase 3 — Autoboxing/Unboxing:** তারপরও match না পেলে, primitive-কে wrapper class-এ (বা উল্টো) convert করে (`int` → `Integer`) match খোঁজে।
-4. **Phase 4 — Varargs:** সবশেষে, varargs (`...`) method থাকলে সেটা বিবেচনা করা হয়।
+1. **Phase 1 — Boxing ও varargs ছাড়া:** exact match এবং widening (subtype বা primitive widening, যেমন `int` → `long` → `double`) — দুটোই এই phase-এ বিবেচিত হয়। Exact match থাকলে সেটিই most specific, তাই সেটি জেতে।
+2. **Phase 2 — Autoboxing/Unboxing অনুমতিসহ:** phase 1-এ কিছু না মিললে, primitive-কে wrapper class-এ (বা উল্টো) convert করে (`int` → `Integer`) match খোঁজে।
+3. **Phase 3 — Varargs:** সবশেষে, varargs (`...`) method বিবেচনা করা হয়।
+
+`null` argument, `char` → `int`, এবং overloading-overriding মিশ্রণের মতো tricky case-গুলো প্রশ্ন ১২৫-এ আছে।
 
 ```java
 class Demo {
@@ -416,20 +420,21 @@ class Demo {
 
 ```mermaid
 flowchart TD
-    A[method call করা হলো] --> B{Exact type match আছে?}
-    B -- Yes --> Z[সেই method call হবে]
-    B -- No --> C{Widening conversion দিয়ে match সম্ভব?}
-    C -- Yes --> Z
-    C -- No --> D{Autoboxing/Unboxing দিয়ে match সম্ভব?}
-    D -- Yes --> Z
-    D -- No --> E{Varargs method আছে?}
-    E -- Yes --> Z
+    A[method call করা হলো] --> B{"Phase 1: exact match বা widening দিয়ে applicable method আছে?"}
+    B -- Yes --> S[Applicable method-গুলোর মধ্যে most specific বেছে নাও]
+    B -- No --> D{"Phase 2: boxing/unboxing দিয়ে applicable?"}
+    D -- Yes --> S
+    D -- No --> E{"Phase 3: varargs দিয়ে applicable?"}
+    E -- Yes --> S
     E -- No --> F[Compile Error]
+    S --> G{Most specific একটিই?}
+    G -- Yes --> Z[সেই method call হবে]
+    G -- No --> H[Compile Error: ambiguous]
 ```
 
 ---
 
-## 36. What is method overriding?
+## 40. What is method overriding?
 
 **Method overriding** হলো — যখন একটি **subclass**, তার **superclass**-এ থাকা একটি method-কে **same signature** (একই নাম, একই parameter list, এবং compatible return type) দিয়ে পুনরায় implement (redefine) করে, নিজের প্রয়োজন অনুযায়ী নতুন behavior দেওয়ার জন্য।
 
@@ -455,7 +460,7 @@ class Car extends Vehicle {
 Method overriding-এর জন্য নিচের নিয়মগুলো মানতে হয়:
 
 1. **Method-এর নাম, parameter list, এবং parameter type হুবহু একই হতে হবে** (parent এবং child উভয় জায়গায়)।
-2. **Return type একই হতে হবে, অথবা covariant হতে পারে** (নিচে বিস্তারিত, প্রশ্ন ৩৯ দেখুন)।
+2. **Return type একই হতে হবে, অথবা covariant হতে পারে** (নিচে বিস্তারিত, প্রশ্ন ৪৩ দেখুন)।
 3. **Access modifier** — overriding method-এর access level parent-এর তুলনায় **সমান বা বেশি permissive (wider)** হতে হবে, কমানো যাবে না।
    ```java
    class Parent {
@@ -466,7 +471,7 @@ Method overriding-এর জন্য নিচের নিয়মগুল�
        // private void show() {} // ❌ Compile Error (narrowing হচ্ছে)
    }
    ```
-4. **Static method override করা যায় না** — এটাকে বলে **method hiding** (প্রশ্ন ৩৮ দেখুন)।
+4. **Static method override করা যায় না** — এটাকে বলে **method hiding** (প্রশ্ন ৪২ দেখুন)।
 5. **final method override করা যায় না**, এবং **private method inherited হয় না**, তাই overriding প্রযোজ্যই না।
 6. **Constructor কখনো override হয় না।**
 7. **Checked exception** — overriding method parent-এর method-এর তুলনায় নতুন বা broader checked exception throw করতে পারবে না; একই বা narrower (subclass) exception throw করতে পারবে।
@@ -474,11 +479,11 @@ Method overriding-এর জন্য নিচের নিয়মগুল�
 
 ### How does overriding enable runtime polymorphism?
 
-Overriding-এর মাধ্যমে parent এবং child class-এর একই method signature-এর জন্য **আলাদা আলাদা implementation** থাকে। যখন parent-type reference দিয়ে সেই method call করা হয়, JVM **runtime-এ object-এর actual class** পরীক্ষা করে এবং সেই class-এর নির্দিষ্ট (most specific/overridden) version execute করে — একে **dynamic method dispatch** বলে (প্রশ্ন ৪১ দেখুন)।
+Overriding-এর মাধ্যমে parent এবং child class-এর একই method signature-এর জন্য **আলাদা আলাদা implementation** থাকে। যখন parent-type reference দিয়ে সেই method call করা হয়, JVM **runtime-এ object-এর actual class** পরীক্ষা করে এবং সেই class-এর নির্দিষ্ট (most specific/overridden) version execute করে — একে **dynamic method dispatch** বলে (প্রশ্ন ৪৫ দেখুন)।
 
 ### Can return types differ when overriding?
 
-সাধারণভাবে return type **same** হতে হয়, তবে Java 5 থেকে **covariant return type** allow করা হয়েছে — অর্থাৎ child class-এর overriding method একটি **subtype** return করতে পারে parent-এর return type-এর তুলনায় (প্রশ্ন ৩৯-এ বিস্তারিত)।
+সাধারণভাবে return type **same** হতে হয়, তবে Java 5 থেকে **covariant return type** allow করা হয়েছে — অর্থাৎ child class-এর overriding method একটি **subtype** return করতে পারে parent-এর return type-এর তুলনায় (প্রশ্ন ৪৩-এ বিস্তারিত)।
 
 ```java
 class Parent {
@@ -503,7 +508,7 @@ class Child extends Parent {
 
 ---
 
-## 37. What is the difference between method overloading and method overriding?
+## 41. What is the difference between method overloading and method overriding?
 
 | বিষয় | Method Overloading | Method Overriding |
 |---|---|---|
@@ -548,7 +553,7 @@ graph LR
 
 ---
 
-## 38. What is method hiding?
+## 42. What is method hiding?
 
 **Method hiding** ঘটে যখন একটি subclass, parent class-এর একটি **static method**-কে ঠিক একই signature দিয়ে পুনরায় define করে। এক্ষেত্রে এটি overriding নয়, বরং parent-এর static method-টিকে child class-এ "hide" (আড়াল) করা হয়।
 
@@ -597,7 +602,7 @@ Static method গুলো **class-এর সাথে associated (bound)**, ক
 
 ---
 
-## 39. What is a covariant return type?
+## 43. What is a covariant return type?
 
 **Covariant return type** হলো এমন একটি feature (Java 5 থেকে চালু) যেখানে একটি **overriding method**, parent class-এর method-এর return type-এর তুলনায় একটি **more specific (subtype/narrower) type** return করতে পারে।
 
@@ -652,7 +657,7 @@ Report r = new Report().copy(); // সরাসরি Report পাওয়া 
 
 ---
 
-## 40. What is static binding or early binding?
+## 44. What is static binding or early binding?
 
 **Static binding** (বা **early binding**, বা **compile-time binding**) হলো এমন একটি প্রক্রিয়া যেখানে একটি method call কোন actual method-এর সাথে যুক্ত (bind) হবে, তা **compile time-এই** নির্ধারিত হয়ে যায় — program run হওয়ার আগেই।
 
@@ -681,8 +686,8 @@ class Demo {
 নিচের ধরনের method call গুলো static binding-এর মাধ্যমে resolve হয়:
 
 1. **Private methods** — কারণ এগুলো inherit হয় না, override করা যায় না, তাই child class দিয়ে আচরণ পরিবর্তনের কোনো সুযোগ নেই।
-2. **Static methods** — কারণ এগুলো class-level, instance-level না (প্রশ্ন ৩৮-এ আলোচনা করা হয়েছে, method hiding)।
-3. **final methods** — কারণ `final` method override করা যায় না, তাই compiler নিশ্চিত থাকে এই method-টি কখনো পরিবর্তিত হবে না।
+2. **Static methods** — কারণ এগুলো class-level, instance-level না (প্রশ্ন ৪২-এ আলোচনা করা হয়েছে, method hiding)।
+3. **final methods** — কারণ `final` method override করা যায় না, তাই compiler নিশ্চিত থাকে এই method-টি কখনো পরিবর্তিত হবে না। (Technical nuance: bytecode-এ `final` instance method-ও `invokevirtual` দিয়েই call হয়; কিন্তু override অসম্ভব বলে JVM/JIT এটিকে statically bind বা inline করতে পারে — textbook-এ তাই একে static binding বলা হয়।)
 4. **Overloaded methods** — কারণ argument-এর type/সংখ্যা দেখে compile-time-এই সঠিক method নির্বাচিত হয়ে যায়।
 5. **Variables (fields)** — Java-তে field access সবসময় static binding-এর মাধ্যমে resolve হয়, কারণ fields polymorphic নয় (field hiding হয়, overriding না)।
 
@@ -700,7 +705,7 @@ System.out.println(p.value); // Output: 10 (static binding — reference type �
 
 ---
 
-## 41. What is dynamic binding or late binding?
+## 45. What is dynamic binding or late binding?
 
 **Dynamic binding** (বা **late binding**, বা **runtime binding**) হলো এমন একটি প্রক্রিয়া যেখানে একটি method call কোন actual (overridden) implementation-এর সাথে যুক্ত হবে, তা **runtime-এ, object-এর actual type দেখে** নির্ধারিত হয় — compile time-এ নয়।
 
@@ -750,7 +755,7 @@ flowchart TD
 
 ---
 
-## 42. What happens when a parent/base-type reference points to a child/derived object?
+## 46. What happens when a parent/base-type reference points to a child/derived object?
 
 যখন একটি parent (base) type-এর reference variable একটি child (derived) class-এর object-কে point করে (একে **upcasting** বলে), তখন একটি গুরুত্বপূর্ণ নিয়ম কাজ করে:
 
@@ -824,3 +829,55 @@ Child-specific method access করতে হলে explicit **downcasting** ক
 | Field | Static binding (compile-time) | Reference variable-এর declared type |
 | Static method | Static binding (compile-time) | Reference variable-এর declared type |
 | যে member reference type-এ নেই | Compile Error | — |
+
+---
+
+## 47. What are covariance, contravariance, and invariance?
+
+**Variance** প্রশ্ন করে: যদি `Dog` হয় `Animal`-এর subtype, তাহলে `Dog`-কে ধারণ করা কোনো জটিল type (যেমন `List<Dog>`, `Dog[]`, একটি function-এর return বা parameter type) কি `Animal`-কে ধারণ করা সংশ্লিষ্ট type-এর subtype?
+
+| Variance | নিয়ম | মানে |
+|---|---|---|
+| **Covariant** | `Dog <: Animal` ⇒ `Box<Dog> <: Box<Animal>` | Subtype সম্পর্ক **একই দিকে** থাকে |
+| **Contravariant** | `Dog <: Animal` ⇒ `Box<Animal> <: Box<Dog>` | Subtype সম্পর্ক **উল্টো দিকে** যায় |
+| **Invariant** | কোনো সম্পর্ক নেই | `Box<Dog>` ও `Box<Animal>` সম্পর্কহীন |
+
+(`<:` মানে "এর subtype")
+
+### Where does each kind of variance appear?
+
+**Covariance — যা শুধু পড়া/ফেরত দেওয়া হয় (producer):**
+
+- **Return type** covariant হতে পারে — overriding method আরও specific type ফেরত দিতে পারে (দেখুন প্রশ্ন ৪৩)। নিরাপদ, কারণ caller `Animal` আশা করে আর `Dog` পায়।
+- Java array covariant: `Animal[] arr = new Dog[3];` — কিন্তু লেখার সময় সমস্যা, তাই runtime-এ `ArrayStoreException` (দেখুন প্রশ্ন ১১৭)।
+- Java-তে `List<? extends Animal>` — শুধু পড়া যায়।
+
+**Contravariance — যা শুধু গ্রহণ করা হয় (consumer):**
+
+- একটি `Consumer<Animal>` (যে যেকোনো Animal handle করতে পারে) সেখানে নিরাপদে ব্যবহার করা যায় যেখানে `Consumer<Dog>` দরকার — কারণ সে Dog-ও handle করতে পারে।
+- Java-তে `List<? super Dog>` বা `Comparator<? super T>`।
+
+```java
+Consumer<Animal> feedAny = a -> System.out.println("Feeding " + a);
+List<Dog> dogs = List.of(new Dog(), new Dog());
+dogs.forEach(feedAny);   // ✅ forEach(Consumer<? super Dog>) — Consumer<Animal> চলে
+```
+
+**Invariance — যা পড়া ও লেখা দুটোই হয়:**
+
+- Java-র `List<Dog>` ও `List<Animal>` invariant। Covariant হলে `List<Animal>` দিয়ে `Cat` লেখা যেত, আবার contravariant হলে `List<Animal>` থেকে পড়া element `Dog` ধরে নিলে ভুল হতো।
+
+### Why is variance tied to reading and writing?
+
+মূল নিয়মটি মনে রাখলে মুখস্থ করতে হয় না: **যেখান থেকে data বের হয় (output/return), সেখানে covariance নিরাপদ; যেখানে data ঢোকে (input/parameter), সেখানে contravariance নিরাপদ; দুটোই হলে invariance বাধ্যতামূলক।** Java-র PECS নিয়ম (Producer Extends, Consumer Super — দেখুন প্রশ্ন ১১৭) এবং C#/Kotlin-এর `out`/`in` keyword ঠিক এটাই প্রকাশ করে:
+
+```kotlin
+interface Source<out T> { fun next(): T }       // out = covariant (শুধু return)
+interface Sink<in T> { fun accept(item: T) }    // in = contravariant (শুধু parameter)
+```
+
+### How does variance relate to LSP?
+
+Liskov Substitution Principle (দেখুন প্রশ্ন ৬৫) variance-এর ভাষায় বলা যায়: একটি subtype method-এর **return type covariant** হতে পারে (আরও narrow ফল দেওয়া — postcondition শক্তিশালী করা), এবং তাত্ত্বিকভাবে **parameter type contravariant** হতে পারে (আরও wide input গ্রহণ করা — precondition দুর্বল করা)। Java/C++ parameter contravariance-কে override হিসেবে গণ্য করে না (সেটি overload হয়ে যায়), কিন্তু নীতিটি একই: subtype কখনো caller-এর প্রত্যাশার চেয়ে কম গ্রহণ বা কম প্রতিশ্রুতি দিতে পারে না।
+
+---

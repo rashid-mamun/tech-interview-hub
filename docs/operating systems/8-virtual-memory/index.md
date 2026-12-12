@@ -4,7 +4,7 @@ title: 'Virtual Memory'
 ---
 
 
-## 33. What is virtual memory, and why is it used?
+## 51. What is virtual memory, and why is it used?
 
 ```mermaid
 flowchart LR
@@ -58,15 +58,15 @@ Execution শুরু করার জন্য যতটুকু page প্�
 
 যখন process এমন একটি page access করে যা RAM-এ নেই—
 
-1. Hardware একটি **Page Fault** exception generate করে।
-2. Operating System page fault handler execute করে।
-3. Fault-এর type অনুযায়ী page-টি executable/mapped file বা swap থেকে আনা হয়, demand-zero page তৈরি করা হয়, অথবা copy-on-write copy বানানো হয়।
-4. RAM-এ একটি free frame খোঁজা হয়।
-5. Free frame না থাকলে Page Replacement Algorithm (যেমন LRU approximation বা Clock Algorithm) ব্যবহার করে একটি page replace করা হয়।
-6. Victim page dirty এবং contents preserve করা প্রয়োজন হলে সেটি backing store-এ write করা হয়।
-7. নতুন page RAM-এ load করা হয়।
-8. Page Table update করা হয়।
-9. Faulting instruction পুনরায় execute করা হয়।
+1. Hardware একটি **Page Fault** exception (trap) generate করে; CPU state save হয়।
+2. Operating System page fault handler execute করে এবং দেখে address **বৈধ** কিনা (process-এর address space-এ আছে কি, permission আছে কি)। অবৈধ হলে process-কে signal দেওয়া হয় (Linux-এ `SIGSEGV`)।
+3. RAM-এ একটি **free frame** খোঁজা হয়।
+4. Free frame না থাকলে **Page Replacement Algorithm** (যেমন LRU approximation বা Clock) একটি **victim** page বাছাই করে; victim **dirty** হলে আগে সেটি disk/backing store-এ write-back করা হয়, তারপর তার page table entry invalid করা হয়।
+5. এখন প্রস্তুত frame-এ প্রয়োজনীয় page আনা হয় — executable/mapped file বা swap থেকে disk read (I/O চলার সময় process block থাকে, CPU অন্য process পায়), অথবা disk ছাড়াই demand-zero page বা copy-on-write copy তৈরি করা হয়।
+6. Page Table update করা হয় (frame number বসানো, valid bit = 1), প্রয়োজনে TLB-ও।
+7. Process আবার ready হয় এবং **faulting instruction পুনরায় execute** হয়।
+
+**Exam trap:** frame **আগে** জোগাড় করতে হয় (প্রয়োজনে victim বের করে), তারপরই disk থেকে page read করা যায় — উল্টো ক্রমে লিখলে ভুল।
 
 Valid, recoverable page fault application-এর জন্য transparent থাকে, যদিও latency বাড়তে পারে। Invalid access বা unrecoverable I/O error হলে signal/exception দেখা যায়।
 
@@ -100,7 +100,7 @@ User mode-এ থাকা কোনো process সরাসরি kernel memory
 Kernel service ব্যবহার করতে হলে process-কে **system call** করতে হয়।
 
 
-## 34. What is a Translation Lookaside Buffer (TLB), and how does it speed up address translation?
+## 52. What is a Translation Lookaside Buffer (TLB), and how does it speed up address translation?
 
 ```mermaid
 flowchart LR
@@ -149,7 +149,31 @@ Multi-level page table হলে cold page-table walk-এ একাধিক dep
 অর্থাৎ, সম্প্রতি ব্যবহৃত page আবার ব্যবহৃত হওয়ার সম্ভাবনা বেশি।
 TLB এই বৈশিষ্ট্যের সুবিধা নিয়ে সাম্প্রতিক translation-গুলো cache করে রাখে।
 
+শুধু temporal নয়, **spatial locality**-ও সমান গুরুত্বপূর্ণ: একটি TLB entry পুরো একটি page (যেমন 4 KB) cover করে, তাই একই page-এর পাশাপাশি address-গুলো (array traversal, sequential code) সবাই একই entry ব্যবহার করে। Textbook-এর ভাষায় TLB **locality of reference**-এর ওপর কাজ করে।
+
 ফলে অধিকাংশ memory access-এ Page Table পর্যন্ত যেতে হয় না এবং system performance উল্লেখযোগ্যভাবে বৃদ্ধি পায়।
+
+**TLB-এর গঠন:** TLB হলো **associative memory** — প্রতিটি entry একটি (key = page number, value = frame number) জোড়া, এবং সব entry **parallel-এ একসাথে** খোঁজা হয়, তাই lookup অত্যন্ত দ্রুত। ব্যয়বহুল বলে আকারে ছোট (সাধারণত 32–1024 entry)। কিছু entry **wired down** করা থাকে (যেমন kernel code-এর) — যেগুলো কখনো replace হয় না। TLB পূর্ণ হলে replacement policy সাধারণত LRU বা random।
+
+### How do you calculate Effective Access Time (EAT) with a TLB?
+
+**Hit ratio (h)** = কত শতাংশ access-এ translation TLB-তে পাওয়া যায়।
+
+> **EAT = h × (t + m) + (1 − h) × (t + 2m)**
+> t = TLB lookup time, m = একটি memory access time। TLB miss-এ page table-এর জন্য একটি অতিরিক্ত memory access লাগে (single-level page table)।
+
+**উদাহরণ:** m = 100 ns, TLB lookup time নগণ্য (t ≈ 0) ধরি:
+
+| Hit ratio | হিসাব | EAT | Slowdown |
+|---|---|---|---|
+| 80% | 0.80 × 100 + 0.20 × 200 | **120 ns** | 20% |
+| 99% | 0.99 × 100 + 0.01 × 200 | **101 ns** | 1% |
+
+t = 20 ns ও h = 80% ধরলে: 0.80 × 120 + 0.20 × 220 = 96 + 44 = **140 ns**।
+
+**Multi-level page table:** n-level page table-এ TLB miss হলে n বার page table access + 1 বার data access = **n + 1** memory access। যেমন 4-level (x86-64)-এ miss-এ 5 access — তাই সেখানে উচ্চ hit ratio আরও জরুরি।
+
+**TLB reach** = TLB entry সংখ্যা × page size। 64 entry × 4 KB = 256 KB; process-এর working set এর চেয়ে বড় হলে TLB miss বাড়ে। **Huge page** (2 MB/1 GB) ব্যবহার করলে একই entry সংখ্যায় reach অনেক বেড়ে যায় — database ও JVM-এ এজন্য huge page চালু করা হয়।
 
 
 ### What happens on a TLB miss, and how is the page table consulted afterward?
@@ -173,9 +197,9 @@ TLB Miss-এর ধাপগুলো
 
 এক্ষেত্রে Operating System—
 
-1. Page Fault handler execute করে।
-2. Page-টি executable file অথবা swap space থেকে নিয়ে আসে।
-3. প্রয়োজনে একটি page replace করে।
+1. Page Fault handler execute করে এবং access বৈধ কিনা দেখে।
+2. একটি free frame নেয়; না থাকলে একটি page replace করে (dirty হলে আগে write-back)।
+3. Page-টি executable file অথবা swap space থেকে সেই frame-এ নিয়ে আসে।
 4. Page Table update করে।
 5. TLB update করে।
 6. Faulting instruction পুনরায় execute করে।
@@ -235,7 +259,7 @@ TLB Flush-এর পরে TLB-তে খুব কম translation থাকে�
 এই কারণেই আধুনিক processor-গুলো **ASID/PCID** ব্যবহার করে অপ্রয়োজনীয় TLB Flush এড়ানোর চেষ্টা করে।
 
 
-## 35. What is demand paging, and how does a page fault work end-to-end?
+## 53. What is demand paging, and how does a page fault work end-to-end?
 
 ```mermaid
 sequenceDiagram
@@ -276,6 +300,28 @@ sequenceDiagram
 অপ্রয়োজনীয় page RAM দখল করে রাখে না।
 
 **Demand Paging-এর trade-off:** প্রথমবার কোনো page access করলে page fault হতে পারে। Page fault handle করতে disk I/O লাগলে delay অনেক বেশি হয়। তাই demand paging memory save করলেও page fault rate বেশি হলে performance কমে যায়।
+
+**Key terms:**
+
+* **Pure demand paging:** process শুরু হয় RAM-এ **একটিও page ছাড়া**; প্রথম instruction-ই page fault ঘটায়, তারপর প্রতিটি নতুন page প্রথম ব্যবহারে আসে।
+* **Lazy swapper / pager:** দরকার না হলে কোনো page আনে না। পুরো process swap করা "swapper", একটি একটি page নিয়ে কাজ করা "pager"।
+* **প্রয়োজনীয় hardware support:** (১) page table-এ **valid–invalid bit**, (২) **secondary memory/swap space** (non-resident page রাখার জায়গা), (৩) **instruction restart** — page fault-এর পর একই instruction আবার শুরু করার ক্ষমতা।
+* **Instruction restart-এর সমস্যা:** একটি instruction যদি অনেক byte একসাথে move করে (যেমন block copy) এবং মাঝপথে fault হয়, অর্ধেক কাজ হয়ে গেছে — আবার শুরু করলে ভুল হতে পারে (source ও destination overlap হলে)। সমাধান: instruction শুরুর আগে দুই প্রান্তের page-ই access করে নিশ্চিত হওয়া, অথবা পুরনো মান temporary register-এ রেখে fault হলে ফিরিয়ে আনা।
+
+### How does the page-fault rate affect Effective Access Time?
+
+Page fault rate **p** (0 ≤ p ≤ 1) হলে:
+
+> **EAT = (1 − p) × ma + p × page fault service time**
+> ma = memory access time
+
+**উদাহরণ:** ma = 200 ns, page fault service time = 8 ms = 8,000,000 ns
+
+* EAT = (1 − p) × 200 + p × 8,000,000 = **200 + 7,999,800 × p** ns
+* p = 1/1000 (প্রতি 1000 access-এ একটি fault) → EAT ≈ 200 + 8000 = **8.2 µs** — অর্থাৎ **40 গুণ ধীর**!
+* Slowdown 10%-এর কম রাখতে: 220 > 200 + 7,999,800 × p → p < 20 / 7,999,800 → **p < 1 / 399,990** — প্রায় 4 লাখ access-এ একটির বেশি fault চলবে না।
+
+**শিক্ষা:** disk access memory-র চেয়ে কয়েক হাজার থেকে লক্ষ গুণ ধীর (এই উদাহরণে 8 ms / 200 ns = **40,000 গুণ**), তাই page fault rate অত্যন্ত কম রাখা জরুরি — এজন্যই ভালো replacement algorithm ও যথেষ্ট frame দরকার। Page fault service time-এর তিনটি অংশ: interrupt সামলানো, page read (সবচেয়ে বড় অংশ), process restart।
 
 ### What steps does the OS take when a page fault occurs?
 
@@ -393,7 +439,7 @@ Restart Faulting Instruction
 
 
 
-## 36. What are the common page replacement algorithms?
+## 54. What are the common page replacement algorithms?
 
 ```mermaid
 flowchart TB
@@ -459,6 +505,58 @@ flowchart TB
 | MFU | Frequency (উল্টো logic) | সাধারণত খারাপ | কম ব্যবহৃত |
 
 
+### Worked example: FIFO, LRU, and Optimal on the same reference string
+
+Exam-এর সবচেয়ে common numerical। Reference string (20টি reference), **3 frame**, শুরুতে সব frame খালি। **F** = page fault। (প্রথম 3টি reference খালি frame ভরায় — এগুলো **compulsory/cold miss**, সব algorithm-এই fault।)
+
+**FIFO** — সবচেয়ে আগে আসা page বের হয়:
+
+```text
+Ref     7  0  1  2  0  3  0  4  2  3  0  3  2  1  2  0  1  7  0  1
+Frame1  7  7  7  2  2  2  2  4  4  4  0  0  0  0  0  0  0  7  7  7
+Frame2  -  0  0  0  0  3  3  3  2  2  2  2  2  1  1  1  1  1  0  0
+Frame3  -  -  1  1  1  1  0  0  0  3  3  3  3  3  2  2  2  2  2  1
+Fault   F  F  F  F     F  F  F  F  F  F        F  F        F  F  F
+```
+
+**মোট 15 fault** (hit 5)। লক্ষ্য করুন index 5-এ (ref 3) FIFO page 0-কে বের করে দেয় — যদিও 0 ঠিক আগের reference-এ (index 4) ব্যবহৃত হয়েছে, সে সবচেয়ে আগে এসেছিল বলে; ফলে পরের ref 0 (index 6)-এ আবার fault। FIFO ব্যবহার দেখে না।
+
+**LRU** — সবচেয়ে দীর্ঘ সময় ব্যবহার না হওয়া page বের হয় (অতীতের দিকে তাকাও):
+
+```text
+Ref     7  0  1  2  0  3  0  4  2  3  0  3  2  1  2  0  1  7  0  1
+Frame1  7  7  7  2  2  2  2  4  4  4  0  0  0  1  1  1  1  1  1  1
+Frame2  -  0  0  0  0  0  0  0  0  3  3  3  3  3  3  0  0  0  0  0
+Frame3  -  -  1  1  1  3  3  3  2  2  2  2  2  2  2  2  2  7  7  7
+Fault   F  F  F  F     F     F  F  F  F        F     F     F
+```
+
+**মোট 12 fault**। উদাহরণ: ref 4-এ (index 7) frame-এ 2, 0, 3 আছে; শেষ ব্যবহার — 2 (index 3), 3 (index 5), 0 (index 6) → সবচেয়ে পুরনো ব্যবহার **2** → 2 বের হয়।
+
+**Optimal** — ভবিষ্যতে সবচেয়ে দেরিতে লাগবে এমন page বের হয় (সামনের দিকে তাকাও):
+
+```text
+Ref     7  0  1  2  0  3  0  4  2  3  0  3  2  1  2  0  1  7  0  1
+Frame1  7  7  7  2  2  2  2  2  2  2  2  2  2  2  2  2  2  7  7  7
+Frame2  -  0  0  0  0  0  0  4  4  4  0  0  0  0  0  0  0  0  0  0
+Frame3  -  -  1  1  1  3  3  3  3  3  3  3  3  1  1  1  1  1  1  1
+Fault   F  F  F  F     F     F        F        F           F
+```
+
+**মোট 9 fault** — যেকোনো algorithm-এর পক্ষে এর চেয়ে কম সম্ভব নয়। উদাহরণ: ref 2 (index 3)-এ frame-এ 7, 0, 1; সামনে 0 লাগবে index 4-এ, 1 লাগবে index 13-এ, 7 লাগবে index 17-এ → সবচেয়ে দেরিতে **7** → 7 বের হয়।
+
+| Algorithm | Fault (3 frame) | Hit ratio |
+|---|---|---|
+| FIFO | 15 | 25% |
+| LRU | 12 | 40% |
+| Optimal | **9** | 55% |
+
+**Exam traps:**
+
+* Optimal-এ একাধিক page ভবিষ্যতে আর কখনো না লাগলে তাদের যেকোনোটি victim হতে পারে (সাধারণত FIFO ক্রমে) — উত্তরের fault সংখ্যা একই থাকে।
+* LRU-তে "সবচেয়ে কম বার ব্যবহৃত" নয়, "**সবচেয়ে আগে শেষবার** ব্যবহৃত" page বের হয় (কম বার = LFU)।
+* Hit হলে FIFO-র ক্রম বদলায় না, কিন্তু LRU-র recency বদলায়।
+
 ### Belady's Anomaly কী, এবং কোন Algorithm এতে ভোগে?
 
 **Belady's Anomaly** হলো counter-intuitive একটি পরিস্থিতি, যেখানে physical memory-তে **frame-এর সংখ্যা বাড়ানো হলেও page fault-এর সংখ্যা কমার বদলে বেড়ে যায়**।
@@ -476,9 +574,42 @@ flowchart TB
 * FIFO-এর এই stack property নেই, তাই এটি anomaly-তে পড়তে পারে।
 
 
+**Belady's anomaly-র classic উদাহরণ (FIFO):** reference string `1 2 3 4 1 2 5 1 2 3 4 5`
+
+```text
+3 frames → 9 faults
+Ref     1  2  3  4  1  2  5  1  2  3  4  5
+Frame1  1  1  1  4  4  4  5  5  5  5  5  5
+Frame2  -  2  2  2  1  1  1  1  1  3  3  3
+Frame3  -  -  3  3  3  2  2  2  2  2  4  4
+Fault   F  F  F  F  F  F  F        F  F
+
+4 frames → 10 faults   (frame বাড়ল, অথচ fault বাড়ল!)
+Ref     1  2  3  4  1  2  5  1  2  3  4  5
+Frame1  1  1  1  1  1  1  5  5  5  5  4  4
+Frame2  -  2  2  2  2  2  2  1  1  1  1  5
+Frame3  -  -  3  3  3  3  3  3  2  2  2  2
+Frame4  -  -  -  4  4  4  4  4  4  3  3  3
+Fault   F  F  F  F        F  F  F  F  F  F
+```
+
+4 frame-এ 5 আসার সময় সবচেয়ে পুরনো 1 বের হয়, ঠিক পরেই 1, তারপর 2 লাগে — একের পর এক দরকারি page বের হতে থাকে।
+
+* Second-chance/Clock algorithm-ও stack algorithm নয়, তাই তাতেও anomaly ঘটতে পারে।
+
+
 ### বাস্তবে LRU কীভাবে approximate করা হয়?
 
 Pure LRU implement করতে হলে প্রতিটি page access-এর জন্য timestamp বা linked list/stack maintain করতে হয়। প্রতিটি memory reference-এ এই structure update করা costly। তাই practical systems সাধারণত LRU approximation ব্যবহার করে।
+
+**Exact LRU-র দুটি implementation:**
+
+* **Counter/timestamp:** প্রতিটি memory reference-এ CPU clock মান সেই page-এর page table entry-তে লেখা হয়; victim = সবচেয়ে ছোট timestamp-এর page। সমস্যা: replacement-এ পুরো table search, এবং প্রতি access-এ memory write।
+* **Stack (doubly linked list):** page ব্যবহৃত হলেই তাকে stack-এর top-এ সরানো হয়; victim = bottom-এর page। Victim খুঁজতে search লাগে না, কিন্তু প্রতিটি reference-এ কয়েকটি pointer বদলাতে হয়।
+
+দুটোই প্রতিটি memory access-এ hardware support চায় — যা বাস্তবে খুব ব্যয়বহুল। তাই approximation:
+
+**Additional-reference-bits algorithm:** প্রতিটি page-এর জন্য একটি 8-bit shift register। নির্দিষ্ট interval-এ (যেমন প্রতি 100 ms) timer interrupt-এ OS প্রতিটি register **ডানে shift** করে এবং reference bit-কে সবচেয়ে বাঁয়ের bit-এ বসায়, তারপর reference bit মুছে দেয়। Register-কে unsigned সংখ্যা ধরলে **সবচেয়ে ছোট মান = LRU-র সবচেয়ে কাছাকাছি**। যেমন `11000100` (সম্প্রতি ব্যবহৃত) > `01110111` (একটু আগে বেশি ব্যবহৃত, সম্প্রতি নয়) → দ্বিতীয়টি আগে বের হবে।
 
 #### Clock Algorithm (Second-Chance Algorithm)
 
@@ -499,9 +630,30 @@ Pure LRU implement করতে হলে প্রতিটি page access-এ�
 * এটি exact recency track না করলেও recent use-এর rough signal দেয়।
 * এটি implement করা সহজ: reference bit এবং circular pointer দরকার, exact timestamp/linked list দরকার হয় না।
 
-**Enhanced Second-Chance Algorithm:**
 
-কিছু system-এ reference bit-এর সাথে **dirty (modified) bit**-ও বিবেচনা করা হয়। এতে সাধারণত clean এবং recently unused page আগে replace করার চেষ্টা করা হয়, কারণ dirty page remove করলে disk write-back দরকার হয়।
+**ছোট উদাহরণ:** 4 frame-এ page A, B, C, D (reference bit যথাক্রমে 1, 0, 1, 1), clock hand A-তে। নতুন page E আনতে হবে:
+
+```text
+A(1) → bit 0 করো, সামনে যাও
+B(0) → victim! B-এর জায়গায় E বসে (E-এর bit 1), hand C-তে যায়
+```
+
+**যদি সব page-এর bit 1 হয়:** hand পুরো এক চক্কর ঘুরে সবার bit 0 করে, তারপর প্রথম page-টিই victim হয় — অর্থাৎ Clock তখন **FIFO-র মতো** আচরণ করে।
+
+**Enhanced Second-Chance-এর চারটি class** (reference bit, modify/dirty bit):
+
+| (ref, dirty) | অর্থ | Victim হিসেবে |
+|---|---|---|
+| (0, 0) | সম্প্রতি ব্যবহৃত নয়, পরিবর্তিতও নয় | **সবচেয়ে ভালো** — সরাসরি বাদ, write লাগে না |
+| (0, 1) | সম্প্রতি ব্যবহৃত নয়, কিন্তু dirty | দ্বিতীয় — বাদ দিতে আগে disk-এ লিখতে হবে |
+| (1, 0) | সম্প্রতি ব্যবহৃত, clean | তৃতীয় — শীঘ্রই আবার লাগতে পারে |
+| (1, 1) | সম্প্রতি ব্যবহৃত এবং dirty | **সবচেয়ে খারাপ** |
+
+Victim খুঁজতে clock-কে সর্বনিম্ন non-empty class পেতে **কয়েকবার ঘুরতে** হতে পারে। Dirty page-কে কম পছন্দ করা হয়, কারণ তাকে বাদ দিলে একটি অতিরিক্ত disk write লাগে।
+
+**LFU/MFU (counting-based):** প্রতিটি page কতবার ব্যবহৃত হয়েছে তার counter রাখা হয়। LFU-র সমস্যা: শুরুতে খুব বেশি ব্যবহৃত page পরে অপ্রয়োজনীয় হলেও তার বড় count তাকে বহুদিন RAM-এ রাখে। সমাধান: নিয়মিত interval-এ সব count **ডানে 1 bit shift** (অর্থাৎ অর্ধেক) করা — পুরনো ব্যবহারের গুরুত্ব ধীরে ধীরে কমে (**aging**)।
+
+**Page buffering:** অনেক OS সবসময় কিছু free frame-এর একটি pool রাখে। Page fault-এ নতুন page সাথে সাথে free frame-এ পড়া হয়, victim-কে পরে অবসর সময়ে লেখা হয় — ফলে fault-handling দ্রুত হয়। Victim আবার দরকার হলে এবং তার frame তখনো overwrite না হলে, disk ছাড়াই ফেরত পাওয়া যায়।
 
 **সংক্ষেপে:** Clock/Second-Chance Algorithm pure LRU-এর মতো নিখুঁত না হলেও কম overhead-এ ভালো practical result দেয়।
 
@@ -533,4 +685,142 @@ Thrashing-এর লক্ষণ:
 * working-set based বা page-fault-frequency based control ব্যবহার করা
 * বেশি RAM যোগ করা
 
+
+**Thrashing-এর দুষ্টচক্র (কেন এটি নিজে থেকে খারাপ হতে থাকে):**
+
+```text
+Process-এর frame কম → বেশি page fault → process-গুলো I/O-র জন্য block
+        ↑                                              ↓
+OS নতুন process ঢোকায় ← OS দেখে "CPU utilization কম" ← CPU অলস
+(degree of multiprogramming বাড়ায়)
+```
+
+Degree of multiprogramming বাড়ালে শুরুতে CPU utilization বাড়ে, একটি সীমার পর হঠাৎ **খাড়াভাবে পড়ে যায়** — সেই বিন্দু থেকে thrashing শুরু। **Locality model:** process এক locality (একসাথে ব্যবহৃত page-এর set, যেমন একটি function-এর code ও data) থেকে আরেকটিতে যায়; বর্তমান locality-র সব page RAM-এ না ধরলে thrashing হয়।
+
+**Working-set model:**
+
+* **Δ (working-set window):** সর্বশেষ Δ সংখ্যক page reference।
+* **WSSᵢ:** process i-এর সর্বশেষ Δ reference-এ যতগুলো **আলাদা** page ব্যবহৃত হয়েছে।
+* **D = Σ WSSᵢ** = মোট চাহিদা। মোট frame **m** হলে, **D > m → thrashing** — তখন OS একটি process **suspend** (swap out) করে তার frame অন্যদের দেয়।
+* Δ খুব ছোট হলে পুরো locality ধরা পড়ে না; খুব বড় হলে একাধিক locality মিশে যায় (অতিরিক্ত frame দাবি)।
+* উদাহরণ: Δ = 10, সর্বশেষ 10 reference `1 2 1 5 7 7 7 7 5 1` → working set `{1, 2, 5, 7}`, WSS = 4।
+* Exact হিসাব ব্যয়বহুল, তাই approximation: timer interrupt + reference bit (প্রতি interval-এ reference bit দেখে বোঝা হয় page window-এর মধ্যে ব্যবহৃত হয়েছে কিনা)।
+
+**Page-Fault Frequency (PFF):** সরাসরি fault rate নিয়ন্ত্রণ — আরও সহজ পদ্ধতি।
+
+* Fault rate **upper bound-এর উপরে** গেলে → process-কে **আরও frame** দাও।
+* **Lower bound-এর নিচে** নামলে → process-এর কাছ থেকে **frame নিয়ে নাও** (তার বেশি আছে)।
+* বাড়তি frame দেওয়ার মতো free frame না থাকলে → একটি process suspend করো।
+
+### How are frames allocated among processes?
+
+* **Minimum frame সংখ্যা:** architecture ঠিক করে — একটি instruction যতগুলো আলাদা page ছুঁতে পারে (instruction নিজে ও তার operand), অন্তত ততগুলো frame না দিলে instruction কখনো শেষই হবে না।
+* **Equal allocation:** m frame, n process → প্রত্যেকে m/n। যেমন 93 frame, 5 process → প্রত্যেকে 18, বাকি 3 free pool-এ।
+* **Proportional allocation:** process-এর size অনুযায়ী — **aᵢ = (sᵢ / S) × m**, S = সব process-এর size-এর যোগফল।
+  * উদাহরণ: m = 62, P1 = 10 page, P2 = 127 page, S = 137 → a₁ = 10/137 × 62 ≈ **4**, a₂ = 127/137 × 62 ≈ **57**।
+  * Size-এর বদলে (বা সাথে) priority অনুযায়ীও ভাগ করা যায়।
+
+**Global বনাম local replacement:**
+
+| | Global | Local |
+|---|---|---|
+| Victim কোথা থেকে | সব process-এর frame থেকে | শুধু নিজের frame থেকে |
+| সুবিধা | বেশি throughput, flexible — সাধারণত ব্যবহৃত | একটি process-এর আচরণ অন্যকে প্রভাবিত করে না |
+| অসুবিধা | একটি process-এর fault rate অন্যের আচরণের ওপর নির্ভর করে | অব্যবহৃত frame অন্য process ব্যবহার করতে পারে না |
+
+**NUMA:** বহু-socket system-এ OS process যে CPU-তে চলছে, তার কাছের memory node থেকে frame দেওয়ার চেষ্টা করে।
+
 সংক্ষেপে, page replacement algorithm ভালো হলেও RAM যদি active working set ধরে রাখতে না পারে, তাহলে thrashing হতে পারে।
+
+---
+
+## 55. What are copy-on-write and memory-mapped files?
+
+### How does copy-on-write (COW) make fork() fast?
+
+`fork()`-এ parent-এর পুরো address space copy করলে বড় process-এর জন্য তা খুব ধীর হতো — বিশেষ করে child যদি সাথে সাথে `exec()` করে (তখন copy পুরোটাই অপচয়)। **Copy-on-write:**
+
+1. `fork()`-এর সময় কোনো page copy হয় না; parent ও child **একই physical page share** করে, দুজনের page table-এ সেগুলো **read-only + COW** চিহ্নিত।
+2. যতক্ষণ দুজন শুধু পড়ে, share চলতেই থাকে।
+3. কেউ একটি page-এ **লিখতে** গেলে protection fault হয় → kernel সেই **একটি page-এর copy** বানায়, লেখকের page table-এ নতুন copy-টি writable করে map করে, তারপর instruction restart করে।
+
+```text
+fork() এর পর:    Parent PT ──┐
+                              ├──► Page X (read-only, shared)
+                 Child PT  ──┘
+
+Child লিখল:      Parent PT ──► Page X  (এখন parent-এর)
+                 Child PT  ──► Page X' (নতুন copy, writable)
+```
+
+ফলে শুধু যেসব page আসলে পরিবর্তিত হয়, সেগুলোই copy হয়। Code page (read-only) কখনো copy হয় না। নতুন page লাগলে OS **zero-fill-on-demand** page দেয় (আগের data মুছে শূন্য করা, যাতে অন্য process-এর data ফাঁস না হয়)। `vfork()` আরও এক ধাপ এগিয়ে — child parent-এর address space সরাসরি ব্যবহার করে এবং parent ততক্ষণ suspend থাকে, শুধু সাথে সাথে `exec()` করার জন্য।
+
+**Interview example:** Redis-এর background snapshot (`BGSAVE`) `fork()` করে — child পুরনো data disk-এ লেখে, parent নতুন request সামলায়; COW-এর কারণে শুধু পরিবর্তিত page-গুলোর জন্য অতিরিক্ত memory লাগে।
+
+### What is a memory-mapped file (mmap)?
+
+**Memory mapping** একটি file-কে process-এর virtual address space-এর একটি অংশের সাথে যুক্ত করে — তারপর file পড়া/লেখা হয় সাধারণ memory access দিয়ে, `read()`/`write()` system call ছাড়া।
+
+* শুরুতে কিছুই load হয় না; প্রথম access-এ **page fault → file-এর সেই অংশ page cache-এ আসে** → page table-এ map হয় (demand paging-এর মতোই)।
+* লেখা প্রথমে memory-তে হয়; OS পরে disk-এ লেখে (বা `msync()` দিয়ে জোর করা যায়)।
+* `MAP_SHARED`: একাধিক process একই file map করলে **একই physical page share** করে — একজনের লেখা অন্যজন দেখে। এটাই shared-memory IPC-র একটি উপায়।
+* `MAP_PRIVATE`: লেখা হলে copy-on-write — file বদলায় না।
+
+| বিষয় | `read()`/`write()` | `mmap()` |
+|---|---|---|
+| Data copy | Kernel buffer → user buffer (অতিরিক্ত copy) | Copy নেই — page cache সরাসরি map |
+| System call | প্রতি read/write-এ | শুধু map করার সময় |
+| Random access | `lseek` + `read` | Pointer arithmetic |
+| ঝুঁকি | — | File ছোট হয়ে গেলে access-এ `SIGBUS`; I/O error ধরা কঠিন |
+
+**ব্যবহার:** executable ও shared library (`.so`/`.dll`) load করা, database (LMDB, SQLite-এর mmap mode), বড় file-এ random access। **Memory-mapped I/O** আলাদা জিনিস — সেখানে device-এর register নির্দিষ্ট memory address-এ map থাকে।
+
+---
+
+## 56. What other factors affect virtual-memory performance (page size, prepaging, program structure, OOM)?
+
+### How does page size affect performance?
+
+| ছোট page | বড় page |
+|---|---|
+| কম internal fragmentation (গড়ে অর্ধেক page নষ্ট) | বেশি internal fragmentation |
+| বড় page table | ছোট page table |
+| বেশি page fault ও TLB miss | কম page fault, বড় TLB reach |
+| শুধু দরকারি অংশ আনা যায় (ভালো resolution) | প্রতি disk I/O-তে বেশি data (I/O efficient) |
+
+সময়ের সাথে page size বাড়ার প্রবণতা আছে; x86-64-এ default 4 KB, সাথে huge page 2 MB ও 1 GB।
+
+### What is prepaging?
+
+Pure demand paging-এ process শুরু বা resume হওয়ার সময় অনেকগুলো page fault একসাথে হয়। **Prepaging** আগে থেকেই দরকারি page-গুলো আনে — যেমন suspend হওয়া process ফিরলে তার পুরো working set, বা sequential file পড়ার সময় **read-ahead**। লাভজনক কিনা: s টি page আগে আনা হলো, তার α ভগ্নাংশ আসলে ব্যবহৃত হলো — s·α টি fault বাঁচানোর লাভ যদি s·(1 − α) টি অপ্রয়োজনীয় page আনার খরচের চেয়ে বেশি হয়, তবেই prepaging সার্থক।
+
+### How does program structure affect page faults?
+
+Page = 128 word, `int data[128][128]` (প্রতিটি row ঠিক একটি page, row-major memory layout), process-এর frame 128-এর কম:
+
+```c
+// কলাম ধরে — প্রতিটি access ভিন্ন row = ভিন্ন page
+for (j = 0; j < 128; j++)
+    for (i = 0; i < 128; i++)
+        data[i][j] = 0;          // 128 × 128 = 16,384 page fault
+
+// সারি ধরে — একটি page শেষ করে পরেরটায়
+for (i = 0; i < 128; i++)
+    for (j = 0; j < 128; j++)
+        data[i][j] = 0;          // মাত্র 128 page fault
+```
+
+**শিক্ষা:** data যেভাবে memory-তে সাজানো, সেভাবে traverse করলে locality ভালো থাকে — page fault, TLB miss ও cache miss সবই কমে। Java/C-এ 2D array row-major, তাই বাইরের loop row-এর ওপর হওয়া উচিত।
+
+### What is page locking (I/O interlock)?
+
+কোনো page-এ I/O (বিশেষত **DMA**) চলাকালীন সেই page replace হলে device ভুল frame-এ data লিখবে। তাই এমন page-এ একটি **lock bit** দিয়ে তাকে **pin** করা হয় — replacement algorithm locked page বাছবে না। Kernel-এর নিজের অনেক page, এবং real-time process-এর page (Linux `mlock()`)-ও এভাবে locked থাকে।
+
+### What is the Linux OOM killer?
+
+Linux সাধারণত **memory overcommit** করে — `malloc()` virtual memory দেয়, physical memory দেয় প্রথম ব্যবহারে। সবাই একসাথে আসলে ব্যবহার শুরু করলে RAM ও swap দুটোই শেষ হতে পারে। তখন **OOM (Out-Of-Memory) killer** একটি process বেছে `SIGKILL` পাঠায়:
+
+* প্রতিটি process-এর একটি `oom_score` থাকে — মূলত সে কতটা memory ব্যবহার করছে; `oom_score_adj` (−1000 থেকে 1000) দিয়ে প্রভাবিত করা যায় (−1000 = কখনো মারবে না)।
+* Container-এ memory limit (cgroup) পার হলে শুধু সেই cgroup-এর ভেতরেই OOM kill হয়।
+
+**Interview point:** Kubernetes/Docker-এ container **exit code 137** দেখলে বুঝতে হবে 128 + 9 = `SIGKILL` — প্রায়ই **OOMKilled**। সমাধান: memory limit বাড়ানো, leak খোঁজা, বা JVM-এর heap limit (`-Xmx`) container limit-এর চেয়ে কম রাখা।

@@ -4,7 +4,7 @@ title: 'Disk & Storage'
 ---
 
 
-## 37. What are the common disk scheduling algorithms?
+## 57. What are the common disk scheduling algorithms?
 
 ```mermaid
 flowchart TB
@@ -148,6 +148,30 @@ reverse
 C-LOOK হলো C-SCAN-এর optimized version। Head physical end পর্যন্ত না গিয়ে current direction-এর last pending request পর্যন্ত যায়, তারপর lowest pending request-এ jump করে।
 
 
+### Worked example: total head movement for every algorithm
+
+Exam-এ সাধারণত দেওয়া থাকে: **disk range 0–199, head বর্তমানে 50-এ, প্রথমে উপরের (বড় cylinder) দিকে যাচ্ছে**, queue = 98, 183, 37, 122, 14, 124, 65, 67। প্রশ্নে direction বা range না দিলে উত্তরে নিজের assumption লিখে দিন।
+
+| Algorithm | Service order | Total head movement |
+|---|---|---|
+| **FCFS** | 50 → 98 → 183 → 37 → 122 → 14 → 124 → 65 → 67 | 48+85+146+85+108+110+59+2 = **643** |
+| **SSTF** | 50 → 37 → 14 → 65 → 67 → 98 → 122 → 124 → 183 | 13+23+51+2+31+24+2+59 = **205** |
+| **SCAN** (↑) | 50 → 65 → 67 → 98 → 122 → 124 → 183 → **199** → 37 → 14 | (199−50) + (199−14) = 149 + 185 = **334** |
+| **LOOK** (↑) | 50 → 65 → … → 183 → 37 → 14 | (183−50) + (183−14) = 133 + 169 = **302** |
+| **C-SCAN** (↑) | 50 → … → 183 → **199** → *jump to* **0** → 14 → 37 | 149 + 199 (ফেরার jump) + 37 = **385** (jump না গুনলে **186**) |
+| **C-LOOK** (↑) | 50 → … → 183 → *jump to* **14** → 37 | 133 + 169 (jump) + 23 = **325** (jump না গুনলে **156**) |
+
+**যদি head প্রথমে নিচের দিকে যায়:** SCAN = 50 → 37 → 14 → **0** → 65 → … → 183 = 50 + 183 = **233**; LOOK = 50 → 37 → 14 → 65 → … → 183 = 36 + 169 = **205**।
+
+**শর্টকাট (SCAN/LOOK):** একদিকে শেষ বিন্দু পর্যন্ত যাওয়া + উল্টো দিকে শেষ request পর্যন্ত ফেরা — প্রতিটি ধাপ আলাদা যোগ না করে দুটি দূরত্বের যোগফলই উত্তর।
+
+**Exam traps:**
+
+* **SCAN** disk-এর **শেষ প্রান্ত (0 বা 199) পর্যন্ত যায়**, request থাকুক বা না থাকুক; **LOOK** শুধু **শেষ request পর্যন্ত** যায়।
+* **C-SCAN/C-LOOK**-এর ফেরার jump গোনা হবে কিনা convention-নির্ভর (textbook সাধারণত গোনে) — উত্তরে লিখে দিন।
+* **SSTF আসলে disk-এর SJF**: average seek ভালো, কিন্তু **সবসময় optimal নয়** — একই queue-তে head 53-এ থাকলে SSTF (53 → 65 → 67 → 37 → 14 → 98 → …) মোট **236** সরে, অথচ আগে 37 → 14 গিয়ে তারপর উপরে উঠলে মাত্র **208**। আর দূরের request **starve** করতে পারে।
+* **কোনটি বেছে নেবেন:** সাধারণ load-এ SSTF বা LOOK যুক্তিসঙ্গত default; heavy load-এ SCAN/C-SCAN (starvation নেই)। Request-এর ধরন file allocation পদ্ধতির ওপরও নির্ভর করে (contiguous file-এ পাশাপাশি block)।
+
 ### Comparison Table
 
 | Algorithm | Main idea | Strength | Weakness |
@@ -169,7 +193,7 @@ C-LOOK হলো C-SCAN-এর optimized version। Head physical end পর্�
 তাই C-SCAN fairness ও predictable wait time-এর জন্য ভালো, যদিও total head movement সবসময় minimum হয় না।
 
 
-## 38. What metrics are used to evaluate disk scheduling algorithms?
+## 58. What metrics are used to evaluate disk scheduling algorithms?
 
 ```mermaid
 flowchart LR
@@ -225,6 +249,20 @@ High load system-এ queue time অনেক বড় হতে পারে।
 কোনো request বা process অনির্দিষ্টকাল wait করছে কি না।
 
 
+### What is the physical structure of a hard disk, and how is its capacity calculated?
+
+* **Platter:** ঘূর্ণায়মান চৌম্বকীয় চাকতি; প্রতিটি platter-এর দুই পাশ = দুটি **surface**, প্রতিটি surface-এর জন্য একটি read/write **head** (সব head একটি **arm**-এ একসাথে নড়ে)।
+* **Track:** surface-এর একটি বৃত্তাকার পথ। **Sector:** track-এর ক্ষুদ্রতম অংশ, data পড়া/লেখার একক (ঐতিহ্যগতভাবে **512 byte**, আধুনিক disk-এ 4 KB)।
+* **Cylinder:** সব surface-এর **একই নম্বরের track**-গুলোর সমষ্টি — arm না সরিয়ে যতটুকু পড়া যায়। তাই disk scheduling-এ head-এর অবস্থান cylinder নম্বর দিয়ে বলা হয়।
+
+> **Capacity = surface সংখ্যা × track/surface × sector/track × byte/sector**
+
+**উদাহরণ:** 4টি platter (8 surface), প্রতি surface-এ 1,000 track, প্রতি track-এ 500 sector, sector = 512 byte → 8 × 1,000 × 500 × 512 = **2,048,000,000 byte ≈ 2.05 GB** (≈ 1.91 GiB)। Cylinder সংখ্যা = track/surface = **1,000**।
+
+**Transfer rate (একটি track একটানা পড়লে):** byte/track × rotation/second = (500 × 512) × (7200 / 60) = 256,000 × 120 = **30,720,000 byte/s ≈ 30.7 MB/s**।
+
+**Disk address:** OS disk-কে logical block-এর একটি বড় array হিসেবে দেখে (**LBA** — logical block address 0, 1, 2 …); disk controller সেটিকে (cylinder, head, sector)-এ রূপান্তর করে। বাইরের track-এ বেশি sector রাখা হয় (**zoned bit recording**), তাই বাইরের track থেকে পড়া দ্রুত।
+
 ### What is seek time, rotational latency, and transfer time, and how do they combine to form access time?
 
 Traditional HDD-এর device service/access time roughly:
@@ -246,10 +284,30 @@ Device service time ≈ 10 ms
 
 Disk scheduling mainly seek time এবং queue behavior optimize করার চেষ্টা করে। Rotational latency কিছু advanced disk/controller level scheduling দিয়ে কমানো যেতে পারে, তবে OS-level classical algorithms সাধারণত seek movement focus করে।
 
+**Formula ও numerical:**
+
+* **Average rotational latency = ½ × (60 / RPM)** second
+* **Transfer time = data size / transfer rate**
+* **Positioning time (random-access time)** = seek time + rotational latency
+* **Disk bandwidth** = মোট transfer করা byte ÷ প্রথম request থেকে শেষ transfer পর্যন্ত মোট সময় — scheduling যত ভালো, bandwidth তত বেশি।
+
+**উদাহরণ:** 7200 RPM disk, average seek 5 ms, transfer rate 100 MB/s, controller overhead 0.1 ms; একটি 4 KB block পড়তে:
+
+| অংশ | হিসাব | সময় |
+|---|---|---|
+| এক rotation | 60 / 7200 s | 8.33 ms |
+| Avg rotational latency | ½ × 8.33 | **4.17 ms** |
+| Seek | দেওয়া | 5 ms |
+| Transfer | 4 KB / 100 MB/s | ≈ 0.04 ms |
+| Controller | দেওয়া | 0.1 ms |
+| **মোট** | | **≈ 9.3 ms** |
+
+শিক্ষা: ছোট random read-এ সময়ের প্রায় সবটাই **seek + rotation** (mechanical); transfer নগণ্য। তাই HDD-তে random I/O ধীর (≈ 100–200 IOPS), sequential I/O দ্রুত। 15,000 RPM disk-এ avg latency = ½ × 4 ms = **2 ms**।
+
 > **SSD note:** SSD-তে mechanical seek বা rotational latency নেই। তাই HDD-style seek optimization SSD-তে ততটা গুরুত্বপূর্ণ নয়।
 
 
-## 39. What is RAID, and how do the common levels differ?
+## 59. What is RAID, and how do the common levels differ?
 
 ```mermaid
 flowchart TB
@@ -270,6 +328,18 @@ RAID-এর তিনটি core idea:
 * **Mirroring** — একই data একাধিক disk-এ copy রাখা
 * **Parity** — failure হলে missing data reconstruct করার জন্য calculated redundancy রাখা
 
+
+**Full form:** RAID = **Redundant Array of Independent Disks** (মূল ১৯৮৮-এর paper-এ "**Inexpensive** Disks" — MCQ-তে দুটোই দেখা যায়)। মূল লক্ষ্য দুটি: **reliability** (redundancy দিয়ে) ও **performance** (striping দিয়ে parallel I/O)।
+
+**কম ব্যবহৃত level (MCQ-তে আসে):**
+
+| Level | কীভাবে | কেন এখন কম ব্যবহৃত |
+|---|---|---|
+| RAID 2 | Bit-level striping + **Hamming code** (ECC) আলাদা disk-এ | আধুনিক disk নিজেই ECC করে — অপ্রয়োজনীয় |
+| RAID 3 | Byte-level striping + **একটি dedicated parity disk** | প্রতিটি I/O-তে সব disk জড়িত — একসাথে একটি request |
+| RAID 4 | Block-level striping + **একটি dedicated parity disk** | প্রতিটি write-এ ওই একটি parity disk লিখতে হয় → **write bottleneck** |
+
+**RAID 5 = RAID 4-এর সমাধান:** parity একটি disk-এ না রেখে **সব disk-এ ছড়িয়ে (distributed)** দেওয়া — তাই parity disk bottleneck থাকে না। RAID 6 = RAID 5 + দ্বিতীয় parity।
 
 ### What are the differences between RAID 0, RAID 1, RAID 5, RAID 6, and RAID 10?
 
@@ -373,6 +443,35 @@ Minimum disks: `4`
 > **Important:** RAID improves availability, but it is **not a backup**. Accidental deletion, corruption, ransomware, or site failure can still destroy data.
 
 
+
+**Capacity numerical:** 6টি 2 TB disk
+
+| Level | ব্যবহারযোগ্য capacity | কতগুলো disk fail সহ্য করে |
+|---|---|---|
+| RAID 0 | 6 × 2 = **12 TB** | **0** — একটি fail = সব data হারায় |
+| RAID 5 | (6 − 1) × 2 = **10 TB** | **1** |
+| RAID 6 | (6 − 2) × 2 = **8 TB** | **2** (যেকোনো দুটি) |
+| RAID 10 | 6 / 2 × 2 = **6 TB** | **অন্তত 1, সর্বোচ্চ 3** — যদি প্রতিটি fail ভিন্ন mirror pair-এ হয়; একই pair-এর দুটি গেলে data শেষ |
+
+(RAID 1-এ N টি disk-এর mirror হলে N − 1 টি fail সহ্য করে, capacity একটি disk-এর সমান।)
+
+**Parity কীভাবে কাজ করে (XOR):** P = D1 ⊕ D2 ⊕ D3
+
+```text
+D1 = 1010
+D2 = 0110
+D3 = 0011
+P  = 1010 ⊕ 0110 ⊕ 0011 = 1111
+
+D2-এর disk নষ্ট হলে: D2 = D1 ⊕ D3 ⊕ P = 1010 ⊕ 0011 ⊕ 1111 = 0110 ✔
+```
+
+XOR-এর বৈশিষ্ট্য: যেকোনো একটি অজানা মান বাকিগুলোর XOR দিয়ে বের করা যায় — তাই parity দিয়ে **একটি** হারানো disk পুনর্গঠন হয়। RAID 6 দ্বিতীয় একটি স্বাধীন parity (Q, Reed-Solomon) রাখে, তাই দুটি।
+
+**RAID 0+1 বনাম 1+0:** **1+0 (RAID 10)** = আগে mirror, তারপর mirror-গুলোর ওপর stripe; **0+1** = আগে stripe, তারপর পুরো stripe set mirror। একটি disk গেলে 0+1-এ **পুরো একটি stripe set** অচল, তাই দ্বিতীয় fail-এ ঝুঁকি বেশি এবং rebuild-এ পুরো set copy লাগে। **RAID 10 বেশি নিরাপদ ও প্রচলিত।**
+
+**RAID 5 rebuild-এর ঝুঁকি:** বড় disk (যেমন 10+ TB)-এ একটি disk fail হলে rebuild-এর সময় বাকি **সব disk পুরো পড়তে** হয় — ঘণ্টা বা দিন লাগে। এই সময় দ্বিতীয় disk fail বা একটি **unrecoverable read error (URE)** হলে data হারায়। তাই বড় array-তে RAID 6 বা RAID 10 পছন্দ করা হয়। আর মনে রাখবেন: **RAID backup নয়** — ভুলে delete বা ransomware সব copy-তেই প্রতিফলিত হয়।
+
 ### What is the "write penalty" in RAID 5, and why does it occur?
 
 RAID 5 small write করতে গেলে শুধু new data লিখলেই হয় না; parity-ও update করতে হয়।
@@ -390,7 +489,22 @@ Classic small-write read-modify-write flow:
 RAID 6-এ দুটি parity update করতে হওয়ায় small-write penalty সাধারণত আরও বেশি।
 
 
-## 40. What is the difference between an HDD and an SSD, and how does it affect OS-level design decisions?
+
+**Write penalty — প্রতিটি logical write-এ কতগুলো physical I/O:**
+
+| Level | Penalty | কেন |
+|---|---|---|
+| RAID 0 | 1 | শুধু data লেখা |
+| RAID 1 / 10 | 2 | দুটি mirror-এ লেখা |
+| RAID 5 | **4** | পুরনো data পড়া + পুরনো parity পড়া + নতুন data লেখা + নতুন parity লেখা |
+| RAID 6 | **6** | 3 read (data, P, Q) + 3 write |
+
+**ছোট write-এ নতুন parity:** **new P = old P ⊕ old D ⊕ new D** — পুরো stripe না পড়ে শুধু পরিবর্তিত block ও parity পড়লেই হয় (তাই 4 I/O)।
+
+**IOPS numerical:** 4টি disk, প্রতিটি 150 IOPS → কাঁচা 600 IOPS। সম্পূর্ণ random write workload-এ:
+RAID 10 → 600 / 2 = **300 write IOPS**; RAID 5 → 600 / 4 = **150 write IOPS**। এজন্য write-heavy database-এ RAID 10 পছন্দ।
+
+## 60. What is the difference between an HDD and an SSD, and how does it affect OS-level design decisions?
 
 ```mermaid
 flowchart TB
@@ -434,6 +548,17 @@ flowchart TB
 * TRIM/discard support দরকার
 
 
+### How does an SSD work internally, and why does it matter to the OS?
+
+* **Erase-before-write:** NAND flash-এ একটি জায়গায় সরাসরি overwrite করা যায় না — আগে **erase** করতে হয়। কিন্তু **write হয় page-এ (≈ 4–16 KB), erase হয় অনেক বড় block-এ (শত শত page — ≈ 256–1024 page, কয়েক MB)**।
+* **FTL (Flash Translation Layer):** SSD-র firmware logical block address (LBA) → physical page-এর mapping রাখে। Overwrite-এর বদলে নতুন data **অন্য খালি page-এ লেখে**, পুরনো page-কে **invalid** চিহ্নিত করে, mapping বদলায়।
+* **Garbage collection:** block-এর বেশিরভাগ page invalid হলে বাকি valid page অন্য block-এ copy করে পুরো block erase করে — background-এ।
+* **Wear leveling:** প্রতিটি flash cell সীমিত সংখ্যকবার erase করা যায় (≈ কয়েক হাজার, cell type অনুযায়ী); FTL লেখা সব block-এ সমানভাবে ছড়িয়ে দেয় যাতে কোনো অংশ আগে নষ্ট না হয়।
+* **Write amplification** = flash-এ আসলে লেখা data ÷ host-এর পাঠানো data। Garbage collection-এর copy-র কারণে এটি 1-এর বেশি হয় — যত বেশি, SSD তত দ্রুত ক্ষয় হয় ও ধীর হয়।
+* **Overprovisioning:** SSD-র কিছু অংশ (≈ 7–28%) user-এর কাছে লুকিয়ে রাখা — garbage collection ও wear leveling-এর জন্য খালি জায়গা।
+
+**OS-এর জন্য তাৎপর্য:** seek নেই, তাই random ও sequential read প্রায় সমান দ্রুত; disk scheduling-এর চেয়ে গুরুত্বপূর্ণ হলো অপ্রয়োজনীয় write কমানো ও TRIM পাঠানো; endurance-এর জন্য swap ও log-এর write খেয়াল রাখা।
+
 ### What is the TRIM command, and why is it relevant for SSDs?
 
 **TRIM/discard** হলো এমন একটি interface যার মাধ্যমে OS storage device-কে জানায় কোন logical blocks আর ব্যবহার হচ্ছে না। ATA-তে command-টি TRIM, SCSI-তে UNMAP এবং NVMe-তে deallocate semantics দিয়ে একই ধারণা প্রকাশ করা হয়।
@@ -452,6 +577,11 @@ flowchart TB
 TRIM না থাকলে SSD অনেক stale data valid মনে করে ধরে রাখতে পারে, ফলে write performance degrade হতে পারে।
 
 
+
+**TRIM আসলে কী করে:** file delete হলে file system শুধু নিজের metadata-তে block free চিহ্নিত করে — SSD জানে না। TRIM SSD-কে জানায় "এই LBA-গুলোর data আর দরকার নেই"; SSD সেগুলোকে **invalid চিহ্নিত** করে (তৎক্ষণাৎ erase করে না), ফলে garbage collection-এ সেগুলো আর copy করতে হয় না — write amplification কমে, write speed বজায় থাকে।
+
+**দুইভাবে পাঠানো হয়:** **continuous discard** (Linux-এ `discard` mount option — প্রতিটি delete-এ সাথে সাথে; কিছু SSD-তে delete ধীর করে) বা **periodic** (`fstrim` — সাধারণত সপ্তাহে একবার systemd timer দিয়ে; বেশিরভাগ ক্ষেত্রে এটিই সুপারিশকৃত)। NVMe-তে একই কাজের নাম **Deallocate**, SCSI-তে **UNMAP**।
+
 ### How does disk scheduling differ for SSDs compared to HDDs?
 
 SSD-তে seek time ও rotational latency নেই, তাই request reorder করার goal HDD-এর মতো head movement কমানো নয়।
@@ -468,7 +598,7 @@ SSD scheduling focus করে:
 NVMe SSD-তে multiple hardware queues থাকে। তাই modern OS I/O scheduling অনেক ক্ষেত্রে multi-queue block layer, latency target, and device parallelism-এর সাথে কাজ করে।
 
 
-## 41. What is I/O scheduling, and how does it relate to disk scheduling at the OS level?
+## 61. What is I/O scheduling, and how does it relate to disk scheduling at the OS level?
 
 ```mermaid
 flowchart LR
@@ -527,6 +657,17 @@ Useful historically for:
 
 > **Modern note:** Linux blk-mq block layer-এ available scheduler device/configuration অনুযায়ী `mq-deadline`, `kyber`, `bfq`, বা `none` হতে পারে। Legacy `noop` আর modern `none` conceptually minimal হলেও একই implementation নয়; একইভাবে legacy `deadline` ও `mq-deadline` আলাদা implementation generation।
 
+
+**Linux I/O scheduler-গুলো কীভাবে কাজ করে (multi-queue `blk-mq` যুগ):**
+
+| Scheduler | Mechanism | কখন |
+|---|---|---|
+| **none** | কোনো reordering নেই — সরাসরি device queue-তে | দ্রুত NVMe SSD (device নিজেই parallel ও reorder করে; CPU overhead শূন্য) |
+| **mq-deadline** | Sector অনুযায়ী sorted queue (elevator) **+** read ও write-এর আলাদা **FIFO queue with expiry** (default read ≈ 500 ms, write ≈ 5 s); কোনো request-এর deadline পেরোলে আগে সেটি — **read-কে অগ্রাধিকার** (কারণ process সাধারণত read-এর জন্য block করে থাকে) | HDD ও SATA SSD-এর সাধারণ default |
+| **BFQ** (Budget Fair Queueing) | প্রতিটি process-কে একটি **budget** (sector সংখ্যা) দেয়, পালাক্রমে process-ভিত্তিক fair share; interactive process-কে অগ্রাধিকার | Desktop, ধীর disk — copy চলাকালীনও UI responsive |
+| **Kyber** | Read ও synchronous write-এর latency target অনুযায়ী queue depth নিয়ন্ত্রণ | দ্রুত multi-queue device-এ latency নিয়ন্ত্রণ |
+
+পুরনো **CFQ** (একসময় Linux-এর default) পুরনো single-queue block layer-এর সাথে সরিয়ে ফেলা হয়েছে (kernel 5.0)। বর্তমান scheduler দেখা/বদলানো: `cat /sys/block/sda/queue/scheduler`।
 
 ### Summary
 
