@@ -3,7 +3,7 @@ sidebar_position: 3
 title: 'Relationships'
 ---
 
-## 19. What is inheritance?
+## 21. What is inheritance?
 
 **Inheritance** হলো Object-Oriented Programming (OOP)-এর একটি core mechanism, যার মাধ্যমে একটি class (subclass) অন্য একটি class (superclass)-এর fields এবং methods reuse করতে পারে, এবং প্রয়োজনে সেগুলোর নিজস্ব extension বা modification যোগ করতে পারে। এটি Java-তে `extends` keyword দিয়ে implement করা হয়।
 
@@ -76,7 +76,7 @@ public class Main {
 
 ---
 
-## 20. What are the different types of inheritance?
+## 22. What are the different types of inheritance?
 
 ### What are single, multilevel, hierarchical, multiple, and hybrid inheritance?
 
@@ -171,7 +171,7 @@ Java এবং C# ডিজাইনাররা ইচ্ছাকৃতভা�
 
 ---
 
-## 21. What is the diamond problem?
+## 23. What is the diamond problem?
 
 **Diamond problem** হলো multiple inheritance-এর একটি classic ambiguity সমস্যা, যেখানে একটি class দুইটি ভিন্ন path দিয়ে একই common ancestor থেকে একই method/field দুইবার inherit করে, ফলে compiler বুঝতে পারে না কোনটা ব্যবহার করবে। Class hierarchy-এর shape টা দেখতে হীরা (diamond)-এর মতো হয় বলেই এই নাম।
 
@@ -218,7 +218,7 @@ class C implements A, B {
 
 ---
 
-## 22. What is an "is-a" relationship?
+## 24. What is an "is-a" relationship?
 
 **"is-a" relationship** বোঝায়, একটি subclass আসলে superclass-এরই একটি বিশেষায়িত (specialized) type। এটি inheritance দিয়ে model করা হয়। যেমন — "A `Dog` **is-a** `Animal`", "A `Car` **is-a** `Vehicle`"।
 
@@ -275,7 +275,7 @@ public class Main {
         System.out.println(r.getArea()); // Rectangle হলে expect করে 50
     }
     public static void main(String[] args) {
-        resize(new Square(10)); // কিন্তু আসল output হবে 100 — অপ্রত্যাশিত!
+        resize(new Square()); // কিন্তু আসল output হবে 100 — অপ্রত্যাশিত!
     }
 }
 ```
@@ -284,7 +284,7 @@ public class Main {
 
 ---
 
-## 23. What is a "has-a" relationship?
+## 25. What is a "has-a" relationship?
 
 **"has-a" relationship** বোঝায় একটি class অন্য class-এর object কে তার একটি অংশ/member হিসেবে ধারণ করে, কিন্তু নিজে সেই object-এর type-এর কোনো specialization নয়। যেমন — "A `Car` **has-a** `Engine`"।
 
@@ -326,7 +326,7 @@ class Car {
 
 ---
 
-## 24. What is association?
+## 26. What is association?
 
 **Association** হলো দুইটি সম্পূর্ণ স্বাধীন class-এর object-এর মধ্যে একটি সাধারণ সম্পর্ক, যেখানে একটি object অন্য object-কে জানে বা ব্যবহার করে, কিন্তু এখানে কোনো ownership বা lifecycle dependency থাকে না।
 
@@ -391,7 +391,7 @@ class Teacher {
 
 ---
 
-## 25. What is aggregation?
+## 27. What is aggregation?
 
 **Aggregation** হলো একটি বিশেষ ধরনের "has-a" relationship, যেখানে একটি container/whole object একটি contained/part object কে ধারণ করে, কিন্তু contained object-টি container-এর বাইরেও স্বাধীনভাবে exist করতে পারে। এটি UML-এ **hollow/empty diamond (◇)** দিয়ে represent করা হয়।
 
@@ -440,7 +440,7 @@ public class Main {
 
 ---
 
-## 26. What is composition?
+## 28. What is composition?
 
 **Composition** হলো "has-a" relationship-এর সবচেয়ে strict/strong রূপ, যেখানে contained object-এর lifecycle সম্পূর্ণভাবে container object-এর উপর নির্ভরশীল। এটি UML-এ **filled/solid diamond (◆)** দিয়ে represent করা হয়।
 
@@ -494,7 +494,7 @@ public class Main {
 
 ---
 
-## 27. What is the difference between association, aggregation, and composition?
+## 29. What is the difference between association, aggregation, and composition?
 
 তিনটিই object-দের মধ্যে সম্পর্ক বর্ণনা করে, কিন্তু ownership এবং lifecycle dependency-এর মাত্রায় (degree) ভিন্ন — Association সবচেয়ে loose, তারপর Aggregation, এবং Composition সবচেয়ে tight।
 
@@ -531,7 +531,7 @@ classDiagram
 
 ---
 
-## 28. What does "favor composition over inheritance" mean?
+## 30. What does "favor composition over inheritance" mean?
 
 এটি একটি বিখ্যাত OOP design principle (Gang of Four-এর *Design Patterns* বই থেকে জনপ্রিয় হয়েছে), যা বলে — code reuse করার প্রয়োজনে, যেখানে সম্ভব সেখানে class inheritance-এর বদলে object composition ব্যবহার করা উচিত।
 
@@ -587,11 +587,11 @@ public class Main {
 
 ### Does this mean inheritance should never be used?
 
-না, এটি একটি absolute rule নয়, বরং একটি **default guideline/heuristic**। এর মানে এই না যে inheritance খারাপ বা এড়িয়ে চলতে হবে — বরং এর মানে হলো, যখন সন্দেহ থাকে (uncertain থাকেন কোনটা ব্যবহার করবেন), তখন প্রথমে composition বিবেচনা করুন। যেখানে সত্যিকারের, স্থায়ী "is-a" সম্পর্ক আছে এবং Liskov Substitution Principle পুরোপুরি মেনে চলে (যেমন প্রশ্ন ২৯-এ আলোচিত ক্ষেত্রগুলো), সেখানে inheritance এখনও সঠিক ও কার্যকর সমাধান।
+না, এটি একটি absolute rule নয়, বরং একটি **default guideline/heuristic**। এর মানে এই না যে inheritance খারাপ বা এড়িয়ে চলতে হবে — বরং এর মানে হলো, যখন সন্দেহ থাকে (uncertain থাকেন কোনটা ব্যবহার করবেন), তখন প্রথমে composition বিবেচনা করুন। যেখানে সত্যিকারের, স্থায়ী "is-a" সম্পর্ক আছে এবং Liskov Substitution Principle পুরোপুরি মেনে চলে (যেমন প্রশ্ন ৩১-এ আলোচিত ক্ষেত্রগুলো), সেখানে inheritance এখনও সঠিক ও কার্যকর সমাধান।
 
 ---
 
-## 29. When should you choose inheritance instead of composition?
+## 31. When should you choose inheritance instead of composition?
 
 ### What signs indicate inheritance is appropriate?
 
@@ -645,7 +645,7 @@ class Rectangle extends Shape {
 
 ---
 
-## 30. What does it mean to make a class or method final/sealed/non-inheritable?
+## 32. What does it mean to make a class or method final/sealed/non-inheritable?
 
 Java-তে `final` keyword দিয়ে একটি class বা method-কে non-inheritable/non-overridable বানানো যায়।
 
@@ -679,3 +679,189 @@ class Car extends Vehicle {
 6. **API design-এ backward compatibility রক্ষা করা** — Library/framework author-রা প্রায়ই তাদের class `final` রাখেন যাতে ভবিষ্যতে internal implementation পরিবর্তন করলেও, বাইরের কোনো subclass সেই পরিবর্তনের কারণে ভেঙে না যায়।
 
 > **নোট:** C#-এ একই উদ্দেশ্যে `sealed` keyword ব্যবহার হয় (`sealed class`, `sealed override method`)। Kotlin-এ সব class **default-ভাবেই final** (non-inheritable) থাকে — inheritance allow করতে হলে explicitly `open` keyword ব্যবহার করতে হয়, যা মূলত Java/C#-এর বিপরীত approach এবং "favor composition, be explicit about inheritance" দর্শনকে ভাষার স্তরেই enforce করে।
+
+---
+
+## 33. How do you read and draw a UML class diagram?
+
+**UML (Unified Modeling Language) class diagram** হলো OOP design-কে ছবিতে প্রকাশ করার standard notation। Interview-এ "এই system-এর class diagram আঁকো" (যেমন Parking Lot, দেখুন প্রশ্ন ১৬৪) খুবই common।
+
+### How is a single class represented?
+
+একটি class তিন ভাগের একটি box:
+
+```text
++---------------------------+
+|        BankAccount        |   ← class নাম (abstract হলে italic বা <<abstract>>)
++---------------------------+
+| - accountNumber: String   |   ← attributes (fields)
+| - balance: double         |
+| # owner: Customer         |
+| + MAX_LIMIT: double {static}|
++---------------------------+
+| + deposit(amount: double)  |   ← operations (methods)
+| + withdraw(amount: double) |
+| + getBalance(): double     |
+| - validate(amount: double) |
++---------------------------+
+```
+
+| Symbol | Visibility |
+|---|---|
+| `+` | public |
+| `-` | private |
+| `#` | protected |
+| `~` | package-private |
+
+Static member underline করে (বা `{static}` লিখে), abstract method italic করে দেখানো হয়। Interface-এর নামের ওপরে `<<interface>>` stereotype লেখা হয়।
+
+### What do the different relationship arrows mean?
+
+| সম্পর্ক | Notation | অর্থ | উদাহরণ |
+|---|---|---|---|
+| **Inheritance (Generalization)** | Solid line, ফাঁপা ত্রিভুজ মাথা (`──▷`) | is-a, `extends` | `SavingsAccount ──▷ BankAccount` |
+| **Realization (Implementation)** | Dashed line, ফাঁপা ত্রিভুজ মাথা (`- - ▷`) | `implements` | `CardPayment - - ▷ PaymentMethod` |
+| **Association** | Solid line (প্রয়োজনে খোলা তীর) | একে অপরকে জানে | `Teacher ── Student` |
+| **Aggregation** | Solid line, ফাঁপা diamond whole-এর দিকে (`◇──`) | weak has-a | `Department ◇── Professor` |
+| **Composition** | Solid line, ভরাট diamond whole-এর দিকে (`◆──`) | strong has-a, lifecycle bound | `House ◆── Room` |
+| **Dependency** | Dashed line, খোলা তীর (`- - >`) | অস্থায়ীভাবে ব্যবহার করে (parameter, local variable) | `OrderService - - > EmailSender` |
+
+Association, aggregation ও composition-এর পার্থক্য প্রশ্ন ২৬–২৯-এ বিস্তারিত আছে।
+
+### What is multiplicity?
+
+সম্পর্কের প্রতিটি প্রান্তে লেখা সংখ্যা বলে দেয় কতগুলো object যুক্ত থাকতে পারে:
+
+| Multiplicity | অর্থ |
+|---|---|
+| `1` | ঠিক একটি |
+| `0..1` | শূন্য বা একটি (optional) |
+| `*` বা `0..*` | শূন্য বা যেকোনো সংখ্যক |
+| `1..*` | অন্তত একটি |
+
+```mermaid
+classDiagram
+    class PaymentMethod {
+        <<interface>>
+        +pay(amount) PaymentResult
+    }
+    class Customer {
+        -name: String
+        +placeOrder() Order
+    }
+    class Order {
+        -status: OrderStatus
+        +confirm()
+        +cancel()
+    }
+    class OrderItem {
+        -quantity: int
+    }
+    class Product {
+        -price: double
+    }
+    class CardPayment {
+        +pay(amount) PaymentResult
+    }
+    Customer "1" --> "0..*" Order : places
+    Order "1" *-- "1..*" OrderItem : contains
+    OrderItem "*" --> "1" Product : refers to
+    Order ..> PaymentMethod : uses
+    PaymentMethod <|.. CardPayment
+```
+
+এই diagram পড়া যায় এভাবে: একজন `Customer` শূন্য বা একাধিক `Order` দেয়; প্রতিটি `Order`-এর ভেতরে অন্তত একটি `OrderItem` থাকে, যা order-এর সাথেই তৈরি ও ধ্বংস হয় (composition); প্রতিটি `OrderItem` ঠিক একটি `Product` নির্দেশ করে; `Order` payment-এর জন্য `PaymentMethod` interface ব্যবহার করে, যেটি `CardPayment` implement করে।
+
+### How should you draw a class diagram in an interview?
+
+1. Requirement থেকে মূল **entity** ও তাদের **responsibility** চিহ্নিত করুন (প্রতিটি noun class নয় — দেখুন প্রশ্ন ১৬৫)।
+2. প্রথমে সম্পর্ক (is-a বনাম has-a) ঠিক করুন, তারপর attribute ও method।
+3. যেখানে variation আছে সেখানে interface দেখান (Strategy, Factory)।
+4. সব field/method লেখার দরকার নেই — design সিদ্ধান্ত বোঝাতে যা জরুরি, শুধু সেটুকু।
+
+---
+
+## 34. What is delegation, and how do mixins and traits compare with inheritance?
+
+### What is delegation?
+
+**Delegation** হলো একটি object-এর কোনো কাজ নিজে না করে, তার ধরে রাখা আরেকটি object-কে দিয়ে করানো। এটি composition-এর (দেখুন প্রশ্ন ৩০) মূল mechanism — inheritance যেখানে compile time-এ "parent-এর code আমার" বলে, delegation সেখানে runtime-এ "এই কাজটা ওই object করবে" বলে।
+
+```java
+// Inheritance দিয়ে reuse: Stack is-a ArrayList — ArrayList-এর সব method বাইরে খুলে যায়
+class InheritedStack<T> extends ArrayList<T> {
+    void push(T item) { add(item); }
+    T pop() { return remove(size() - 1); }
+}
+// stack.add(0, x) বা stack.remove(3) — LIFO ভেঙে দেওয়া সম্ভব!
+
+// Delegation দিয়ে reuse: Stack has-a List, শুধু প্রয়োজনীয় operation expose করে
+class Stack<T> {
+    private final List<T> items = new ArrayList<>();    // delegate
+
+    void push(T item) { items.add(item); }               // কাজ delegate করা হলো
+    T pop() { return items.remove(items.size() - 1); }
+    boolean isEmpty() { return items.isEmpty(); }
+}
+```
+
+Delegation-এর সুবিধা: encapsulation বজায় থাকে, delegate runtime-এ বদলানো যায়, এবং একটি class একাধিক object-এ কাজ delegate করতে পারে (single inheritance-এর সীমা থাকে না)। অসুবিধা: প্রতিটি forwarding method নিজে লিখতে হয় (Kotlin-এর `by` keyword এই boilerplate দূর করে)। Decorator, Strategy, Proxy সব pattern-ই delegation-ভিত্তিক।
+
+### What is a mixin?
+
+**Mixin** হলো একটি ছোট, পুনঃব্যবহারযোগ্য behavior-এর গুচ্ছ যা একটি class-এ "মিশিয়ে" দেওয়া হয়, কোনো is-a সম্পর্ক তৈরি না করে। Mixin নিজে একা ব্যবহারের জন্য নয়। Python-এ multiple inheritance দিয়ে mixin লেখা হয়:
+
+```python
+class JsonMixin:
+    def to_json(self):
+        import json
+        return json.dumps(self.__dict__)
+
+class LogMixin:
+    def log(self, message):
+        print(f"[{type(self).__name__}] {message}")
+
+class User(JsonMixin, LogMixin):     # User is-a JsonMixin নয় — শুধু capability পেল
+    def __init__(self, name):
+        self.name = name
+
+u = User("Rahim")
+print(u.to_json())                   # {"name": "Rahim"}
+u.log("created")                     # [User] created
+```
+
+### What is a trait, and how does Java approximate it?
+
+**Trait** হলো mixin-এর আরও নিয়ন্ত্রিত রূপ: reusable method-এর গুচ্ছ, যেখানে একই নামের method-এ conflict হলে ভাষা explicitly resolve করতে বাধ্য করে। Scala, Rust, PHP-তে trait আছে। Java 8-এর **default method**-যুক্ত interface অনেকটা stateless trait-এর মতো কাজ করে:
+
+```java
+interface Identifiable {
+    String id();
+    default String shortId() { return id().substring(0, 8); }   // reusable behavior
+}
+
+interface Timestamped {
+    Instant createdAt();
+    default boolean isOlderThan(Duration d) {
+        return createdAt().isBefore(Instant.now().minus(d));
+    }
+}
+
+record Order(String id, Instant createdAt) implements Identifiable, Timestamped { }
+// Order দুটি behavior-ই পেল, কোনো class inheritance ছাড়াই
+```
+
+Conflict হলে (দুটি interface-এ একই default method) Java compile error দিয়ে explicitly resolve করতে বাধ্য করে (দেখুন প্রশ্ন ৯৮)।
+
+### How do these approaches compare?
+
+| Approach | Reuse কীভাবে | State শেয়ার | Runtime-এ বদলানো | মূল ঝুঁকি |
+|---|---|---|---|---|
+| Inheritance | Parent-এর code সরাসরি পায় | হ্যাঁ | না | Tight coupling, fragile base class |
+| Delegation/Composition | অন্য object-কে কাজ দেয় | Delegate-এর ভেতরে | হ্যাঁ | Forwarding boilerplate |
+| Mixin | Behavior মিশিয়ে দেয় | হতে পারে | না | Method-নামের conflict, ক্রমের ওপর নির্ভরতা (MRO) |
+| Trait / default method | Interface-এ behavior | সাধারণত না (Java-তে কখনো না) | না | Conflict explicit resolve করতে হয় |
+
+**নিয়ম:** "is-a" নয় এমন code reuse-এর জন্য inheritance এড়িয়ে delegation বা trait/default method ব্যবহার করুন।
+
+---

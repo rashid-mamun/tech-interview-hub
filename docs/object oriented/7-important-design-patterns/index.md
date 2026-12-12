@@ -5,7 +5,7 @@ title: 'Patterns'
 
 # 7. Important Design Patterns
 
-## 70. What are design patterns?
+## 80. What are design patterns?
 
 **Design pattern** হলো একটি recurring design problem-এর জন্য প্রমাণিত, reusable solution template — এটি কোনো ready-made code নয়, বরং একটি vocabulary এবং structure যা বারবার দেখা সমস্যাগুলো সমাধান করতে সাহায্য করে। যখন একই ধরনের সমস্যা (যেমন "একটি object-এর মাত্র একটি instance থাকা উচিত", বা "runtime-এ algorithm বদলানো দরকার") বারবার বিভিন্ন system-এ দেখা যায়, তখন একটি well-known solution structure হিসেবে সেটিকে নামসহ document করা হয়, যাতে developer-রা একই vocabulary ব্যবহার করে দ্রুত communicate করতে পারেন — "এখানে Strategy pattern ব্যবহার করি" বললে পুরো solution structure বোঝানোর জন্য একটি লম্বা ব্যাখ্যার দরকার হয় না।
 
@@ -31,7 +31,7 @@ Pattern নিজে কোনো objective ভালো measure নয় — �
 
 ---
 
-## 71. What is the Singleton pattern?
+## 81. What is the Singleton pattern?
 
 **Singleton pattern** নিশ্চিত করে যে একটি class-এর সম্পূর্ণ application lifecycle-এ মাত্র একটি instance তৈরি হবে, এবং সেই instance-এ একটি well-known global access point থাকবে।
 
@@ -57,7 +57,7 @@ final class ConfigurationManager {
 
 ### How does Singleton ensure one instance?
 
-Constructor-কে `private` করে দেওয়া হয়, যাতে ক্লাসের বাইরে থেকে কেউ `new ConfigurationManager()` লিখে সরাসরি instance তৈরি করতে না পারে। একমাত্র valid instance class-এর ভেতরেই (static field হিসেবে, বা lazy initialization-এর মাধ্যমে) তৈরি করা হয়, এবং একটি static method (`getInstance()`) সেই একই instance বারবার return করে। Multithreaded environment-এ lazy initialization করলে extra সতর্কতা দরকার হয় (যেমন double-checked locking, বা Java-তে static holder idiom / enum singleton), যাতে একাধিক thread একযোগে দুটি আলাদা instance তৈরি করে না ফেলে।
+Constructor-কে `private` করে দেওয়া হয়, যাতে ক্লাসের বাইরে থেকে কেউ `new ConfigurationManager()` লিখে সরাসরি instance তৈরি করতে না পারে। একমাত্র valid instance class-এর ভেতরেই (static field হিসেবে, বা lazy initialization-এর মাধ্যমে) তৈরি করা হয়, এবং একটি static method (`getInstance()`) সেই একই instance বারবার return করে। Multithreaded environment-এ lazy initialization করলে extra সতর্কতা দরকার হয় (যেমন double-checked locking, বা Java-তে static holder idiom / enum singleton), যাতে একাধিক thread একযোগে দুটি আলাদা instance তৈরি করে না ফেলে। এই চারটি implementation-এর code, `volatile` কেন বাধ্যতামূলক, এবং reflection/serialization/cloning দিয়ে singleton কীভাবে ভাঙা যায় — সব প্রশ্ন ১২০-এ আছে।
 
 ### Why is Singleton sometimes considered an anti-pattern?
 
@@ -81,7 +81,7 @@ Global shared mutable state কয়েকটি নির্দিষ্ট �
 
 ---
 
-## 72. What is the Factory Method pattern?
+## 82. What is the Factory Method pattern?
 
 **Factory Method pattern** object তৈরির logic-কে একটি dedicated method-এ সরিয়ে দেয়, যাতে caller সরাসরি `new ConcreteClass()` না লিখে একটি abstraction-এর মাধ্যমে object পায়, এবং কোন concrete class actually তৈরি হচ্ছে তা caller-এর জানার দরকার হয় না।
 
@@ -132,7 +132,7 @@ Abstract Factory প্রায়ই একাধিক Factory Method-কে 
 
 ---
 
-## 73. What is the Builder pattern?
+## 83. What is the Builder pattern?
 
 **Builder pattern** একটি complex object-কে ধাপে ধাপে (step-by-step) তৈরি করার জন্য একটি আলাদা "builder" object ব্যবহার করে, এবং শেষে একটি সম্পূর্ণ ও valid object return করে। এটি বিশেষভাবে কাজে লাগে যখন object-এর অনেকগুলো optional field থাকে বা নির্মাণ প্রক্রিয়া জটিল multiple ধাপে বিভক্ত।
 
@@ -213,7 +213,7 @@ class Pizza {
 
 ---
 
-## 74. What is the Strategy pattern?
+## 84. What is the Strategy pattern?
 
 **Strategy pattern** একটি algorithm/behavior-কে একটি আলাদা, interchangeable object হিসেবে encapsulate করে, যাতে runtime-এ বিভিন্ন strategy-র মধ্যে সুইচ করা যায়, caller-এর মূল logic না বদলিয়ে।
 
@@ -281,7 +281,7 @@ Strategy pattern-এ `PriceCalculator` একটি `DiscountStrategy` object-�
 
 ---
 
-## 75. What is the Observer pattern?
+## 85. What is the Observer pattern?
 
 **Observer pattern** একটি one-to-many dependency তৈরি করে: একটি "subject"/"publisher" object-এর state বদলালে, সেই object-এ registered সব "observer"/"subscriber" object স্বয়ংক্রিয়ভাবে notify হয়, subject-কে observer-দের সম্পর্কে detail জানার দরকার হয় না — শুধু একটি common `Observer` interface জানলেই চলে।
 
@@ -331,7 +331,7 @@ Event-driven programming একটি broader architectural style, যেখা�
 
 ---
 
-## 76. What is the Decorator pattern?
+## 86. What is the Decorator pattern?
 
 **Decorator pattern** একটি object-কে runtime-এ নতুন responsibility/behavior দিয়ে "wrap" করে, মূল class-এর code পরিবর্তন না করেই। Decorator একই interface implement করে যেটা সে wrap করছে, ফলে caller-এর কাছে decorated object এবং original object দুটোই একইভাবে ব্যবহারযোগ্য মনে হয়।
 
@@ -389,7 +389,7 @@ Coffee order = new SugarDecorator(new MilkDecorator(new PlainCoffee()));
 
 ---
 
-## 77. What is the Adapter pattern?
+## 87. What is the Adapter pattern?
 
 **Adapter pattern** দুটি অসামঞ্জস্যপূর্ণ (incompatible) interface-এর মধ্যে একটি translation layer তৈরি করে, যাতে caller একটি নির্দিষ্ট interface-এর প্রত্যাশা নিয়ে কাজ করতে পারে, যখন actual implementation সম্পূর্ণ ভিন্ন একটি interface প্রকাশ করে (যেমন একটি third-party library বা legacy system)।
 
@@ -440,7 +440,7 @@ Adapter সমাধান করে সেই পরিস্থিতি য�
 
 ---
 
-## 78. What is the difference between Strategy and State patterns?
+## 88. What is the difference between Strategy and State patterns?
 
 Strategy এবং State pattern-এর **class diagram structure প্রায় হুবহু একই** — উভয়েই একটি context object একটি interface-এর reference রাখে এবং সেই interface-এর মাধ্যমে behavior delegate করে। কিন্তু তাদের **উদ্দেশ্য এবং ব্যবহারের ধরন সম্পূর্ণ ভিন্ন**।
 
@@ -493,5 +493,568 @@ class OrderContext {
 - State pattern-এ, context object নিজেই (বা তার current state object) সিদ্ধান্ত নেয় পরবর্তী state কী হবে — যেমন উপরের উদাহরণে `CreatedState.confirm()` নিজেই ঠিক করে যে পরবর্তী state হবে `ConfirmedState`। Caller শুধু `order.confirm()` call করে, কিন্তু state transition-এর logic context/state-এর ভেতরেই এনক্যাপসুলেটেড থাকে, caller এই transition সম্পর্কে বিস্তারিত জানে না।
 
 এই পার্থক্যটি মনে রাখার একটি সহজ উপায়: Strategy pattern-এ প্রশ্ন হলো **"কীভাবে করবো?"** (algorithm choice, বাইরে থেকে নির্ধারিত), আর State pattern-এ প্রশ্ন হলো **"এখন আমি কী অবস্থায় আছি, এবং সেই অনুযায়ী কী করা উচিত?"** (internal lifecycle, ভেতর থেকে নিয়ন্ত্রিত)। এই পার্থক্য বুঝলে কোড দেখেই বলা যায় কোনটি আসলে কোন pattern প্রয়োগ করছে, শুধু class diagram দেখে নয়।
+
+---
+
+## 89. What is the Template Method pattern?
+
+**Template Method pattern** (behavioral) একটি algorithm-এর **skeleton** একটি base class-এর method-এ fixed রাখে, আর algorithm-এর নির্দিষ্ট কিছু ধাপ subclass-কে implement করতে দেয়। Algorithm-এর **ক্রম** বদলায় না, শুধু ধাপগুলোর **বিস্তারিত** বদলায়।
+
+```java
+abstract class DataImporter {
+
+    // template method — final, যাতে subclass ক্রম বদলাতে না পারে
+    public final ImportResult importFile(Path file) {
+        String raw = read(file);
+        List<Record> records = parse(raw);          // subclass-নির্দিষ্ট
+        validate(records);
+        save(records);
+        afterImport(records);                       // hook — ঐচ্ছিক
+        return new ImportResult(records.size());
+    }
+
+    private String read(Path file) { /* common: file পড়া */ return ""; }
+    private void validate(List<Record> records) { /* common validation */ }
+    private void save(List<Record> records) { /* common persistence */ }
+
+    protected abstract List<Record> parse(String raw);   // বাধ্যতামূলক ধাপ
+
+    protected void afterImport(List<Record> records) { } // hook: default-এ কিছু করে না
+}
+
+class CsvImporter extends DataImporter {
+    @Override
+    protected List<Record> parse(String raw) { /* CSV parse */ return List.of(); }
+}
+
+class JsonImporter extends DataImporter {
+    @Override
+    protected List<Record> parse(String raw) { /* JSON parse */ return List.of(); }
+
+    @Override
+    protected void afterImport(List<Record> records) { /* শুধু JSON-এর জন্য notification */ }
+}
+```
+
+### What are abstract steps and hook methods?
+
+- **Abstract step** (`parse`) — প্রতিটি subclass-কে অবশ্যই implement করতে হবে।
+- **Hook method** (`afterImport`) — default (প্রায়ই খালি) implementation আছে; subclass চাইলে override করে algorithm-এর নির্দিষ্ট বিন্দুতে নিজের কাজ যোগ করে।
+- Template method নিজে `final` — এটাই "Hollywood Principle"-এর উদাহরণ: *"Don't call us, we'll call you"* — parent ঠিক করে কখন subclass-এর code চলবে (দেখুন প্রশ্ন ৬৯, IoC)।
+
+### How is Template Method different from Strategy?
+
+| Template Method | Strategy (দেখুন প্রশ্ন ৮৪) |
+|---|---|
+| **Inheritance** দিয়ে algorithm-এর অংশ বদলায় | **Composition** দিয়ে পুরো algorithm বদলায় |
+| Variation compile time-এ, class বেছে নিয়ে | Variation runtime-এ, object পাস করে |
+| Algorithm-এর skeleton reuse হয় | Algorithm সম্পূর্ণ interchangeable |
+| একটি বড় algorithm-এর কয়েকটি ধাপ ভিন্ন হলে ভালো | পুরো আচরণ ভিন্ন বা runtime-এ বদলাতে হলে ভালো |
+
+JDK-এর `AbstractList` (subclass শুধু `get()` ও `size()` দেয়, বাকি সব method সেগুলোর ওপর তৈরি) এবং `HttpServlet.service()` (যা `doGet()`/`doPost()` call করে) Template Method-এর উদাহরণ।
+
+---
+
+## 90. What is the Prototype pattern?
+
+**Prototype pattern** (creational) নতুন object তৈরি করে একটি existing object-কে **clone** করে, `new` দিয়ে শুরু থেকে তৈরি না করে। এটি উপযোগী যখন:
+
+- Object তৈরি ব্যয়বহুল (database/network থেকে load, জটিল calculation), কিন্তু প্রায় একই রকম অনেক object দরকার।
+- Caller জানে না (বা জানার দরকার নেই) object-টির concrete class কী — শুধু "এটার মতো আরেকটা দাও"।
+
+```java
+interface Shape {
+    Shape copy();                          // prototype interface
+}
+
+final class Circle implements Shape {
+    private final int radius;
+    private final String color;
+
+    Circle(int radius, String color) {
+        this.radius = radius;
+        this.color = color;
+    }
+
+    Circle(Circle source) {                // copy constructor-ভিত্তিক clone (দেখুন প্রশ্ন ১২৭)
+        this(source.radius, source.color);
+    }
+
+    @Override
+    public Circle copy() { return new Circle(this); }   // covariant return
+}
+
+// Prototype registry — pre-configured object থেকে নতুন object
+class ShapeRegistry {
+    private final Map<String, Shape> prototypes = new HashMap<>();
+
+    void register(String key, Shape prototype) { prototypes.put(key, prototype); }
+
+    Shape create(String key) {
+        return prototypes.get(key).copy();             // concrete class না জেনেই নতুন object
+    }
+}
+
+ShapeRegistry registry = new ShapeRegistry();
+registry.register("small-red", new Circle(5, "red"));
+Shape s = registry.create("small-red");                // নতুন, স্বতন্ত্র Circle
+```
+
+### What should you watch out for when implementing Prototype?
+
+- **Shallow বনাম deep copy** (দেখুন প্রশ্ন ৫৪) — prototype-এর mutable field (যেমন `List`) shallow copy হলে clone ও original একই list share করবে; একটি বদলালে অন্যটিও বদলাবে।
+- Java-তে `Cloneable`/`clone()`-এর বদলে **copy constructor বা `copy()` method** ব্যবহার করা নিরাপদ (দেখুন প্রশ্ন ১২৭)।
+- Circular reference থাকা object graph deep copy করা জটিল।
+
+### How is Prototype related to JavaScript?
+
+JavaScript-এর পুরো object model-ই prototype-ভিত্তিক (দেখুন প্রশ্ন ১০) — `Object.create(proto)` ভাষার স্তরেই এই pattern। তবে সেখানে নতুন object prototype-কে **link** করে (delegation), copy করে না; Prototype design pattern-এ আসলেই copy তৈরি হয়।
+
+---
+
+## 91. What is the Proxy pattern?
+
+**Proxy pattern** (structural) একটি object-এর জায়গায় একটি **surrogate (প্রতিনিধি)** দেয়, যা একই interface implement করে এবং আসল object-এ access **নিয়ন্ত্রণ** করে। Caller বুঝতেই পারে না সে proxy-র সাথে কথা বলছে।
+
+```java
+interface Image {
+    void display();
+}
+
+class HighResImage implements Image {
+    private final String path;
+
+    HighResImage(String path) {
+        this.path = path;
+        System.out.println("Loading " + path + " from disk...");   // ব্যয়বহুল
+    }
+
+    public void display() { System.out.println("Displaying " + path); }
+}
+
+class LazyImageProxy implements Image {            // virtual proxy
+    private final String path;
+    private HighResImage realImage;                // প্রথমে null
+
+    LazyImageProxy(String path) { this.path = path; }
+
+    public void display() {
+        if (realImage == null) {
+            realImage = new HighResImage(path);    // প্রথম ব্যবহারের সময় load
+        }
+        realImage.display();
+    }
+}
+
+List<Image> gallery = List.of(new LazyImageProxy("a.jpg"), new LazyImageProxy("b.jpg"));
+gallery.get(0).display();   // শুধু a.jpg load হয়; b.jpg কখনো দেখানো না হলে load-ই হয় না
+```
+
+### What are the common types of proxy?
+
+| Proxy ধরন | উদ্দেশ্য | উদাহরণ |
+|---|---|---|
+| **Virtual proxy** | ব্যয়বহুল object lazy-ভাবে তৈরি | উপরের image, Hibernate lazy loading |
+| **Protection proxy** | Access control/permission check | Admin ছাড়া `delete()` আটকানো |
+| **Remote proxy** | অন্য machine-এর object-কে local মনে করানো | RPC/gRPC client stub |
+| **Caching proxy** | ফলাফল cache করা | বারবার একই API call এড়ানো |
+| **Logging/monitoring proxy** | Call-এর আগে-পরে logging, metrics | Spring AOP, `@Transactional` |
+
+Java-তে `java.lang.reflect.Proxy` দিয়ে runtime-এ interface-ভিত্তিক dynamic proxy তৈরি করা যায়। Spring-এর `@Transactional` ও `@Cacheable` runtime proxy দিয়েই কাজ করে — interface-এর জন্য JDK dynamic proxy, অথবা class-এর subclass তৈরি করে CGLIB proxy (Spring Boot-এ default)।
+
+### How is Proxy different from Decorator and Adapter?
+
+তিনটিই একটি object wrap করে, পার্থক্য **উদ্দেশ্যে**:
+
+| Pattern | Interface | উদ্দেশ্য |
+|---|---|---|
+| **Proxy** | একই interface | Access **নিয়ন্ত্রণ** (কখন/কে/কীভাবে আসল object পাবে); সাধারণত proxy নিজেই আসল object-এর lifecycle সামলায় |
+| **Decorator** (দেখুন প্রশ্ন ৮৬) | একই interface | নতুন **behavior যোগ**; client নিজে stack করে, একাধিক decorator একসাথে |
+| **Adapter** (দেখুন প্রশ্ন ৮৭) | **ভিন্ন** interface-এ রূপান্তর | Incompatible interface **মেলানো** |
+
+---
+
+## 92. What is the Composite pattern?
+
+**Composite pattern** (structural) object-গুলোকে **tree structure**-এ সাজায় এবং client-কে **একক object (leaf)** ও **object-এর গুচ্ছ (composite)** — দুটোকে একইভাবে ব্যবহার করতে দেয়। File system (file ও folder), UI component tree, organization chart এর classic উদাহরণ।
+
+```java
+interface FileSystemItem {                         // component
+    String name();
+    long size();
+}
+
+record File(String name, long size) implements FileSystemItem { }   // leaf
+
+class Folder implements FileSystemItem {           // composite
+    private final String name;
+    private final List<FileSystemItem> children = new ArrayList<>();
+
+    Folder(String name) { this.name = name; }
+
+    Folder add(FileSystemItem item) { children.add(item); return this; }
+
+    public String name() { return name; }
+
+    public long size() {                           // recursive — children leaf বা folder যাই হোক
+        return children.stream().mapToLong(FileSystemItem::size).sum();
+    }
+}
+
+Folder root = new Folder("root")
+        .add(new File("a.txt", 100))
+        .add(new Folder("docs")
+                .add(new File("cv.pdf", 300))
+                .add(new File("notes.md", 50)));
+
+System.out.println(root.size());   // 450 — client জানে না ভেতরে কতগুলো স্তর আছে
+```
+
+```mermaid
+classDiagram
+    class FileSystemItem {
+        <<interface>>
+        +name() String
+        +size() long
+    }
+    class File {
+        +size() long
+    }
+    class Folder {
+        -children: List
+        +add(item)
+        +size() long
+    }
+    FileSystemItem <|.. File
+    FileSystemItem <|.. Folder
+    Folder o-- FileSystemItem : children
+```
+
+### Why does Composite simplify client code?
+
+Composite না থাকলে client-কে প্রতিটি element-এর type check করতে হতো (`if (item instanceof Folder) { loop } else { ... }`) — এবং nesting-এর প্রতিটি স্তরে একই logic। Composite-এ এই recursion element-এর ভেতরে polymorphism দিয়ে লুকানো থাকে (দেখুন প্রশ্ন ১৫৮), client শুধু `size()` call করে। নতুন ধরনের item (যেমন `Shortcut`) যোগ করলে client code বদলায় না (OCP)।
+
+### What design trade-off does Composite involve?
+
+Child management method (`add()`, `remove()`) কোথায় রাখবেন:
+
+- **Component interface-এ রাখলে** (transparency) — client সব element একইভাবে ব্যবহার করতে পারে, কিন্তু leaf-কে অর্থহীন `add()` implement করতে হয়, যা `UnsupportedOperationException` দেয় — এটি ISP ও LSP লঙ্ঘন (দেখুন প্রশ্ন ১৫৭)।
+- **শুধু Composite-এ রাখলে** (safety, উপরের উদাহরণ) — type-safe, কিন্তু child যোগ করতে client-কে concrete `Folder` type জানতে হয়।
+
+আধুনিক design সাধারণত safety বেছে নেয়।
+
+---
+
+## 93. What is the Command pattern?
+
+**Command pattern** (behavioral) একটি request বা action-কে একটি **object** হিসেবে encapsulate করে। এতে action-কে variable-এ রাখা, queue-তে পাঠানো, log করা, পরে চালানো এবং **undo** করা সম্ভব হয়। Request যে পাঠায় (**invoker**) আর যে আসলে কাজটি করে (**receiver**) — দুটি সম্পূর্ণ decoupled থাকে।
+
+```java
+interface Command {
+    void execute();
+    void undo();
+}
+
+class TextEditor {                                   // receiver
+    private final StringBuilder text = new StringBuilder();
+    void insert(String s) { text.append(s); }
+    void deleteLast(int n) { text.setLength(text.length() - n); }
+    String content() { return text.toString(); }
+}
+
+class InsertCommand implements Command {             // concrete command
+    private final TextEditor editor;
+    private final String value;
+
+    InsertCommand(TextEditor editor, String value) {
+        this.editor = editor;
+        this.value = value;
+    }
+
+    public void execute() { editor.insert(value); }
+    public void undo()    { editor.deleteLast(value.length()); }
+}
+
+class CommandManager {                               // invoker
+    private final Deque<Command> history = new ArrayDeque<>();
+
+    void run(Command command) {
+        command.execute();
+        history.push(command);
+    }
+
+    void undo() {
+        if (!history.isEmpty()) history.pop().undo();
+    }
+}
+
+TextEditor editor = new TextEditor();
+CommandManager manager = new CommandManager();
+manager.run(new InsertCommand(editor, "Hello"));
+manager.run(new InsertCommand(editor, " World"));
+manager.undo();
+System.out.println(editor.content());   // Hello
+```
+
+### Where is the Command pattern used?
+
+- **Undo/redo** — প্রতিটি command নিজের উল্টো কাজটি জানে; history stack-এ রাখা হয়।
+- **Task queue ও scheduling** — `Runnable`/`Callable` আসলে command; `ExecutorService` সেগুলো পরে, অন্য thread-এ চালায়।
+- **GUI action** — একই `SaveCommand` menu item, toolbar button ও keyboard shortcut — তিন জায়গা থেকে ব্যবহার হয়।
+- **Transaction/audit log** — প্রতিটি command store করে পরে replay বা audit করা যায়।
+- **Macro** — একাধিক command একটি `CompositeCommand`-এ (দেখুন প্রশ্ন ৯২)।
+
+### How does Command relate to lambdas?
+
+Java 8-এর পর undo দরকার না হলে command প্রায়ই শুধু একটি lambda: `Runnable save = () -> repository.save(doc);`। Lambda হলো "behavior-কে object হিসেবে পাস করা" — Command pattern-এর সবচেয়ে সংক্ষিপ্ত রূপ (দেখুন প্রশ্ন ১২২)। Undo, metadata বা serialization দরকার হলে পূর্ণ command class লাগে।
+
+---
+
+## 94. What is the Iterator pattern?
+
+**Iterator pattern** (behavioral) একটি collection-এর element-গুলো একে একে access করার একটি উপায় দেয়, collection-এর **internal structure (array, linked list, tree) প্রকাশ না করে**। Client শুধু জানে "পরের element আছে কি?" এবং "পরেরটা দাও"।
+
+```java
+class NumberRange implements Iterable<Integer> {      // aggregate
+    private final int start, end;
+
+    NumberRange(int start, int end) { this.start = start; this.end = end; }
+
+    @Override
+    public Iterator<Integer> iterator() {
+        return new Iterator<>() {                     // iterator — traversal state এখানে
+            private int current = start;
+
+            public boolean hasNext() { return current <= end; }
+
+            public Integer next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                return current++;
+            }
+        };
+    }
+}
+
+for (int n : new NumberRange(1, 5)) {                  // for-each ভেতরে iterator() ব্যবহার করে
+    System.out.print(n + " ");                         // 1 2 3 4 5
+}
+```
+
+এখানে range-এর কোনো element memory-তে store করা নেই — iterator চাহিদামতো তৈরি করে। Client-এর code একই থাকে, internal storage যা-ই হোক।
+
+### Why is Iterator important in OOP?
+
+- **Encapsulation** — collection তার internal representation লুকিয়ে রাখে; `ArrayList` থেকে `LinkedList`-এ বদলালেও client-এর loop বদলায় না।
+- **একাধিক স্বাধীন traversal** — প্রতিটি iterator নিজের position রাখে, তাই একই collection-এ একসাথে দুটি loop চালানো যায়।
+- **Uniform interface** — Java-র `Iterable` implement করলেই যেকোনো class enhanced `for` loop-এ চলে; tree, graph, file line — সব একই ভাবে।
+- **Lazy evaluation** — বড় বা অসীম sequence একবারে memory-তে না এনে একটি একটি করে।
+
+### What is a fail-fast iterator?
+
+Java-র `ArrayList`, `HashMap`-এর iterator **fail-fast**: iteration চলার সময় collection অন্য পথে (iterator-এর নিজের `remove()` ছাড়া) structurally বদলালে `ConcurrentModificationException` throw করে:
+
+```java
+List<String> names = new ArrayList<>(List.of("a", "b", "c", "d"));
+for (String n : names) {
+    if (n.equals("b")) names.remove(n);          // ❌ পরের next()-এ ConcurrentModificationException
+}
+
+names.removeIf(n -> n.equals("b"));               // ✅
+// অথবা Iterator<String> it = names.iterator(); ... it.remove();
+```
+
+**Interview trap:** list যদি `["a", "b", "c"]` হয় এবং **শেষের ঠিক আগের** element `"b"` remove করা হয়, তাহলে **কোনো exception হয় না**! Remove-এর পর size হয় 2, আর iterator-এর cursor-ও 2 — তাই `hasNext()` (`cursor != size`) `false` দেয় এবং loop নীরবে শেষ হয়; `"c"` কখনো visit-ই হয় না। Exception না হওয়াটা এখানে আরও বিপজ্জনক, কারণ bug লুকিয়ে থাকে।
+
+এটি একটি internal modification counter (`modCount`) দিয়ে কাজ করে। `ConcurrentHashMap`/`CopyOnWriteArrayList`-এর iterator **fail-safe/weakly consistent** — exception দেয় না, একটি snapshot বা চলমান state-এর ওপর কাজ করে।
+
+---
+
+## 95. What is the Chain of Responsibility pattern?
+
+**Chain of Responsibility** (behavioral) একটি request-কে কয়েকটি **handler-এর chain**-এর মধ্য দিয়ে পাঠায়। প্রতিটি handler সিদ্ধান্ত নেয়: request-টি নিজে handle করবে, নাকি পরের handler-কে দেবে (অথবা দুটোই)। Sender জানে না শেষ পর্যন্ত কে handle করবে।
+
+```java
+abstract class SupportHandler {
+    private SupportHandler next;
+
+    SupportHandler linkWith(SupportHandler next) {
+        this.next = next;
+        return next;                                  // fluent chaining
+    }
+
+    void handle(Ticket ticket) {
+        if (canHandle(ticket)) {
+            process(ticket);
+        } else if (next != null) {
+            next.handle(ticket);                      // পরের handler-কে দেওয়া
+        } else {
+            System.out.println("No one could handle: " + ticket.issue());
+        }
+    }
+
+    protected abstract boolean canHandle(Ticket ticket);
+    protected abstract void process(Ticket ticket);
+}
+
+record Ticket(String issue, int severity) { }
+
+class BotHandler extends SupportHandler {
+    protected boolean canHandle(Ticket t) { return t.severity() <= 1; }
+    protected void process(Ticket t) { System.out.println("Bot answered: " + t.issue()); }
+}
+
+class AgentHandler extends SupportHandler {
+    protected boolean canHandle(Ticket t) { return t.severity() <= 3; }
+    protected void process(Ticket t) { System.out.println("Agent resolved: " + t.issue()); }
+}
+
+class ManagerHandler extends SupportHandler {
+    protected boolean canHandle(Ticket t) { return true; }
+    protected void process(Ticket t) { System.out.println("Manager escalated: " + t.issue()); }
+}
+
+SupportHandler chain = new BotHandler();
+chain.linkWith(new AgentHandler()).linkWith(new ManagerHandler());
+
+chain.handle(new Ticket("Password reset", 1));     // Bot answered
+chain.handle(new Ticket("Refund issue", 3));       // Agent resolved
+chain.handle(new Ticket("Data breach", 5));        // Manager escalated
+```
+
+### Where is Chain of Responsibility used?
+
+- **Web middleware/filter** — Java Servlet `Filter` chain, Spring Security filter chain, Express/NestJS middleware: প্রতিটি filter (authentication, logging, rate limit) request দেখে, প্রয়োজনে আটকায়, নয়তো পরেরটায় পাঠায়।
+- **Event handling** — UI-তে event child component থেকে parent-এ "bubble up" করে।
+- **Approval workflow** — ছোট খরচ team lead, বড় খরচ manager, আরও বড় হলে director।
+- **Logging level** — একটি log message বিভিন্ন handler-এ (console, file, alert) যায়।
+
+### What are the benefits and risks?
+
+**সুবিধা:** sender ও receiver decoupled; chain runtime-এ সাজানো/বদলানো যায়; নতুন handler যোগ করলে বিদ্যমান handler বদলায় না (OCP); প্রতিটি handler একটি দায়িত্ব রাখে (SRP)।
+
+**ঝুঁকি:** কোনো handler request না ধরলে সেটি নীরবে হারিয়ে যেতে পারে (তাই শেষে একটি default handler রাখা ভালো); লম্বা chain-এ debug করা কঠিন — কোন handler কী করল তা trace করতে হয়।
+
+---
+
+## 96. What is the Visitor pattern, and what is double dispatch?
+
+**Visitor pattern** (behavioral) একটি stable object structure-এ **নতুন operation যোগ** করতে দেয়, সেই class-গুলো না বদলিয়ে। Operation-টি একটি আলাদা **visitor** class-এ থাকে।
+
+### What problem does Visitor solve?
+
+ধরুন `Circle` ও `Rectangle` class আছে, আর আমরা area, perimeter, JSON export, drawing — অনেক operation যোগ করতে চাই। প্রতিটি operation-এর জন্য প্রতিটি shape class-এ method যোগ করলে class-গুলো unrelated দায়িত্বে ভরে যায় (SRP লঙ্ঘন), এবং প্রতিবার সব class বদলাতে হয়। Visitor এই operation-গুলোকে বাইরে নিয়ে আসে।
+
+```java
+interface Shape {
+    <R> R accept(ShapeVisitor<R> visitor);      // একমাত্র hook
+}
+
+interface ShapeVisitor<R> {
+    R visitCircle(Circle c);
+    R visitRectangle(Rectangle r);
+}
+
+record Circle(double radius) implements Shape {
+    public <R> R accept(ShapeVisitor<R> v) { return v.visitCircle(this); }
+}
+
+record Rectangle(double width, double height) implements Shape {
+    public <R> R accept(ShapeVisitor<R> v) { return v.visitRectangle(this); }
+}
+
+class AreaVisitor implements ShapeVisitor<Double> {          // operation ১
+    public Double visitCircle(Circle c) { return Math.PI * c.radius() * c.radius(); }
+    public Double visitRectangle(Rectangle r) { return r.width() * r.height(); }
+}
+
+class JsonVisitor implements ShapeVisitor<String> {          // operation ২ — Shape class না বদলিয়ে
+    public String visitCircle(Circle c) { return "{\"type\":\"circle\",\"r\":" + c.radius() + "}"; }
+    public String visitRectangle(Rectangle r) {
+        return "{\"type\":\"rect\",\"w\":" + r.width() + ",\"h\":" + r.height() + "}";
+    }
+}
+
+List<Shape> shapes = List.of(new Circle(1), new Rectangle(2, 3));
+for (Shape s : shapes) {
+    System.out.println(s.accept(new AreaVisitor()));
+    System.out.println(s.accept(new JsonVisitor()));
+}
+```
+
+### What is double dispatch?
+
+Java ও C++-এর virtual method call **single dispatch** — কোন method চলবে তা শুধু **একটি** object-এর (receiver) runtime type দিয়ে ঠিক হয়; argument-এর runtime type দেখা হয় না (overloading compile time-এ resolve হয়, দেখুন প্রশ্ন ১২৫)। কিন্তু Visitor-এ ফলাফল **দুটি** type-এর ওপর নির্ভর করে — shape-এর type ও operation-এর type।
+
+Visitor দুটি পরপর virtual call দিয়ে এটি অর্জন করে:
+
+1. `shape.accept(visitor)` — **প্রথম dispatch:** shape-এর actual type অনুযায়ী `Circle.accept()` চলে।
+2. ভেতরে `visitor.visitCircle(this)` — **দ্বিতীয় dispatch:** visitor-এর actual type অনুযায়ী `AreaVisitor.visitCircle()` চলে।
+
+দুটি runtime type মিলে সঠিক code নির্বাচিত হয় — একে **double dispatch** বলে।
+
+### What are the trade-offs of Visitor?
+
+| নতুন **operation** যোগ | নতুন **element type** যোগ |
+|---|---|
+| সহজ — একটি নতুন visitor class | কঠিন — visitor interface-এ নতুন method, এবং **সব** visitor বদলাতে হয় |
+
+তাই Visitor উপযুক্ত যখন element type-এর সেট স্থির কিন্তু operation বাড়তে থাকে — যেমন compiler-এর AST (syntax tree node স্থির, কিন্তু type-check, optimize, code-generate পাস বাড়ে)। এটি সাধারণ polymorphism-এর ঠিক উল্টো trade-off। Modern Java-তে sealed interface + pattern matching `switch` (দেখুন প্রশ্ন ১২১) প্রায়ই Visitor-এর একটি সহজতর বিকল্প, কারণ compiler নিজেই exhaustiveness যাচাই করে।
+
+---
+
+## 97. What is the Facade pattern?
+
+**Facade pattern** (structural) একটি জটিল subsystem-এর অনেকগুলো class-এর সামনে একটি **সরল, high-level interface** দেয়। Client-কে subsystem-এর প্রতিটি অংশ, তাদের ক্রম ও নির্ভরতা জানতে হয় না — শুধু facade-এর একটি method call করলেই চলে।
+
+```java
+// জটিল subsystem — প্রতিটি class নিজের কাজে ঠিক আছে
+class InventoryService { boolean reserve(String sku, int qty) { return true; } }
+class PaymentService   { String charge(String customerId, Money amount) { return "txn-1"; } }
+class ShippingService  { String schedule(String orderId, Address address) { return "trk-9"; } }
+class EmailService     { void sendConfirmation(String email, String orderId) { } }
+
+// Facade — একটি use case-এর জন্য একটি সহজ entry point
+class OrderFacade {
+    private final InventoryService inventory;
+    private final PaymentService payment;
+    private final ShippingService shipping;
+    private final EmailService email;
+
+    OrderFacade(InventoryService inventory, PaymentService payment,
+                ShippingService shipping, EmailService email) {
+        this.inventory = inventory;
+        this.payment = payment;
+        this.shipping = shipping;
+        this.email = email;
+    }
+
+    OrderResult placeOrder(Customer customer, Cart cart) {
+        for (CartItem item : cart.items()) {
+            if (!inventory.reserve(item.sku(), item.quantity())) {
+                return OrderResult.outOfStock(item.sku());
+            }
+        }
+        String txn = payment.charge(customer.id(), cart.total());
+        String orderId = "ORD-" + txn;
+        String tracking = shipping.schedule(orderId, customer.address());
+        email.sendConfirmation(customer.email(), orderId);
+        return OrderResult.success(orderId, tracking);
+    }
+}
+
+// Client — শুধু একটি call
+OrderResult result = orderFacade.placeOrder(customer, cart);
+```
+
+### What are the benefits of Facade?
+
+- **Client code সরল হয়** — চারটি service-এর ক্রম ও নিয়ম শুধু এক জায়গায় (facade-এ)।
+- **Coupling কমে** — client শুধু facade-এর ওপর নির্ভরশীল; subsystem-এর ভেতরের class বদলালে শুধু facade বদলায় (GRASP-এর Indirection, দেখুন প্রশ্ন ৭৬)।
+- **Layering** — প্রতিটি layer নিচের layer-কে facade-এর মাধ্যমে ব্যবহার করে (যেমন service layer controller-এর জন্য facade)।
+- Facade subsystem-কে **লুকায় না** — যে client-এর বিস্তারিত নিয়ন্ত্রণ দরকার, সে এখনো সরাসরি subsystem class ব্যবহার করতে পারে।
+
+### What are the risks of Facade?
+
+Facade-এ ধীরে ধীরে business logic জমতে থাকলে সেটি একটি **God Object** হয়ে যায় (দেখুন প্রশ্ন ১৬৯) — facade-এর কাজ শুধু **coordinate** করা, decision নেওয়া নয়; আসল rule domain object-গুলোর ভেতরেই থাকা উচিত। খুব বড় facade হলে use case অনুযায়ী একাধিক ছোট facade-এ ভাগ করুন। Adapter-এর সাথে পার্থক্য প্রশ্ন ৮৭-এ আলোচিত: Adapter **incompatible** interface মেলায়, Facade **জটিল** কিন্তু compatible subsystem-কে সহজ করে।
 
 ---

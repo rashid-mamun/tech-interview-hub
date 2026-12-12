@@ -4,7 +4,7 @@ title: 'Lifecycle'
 ---
 
 
-## 43. What is a constructor?
+## 48. What is a constructor?
 
 **Constructor** হলো একটি special block/method যা একটি class-এর মধ্যে define করা হয়, এবং এটি **automatically call হয় যখন সেই class-এর একটি নতুন object (instance) তৈরি করা হয় (`new` keyword দিয়ে)**। এর কাজ হলো object-টির **initial state** (fields/attributes-এর প্রাথমিক মান) সেট করে দেওয়া।
 
@@ -58,7 +58,7 @@ Constructor-এর প্রধান উদ্দেশ্য হলো:
 
 ---
 
-## 44. What is a default constructor?
+## 49. What is a default constructor?
 
 **Default constructor** হলো এমন একটি **no-argument (parameterless) constructor** যা **compiler নিজে থেকে automatically তৈরি করে দেয়**, যদি প্রোগ্রামার নিজে **কোনো constructor একেবারেই define না করে থাকে**।
 
@@ -126,7 +126,7 @@ Car c1 = new Car("Toyota"); // ✅ ঠিক আছে
 
 ---
 
-## 45. What is a parameterized constructor?
+## 50. What is a parameterized constructor?
 
 **Parameterized constructor** হলো এমন একটি constructor যেটি **এক বা একাধিক parameter (argument)** গ্রহণ করে, যাতে object তৈরি করার সময় প্রোগ্রামার **custom (নির্দিষ্ট) initial value** দিতে পারেন — শুধু default value নির্ভর না করে।
 
@@ -192,7 +192,7 @@ Constructor overloading-এর সুবিধা হলো — একই class 
 
 ---
 
-## 46. What is constructor chaining?
+## 51. What is constructor chaining?
 
 **Constructor chaining** হলো একটি constructor থেকে **অন্য একটি constructor-কে call করার প্রক্রিয়া**, যাতে code duplication কমানো যায় এবং initialization logic reuse করা যায়। এটি দুই ধরনের হতে পারে:
 
@@ -230,7 +230,7 @@ public class Main {
 }
 ```
 
-**নিয়ম:** `this(...)` অথবা `super(...)` — যেকোনো একটি অবশ্যই constructor-এর **প্রথম statement** হতে হবে, এবং একই constructor-এ দুইটাই (this এবং super) একসাথে ব্যবহার করা যাবে না।
+**নিয়ম:** `this(...)` অথবা `super(...)` — যেকোনো একটি অবশ্যই constructor-এর **প্রথম statement** হতে হবে, এবং একই constructor-এ দুইটাই (this এবং super) একসাথে ব্যবহার করা যাবে না। (Java 25 থেকে এর আগে `this` ব্যবহার না করা statement, যেমন argument validation, লেখা যায় — বিস্তারিত প্রশ্ন ১১৩-এ।)
 
 **Parent-child class-এর মধ্যে (`super()`)**:
 
@@ -285,11 +285,13 @@ sequenceDiagram
     Student-->>Main: object তৈরি সম্পন্ন
 ```
 
+> **Exam note:** শুধু constructor নয় — `static {}` block, `{}` instance initializer block এবং field initializer মিলিয়ে সম্পূর্ণ ক্রম (এবং তার output-prediction উদাহরণ) প্রশ্ন ১১১-এ আছে। Parent constructor থেকে overridable method call করলে child-এর field কেন `null`/`0` দেখায়, সেটি প্রশ্ন ১১২-এ।
+
 **কারণ:** এটি নিশ্চিত করে যে child class initialize হওয়ার আগেই parent class-এর সব fields ও state সঠিকভাবে initialize হয়ে গেছে — কারণ child class প্রায়ই parent-এর fields/behavior-এর উপর নির্ভর করে, তাই আগে parent সম্পূর্ণ প্রস্তুত থাকা জরুরি।
 
 ---
 
-## 47. Are constructors inherited or overridden?
+## 52. Are constructors inherited or overridden?
 
 **না — Constructor কখনো inherited হয় না, এবং কখনো override করাও যায় না।**
 
@@ -311,8 +313,9 @@ class Child extends Parent {
 
 public class Main {
     public static void main(String[] args) {
-        // Parent p = new Child2(); // এভাবে Parent(int) সরাসরি Child থেকে ব্যবহার করা যাবে না,
-        // কারণ Child তা inherit করেনি
+        Child c = new Child(5);     // ✅ Child-এর নিজের constructor
+        // Child d = new Child();   // ❌ Compile Error — Child-এ no-arg constructor নেই, এবং
+        //                          //    Parent-এর কোনো constructor Child-এ inherit হয় না
     }
 }
 ```
@@ -332,12 +335,12 @@ Constructor-কে ভিন্নভাবে treat করার মূল ক�
 
 ---
 
-## 48. What is object copying?
+## 53. What is object copying?
 
 **Object copying** হলো একটি বিদ্যমান object-এর মতো **নতুন একটি independent object** তৈরি করার প্রক্রিয়া, যার field values মূল object-এর সমান (একই), কিন্তু এটি memory-তে একটি **আলাদা (separate)** object হিসেবে থাকে।
 
 Java-তে object copying সাধারণত করা হয়:
-- `clone()` method ব্যবহার করে (`Cloneable` interface implement করে), অথবা
+- `clone()` method ব্যবহার করে (`Cloneable` interface implement করে — এর নিয়ম ও সমস্যাগুলো প্রশ্ন ১২৭-এ), অথবা
 - একটি **copy constructor** লিখে, অথবা
 - manually প্রতিটি field কপি করে একটি নতুন object তৈরি করে।
 
@@ -404,7 +407,7 @@ graph TD
 
 ---
 
-## 49. What is the difference between shallow copy and deep copy?
+## 54. What is the difference between shallow copy and deep copy?
 
 যখন একটি object copy করা হয় এবং সেই object-এর মধ্যে **অন্য কোনো object-এর reference (mutable field)** থাকে, তখন কপি করার দুইটি পদ্ধতি হতে পারে:
 
@@ -512,7 +515,7 @@ Shallow copy-এর কারণে যে সমস্যাগুলো হত
 
 ---
 
-## 50. What is object destruction or resource cleanup?
+## 55. What is object destruction or resource cleanup?
 
 **Object destruction** হলো একটি object-এর জীবনচক্রের (lifecycle) শেষ ধাপ, যেখানে সেই object আর প্রয়োজন নেই এমন অবস্থায় তার দখলে থাকা **memory এবং অন্যান্য resource** (যেমন file handle, network connection, database connection) মুক্ত (release/free) করে দেওয়া হয়।
 
@@ -560,7 +563,7 @@ try (FileInputStream fis = new FileInputStream("data.txt");
 
 ---
 
-## 51. What is garbage collection?
+## 56. What is garbage collection?
 
 **Garbage Collection (GC)** হলো একটি **automatic memory management** প্রক্রিয়া, যেখানে runtime environment (যেমন JVM) নিজে থেকেই সেই সব object-এর memory খুঁজে বের করে ও মুক্ত (reclaim) করে দেয়, যেগুলো আর প্রোগ্রামে **reachable (ব্যবহারযোগ্য/accessible) নয়** — অর্থাৎ যাদের কাছে আর কোনো live reference নেই।
 
@@ -599,7 +602,7 @@ flowchart TD
 
 **না, garbage collection memory leak সম্পূর্ণভাবে দূর করে না।**
 
-GC শুধুমাত্র সেই object-গুলো মুক্ত করে, যেগুলো সত্যিই **unreachable**। কিন্তু যদি একটি object আর প্রয়োজন না থাকা সত্ত্বেও, এখনো **কোনো না কোনো live reference-এর মাধ্যমে reachable থেকে যায়**, তাহলে GC সেটাকে garbage মনে করবে না এবং কখনো মুক্ত করবে না — একে **logical memory leak** বলা হয় (বিস্তারিত প্রশ্ন ৫৩-এ)।
+GC শুধুমাত্র সেই object-গুলো মুক্ত করে, যেগুলো সত্যিই **unreachable**। কিন্তু যদি একটি object আর প্রয়োজন না থাকা সত্ত্বেও, এখনো **কোনো না কোনো live reference-এর মাধ্যমে reachable থেকে যায়**, তাহলে GC সেটাকে garbage মনে করবে না এবং কখনো মুক্ত করবে না — একে **logical memory leak** বলা হয় (বিস্তারিত প্রশ্ন ৫৮-এ)।
 
 উদাহরণস্বরূপ:
 ```java
@@ -614,7 +617,7 @@ void addToCache(Object obj) {
 
 ---
 
-## 52. What is reference counting?
+## 57. What is reference counting?
 
 **Reference counting** হলো memory management-এর একটি পদ্ধতি, যেখানে প্রতিটি object-এর জন্য একটি **counter** রাখা হয়, যেটি বলে দেয় সেই object-কে কতগুলো reference বর্তমানে point করছে। 
 
@@ -683,7 +686,7 @@ graph LR
 
 ---
 
-## 53. How can memory leaks occur in garbage-collected languages?
+## 58. How can memory leaks occur in garbage-collected languages?
 
 যদিও Java-এর মতো garbage-collected ভাষায় **automatic memory management** থাকে, তারপরও **memory leak** ঘটতে পারে। এখানে "leak" মানে C++-এর মতো literal "memory কখনো free না হওয়া" না, বরং **logical memory leak** — যেখানে object-গুলো technically reachable, কিন্তু programmer-এর দৃষ্টিতে সেগুলো আর প্রয়োজন নেই।
 

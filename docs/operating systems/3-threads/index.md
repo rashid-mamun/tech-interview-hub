@@ -5,7 +5,7 @@ title: 'Threads'
 
 
 
-## 10. What is a thread, and how does it differ from a process?
+## 15. What is a thread, and how does it differ from a process?
 
 ```mermaid
 flowchart TB
@@ -15,7 +15,7 @@ flowchart TB
     P --> T3[Thread 3: stack and registers]
 ```
 
-**Thread** হলো একটি process-এর ভেতরে **execution-এর সবচেয়ে ছোট unit**।
+**Thread** হলো **CPU utilization-এর মৌলিক একক (basic unit of CPU utilization)** — একটি process-এর ভেতরের একটি স্বাধীন execution flow। প্রতিটি thread-এর নিজস্ব **thread ID, program counter, register set ও stack** থাকে; একই process-এর অন্য thread-দের সাথে সে **code, data ও OS resource** (open file, signal) share করে।
 একটি process-এ **একটি বা একাধিক thread** থাকতে পারে। প্রতিটি thread-এর **নিজস্ব execution flow** থাকে, তবে তারা একই process-এর **code, data, heap, open files** ইত্যাদি resource share করে।
 
 Thread-কে অনেক সময় **lightweight process** বলা হয়, কারণ এটি process-এর মতো execution করে, কিন্তু সাধারণত **নিজস্ব আলাদা address space তৈরি করে না**। বরং একই process-এর resources share করে।
@@ -126,6 +126,10 @@ Thread বোঝার জন্য এটি সবচেয়ে গুরু
 └──────────────┘  └──────────────┘  └──────────────┘
 ```
 
+
+> **আরও যা process-wide (সব thread-এর shared):** PID, current working directory, user/group ID (credentials), signal handler, resource limit। প্রতিটি thread-এর নিজস্ব শুধু: thread ID, PC, register, stack (ও stack pointer), errno, signal mask, thread-local storage, scheduling priority।
+>
+> **Classic web server উদাহরণ:** একটি listener thread connection গ্রহণ করে, প্রতিটি request-এর জন্য নতুন process `fork()` না করে **একটি thread** তৈরি (বা thread pool থেকে নেয়) করে — process তৈরির চেয়ে অনেক সস্তা, আর সব thread একই cache/data share করতে পারে। Kernel নিজেও multithreaded — Linux-এ `kthreadd` ও অনেক kernel thread (`ps -ef`-এ `[kworker]` ইত্যাদি) background কাজ করে।
 
 ### Why is creating a thread generally cheaper than creating a process?
 
@@ -238,6 +242,8 @@ Process A      Process B          Thread 1    Thread 2
 ফলে UI freeze না হয়ে application responsive থাকতে পারে।
 
 
+> **একই process-এর thread switch কেন সস্তা — মূল কারণ:** address space বদলায় না, তাই **page table switch হয় না, TLB flush লাগে না**, আর CPU cache-এ shared data গরম থাকে। Process switch-এ এগুলোর সবই লাগতে পারে। (Textbook-এর পুরনো measurement: Solaris-এ process তৈরি thread তৈরির চেয়ে প্রায় 30 গুণ ধীর, process context switch প্রায় 5 গুণ ধীর।)
+
 ### Thread-এর সুবিধা
 
 **Responsiveness**: একটি thread block হলেও অন্য thread কাজ চালিয়ে যেতে পারে — **যদি OS/kernel সেই thread-গুলোকে আলাদা scheduling entity হিসেবে handle করতে পারে**।
@@ -263,7 +269,7 @@ Process A      Process B          Thread 1    Thread 2
 **একটি thread-এর গুরুতর error পুরো process-কে প্রভাবিত করতে পারে**: যেহেতু thread গুলো একই process-এর memory space share করে, তাই memory corruption বা segmentation fault-এর মতো error পুরো process-কে ক্ষতিগ্রস্ত করতে পারে।
 
 
-## 11. What is the difference between user-level threads and kernel-level threads?
+## 16. What is the difference between user-level threads and kernel-level threads?
 
 ```mermaid
 flowchart TB
@@ -383,7 +389,7 @@ Kernel প্রতিটি thread আলাদাভাবে schedule কর�
 | **Scheduling কে করে?**       | Library                                   | Kernel                                            |
 | **Context switch**           | দ্রুত হতে পারে                            | তুলনামূলক ব্যয়বহুল                               |
 | **Thread block হলে**         | অনেক ক্ষেত্রে পুরো process block হতে পারে | শুধু ঐ thread block হয়                           |
-| **Multi-core parallelism**   | সীমিত / model-নির্ভর                      | সম্ভব                                             |
+| **Multi-core parallelism**   | Pure ULT (many-to-one)-এ **নেই** — একটি kernel entity, তাই এক সময়ে এক core | সম্ভব                                             |
 | **Kernel features**          | সরাসরি সব সুবিধা পায় না                  | Kernel scheduling, priority, signals ইত্যাদি পায় |
 
 
@@ -422,7 +428,7 @@ Application নিজেই তার দরকারমতো scheduling policy
 
 #### i. একটি blocking operation পুরো process-কে আটকে দিতে পারে
 
-যদি threading model many-to-one ধরনের হয় এবং একটি thread blocking system call করে, তাহলে kernel পুরো process-টিকেই block করে ফেলতে পারে।
+যদি threading model many-to-one ধরনের হয় এবং একটি thread blocking system call করে, তাহলে **পুরো process-টিই block হয়ে যায়** — অন্য thread ready থাকলেও চলতে পারে না।
 
 ```text
 T1 block (I/O wait):
@@ -435,7 +441,7 @@ T1 block (I/O wait):
 
 #### ii. True parallelism সীমিত হতে পারে
 
-যদি kernel একটিমাত্র scheduling entity দেখে, তাহলে multi-core CPU-র full সুবিধা পাওয়া যায় না।
+যদি kernel একটিমাত্র scheduling entity দেখে (pure user-level/many-to-one), তাহলে thread-গুলো **কখনোই parallel-এ চলতে পারে না** — এক সময়ে শুধু একটি thread kernel-এ ঢুকতে পারে, তাই multi-core থাকলেও একটি core-ই ব্যবহার হয়।
 
 #### iii. Kernel scheduling সুবিধা সরাসরি পাওয়া যায় না
 
@@ -502,7 +508,22 @@ Kernel-level thread switch-এ kernel scheduler involvement লাগে। ত�
 
 
 
-## 12. What are the multithreading models, and how do they differ?
+
+**ULT ও KLT — আরও গুরুত্বপূর্ণ point:**
+
+| বিষয় | User-level thread (ULT) | Kernel-level thread (KLT) |
+|---|---|---|
+| OS-এর thread support লাগে? | **না** — thread-support ছাড়া OS-এও library দিয়ে চলে, kernel বদলাতে হয় না | হ্যাঁ |
+| Process-এর ভেতরে preemption | **সাধারণত নেই** — kernel library-কে timer interrupt দেয় না, তাই একটি thread নিজে `yield` না করলে বাকিরা চলতে পারে না (library চাইলে `SIGALRM`/`SIGVTALRM` timer signal দিয়ে কৃত্রিম preemption করতে পারে, তবে তা অদক্ষ) | আছে — kernel প্রতিটি thread আলাদাভাবে preempt করে |
+| একটি thread-এর **page fault** | **পুরো process block** (kernel একটিই entity দেখে) | শুধু সেই thread block; অন্য thread চলে |
+| Blocking system call | পুরো process block | শুধু সেই thread block |
+| উদাহরণ | GNU Portable Threads, পুরনো Java "Green threads" | Linux (NPTL pthreads), Windows, macOS, Solaris-এর thread |
+
+**ULT-এর blocking সমস্যার workaround:** (১) **jacketing** — blocking call-এর আগে library দেখে নেয় call block করবে কিনা (non-blocking wrapper, যেমন `select()`), করলে অন্য thread চালায়; (২) **scheduler activations** — kernel blocking হওয়ার আগে library-কে **upcall** দিয়ে জানায়, library তখন অন্য thread-কে নতুন kernel entity (LWP)-তে চালায়।
+
+**Thread library** (Pthreads, Windows threads, Java threads) user-level বা kernel-level — দুইভাবেই implement করা যায়। Pthreads একটি **specification** (API), implementation নয় — Linux-এ এটি kernel thread দিয়ে (one-to-one) implement করা।
+
+## 17. What are the multithreading models, and how do they differ?
 
 ```mermaid
 flowchart LR
@@ -567,7 +588,7 @@ Library নিজেই একের পর এক thread চালায়
 
 **সমস্যা — Blocking**
 
-যদি T1 I/O-র জন্য block হয়, তাহলে underlying একমাত্র kernel thread-ও block হতে পারে। ফলে অন্য ULT-গুলো ready থাকলেও তারা চলতে পারে না।
+যদি T1 I/O-র জন্য blocking system call করে, তাহলে underlying একমাত্র kernel thread-ও **block হয়ে যায়** — ফলে অন্য ULT-গুলো ready থাকলেও তারা চলতে পারে না।
 
 ```text
 T1 যদি I/O-র জন্য block হয়:
@@ -611,6 +632,8 @@ Kernel:
     ▼       ▼       ▼       ▼
   Core1   Core2   Core3   Core4
 ```
+
+> Diagram-এ সরলতার জন্য প্রতিটি kernel thread-কে একটি core-এর নিচে দেখানো হয়েছে। বাস্তবে kernel যেকোনো kernel thread-কে যেকোনো free core-এ schedule করে; core-এর চেয়ে বেশি kernel thread থাকলে তারা time-share করে।
 
 
 **কীভাবে কাজ করে**
@@ -661,6 +684,8 @@ Kernel:   KT1    KT2         KT3
          Core1  Core2       Core3
 ```
 
+> Diagram-এ সরলতার জন্য প্রতিটি kernel thread-কে একটি core-এর নিচে দেখানো হয়েছে। বাস্তবে kernel যেকোনো kernel thread-কে যেকোনো free core-এ schedule করে; core-এর চেয়ে বেশি kernel thread থাকলে তারা time-share করে।
+
 
 **কীভাবে কাজ করে**
 
@@ -693,7 +718,7 @@ Kernel:   KT1    KT2         KT3
 | **Thread creation cost**      | কম                                   | বেশি                   | মাঝারি             |
 | **Implementation complexity** | কম                                   | কম/মাঝারি              | বেশি               |
 | **Kernel visibility**         | Kernel সাধারণত একটিমাত্র entity দেখে | প্রতিটি thread visible | একাধিক KLT visible |
-| **Modern usage**              | বিরল                                 | খুবই common            | বিরল / specialized |
+| **Modern usage**              | বিরল (পুরনো Green threads)           | খুবই common (Linux, Windows, macOS) | Kernel level-এ বিরল; কিন্তু language runtime-এ জনপ্রিয় — Go goroutine, Java 21 virtual thread, Erlang process |
 
 
 **ULT, KLT এবং Multithreading Model-এর সম্পর্ক**
@@ -710,7 +735,62 @@ Kernel:   KT1    KT2         KT3
 
 
 
-## 13. What is the difference between concurrency and parallelism?
+
+**Model-গুলোর আরও detail:**
+
+* **Many-to-one-এর উদাহরণ:** Solaris Green Threads, GNU Portable Threads। আজ প্রায় অপ্রচলিত, কারণ multi-core-এর সুবিধা নিতে পারে না।
+* **One-to-one-এর মূল দুর্বলতা:** প্রতিটি user thread-এর জন্য একটি kernel thread তৈরি করতে হয় (kernel memory, kernel scheduling খরচ) — তাই অনেক system মোট thread সংখ্যা সীমিত রাখে। Linux-এ দেখা: `cat /proc/sys/kernel/threads-max`।
+* **Many-to-many:** n টি user thread-কে **সমান বা কম** (m ≤ n) kernel thread-এ multiplex করে; kernel thread-এর সংখ্যা application বা machine (core সংখ্যা) অনুযায়ী হয়। উদাহরণ: Solaris 9-এর আগে, Windows ThreadFiber package।
+* **Two-level model:** many-to-many-এর একটি রূপ, যেখানে চাইলে একটি নির্দিষ্ট user thread-কে **একটি kernel thread-এ স্থায়ীভাবে bind** করা যায় (যেমন real-time thread-এর জন্য)। উদাহরণ: IRIX, HP-UX, Tru64 UNIX।
+* **LWP (Lightweight Process):** many-to-many ও two-level model-এ user thread library ও kernel thread-এর মাঝে একটি virtual processor — library user thread-কে LWP-তে schedule করে, kernel LWP-র নিচের kernel thread-কে CPU-তে।
+
+**আধুনিক M:N — interview-এ খুব জিজ্ঞেস করে:**
+
+| Runtime | কীভাবে | সুবিধা |
+|---|---|---|
+| **Go goroutine** | লক্ষ লক্ষ goroutine OS thread-এর ওপর multiplex; একসাথে সর্বোচ্চ `GOMAXPROCS` (default = CPU সংখ্যা) টি thread Go code চালায় (system call-এ block হওয়া goroutine-এর জন্য বাড়তি OS thread তৈরি হতে পারে); goroutine-এর stack শুরুতে মাত্র ~2 KB, দরকারমতো বাড়ে | এক machine-এ লক্ষ লক্ষ concurrent connection |
+| **Java 21 virtual thread** | অনেক virtual thread অল্প কয়েকটি **carrier (platform) thread**-এ চলে; blocking I/O-তে virtual thread carrier থেকে **unmount** হয়, carrier অন্য কাজ করে | Thread-per-request code লেখা যায়, scalability async code-এর কাছাকাছি |
+| **Erlang/Elixir process** | VM-এর নিজের scheduler, প্রতি core-এ একটি | লক্ষ লক্ষ হালকা process, fault isolation |
+
+এগুলো আসলে **many-to-many model-এর আধুনিক রূপ** — kernel thread one-to-one থাকে, তার ওপরে runtime নিজের scheduler চালায়।
+
+### How do you create threads (Pthreads, Java), and how does Linux represent them?
+
+```c
+#include <pthread.h>
+
+void *worker(void *arg) {               // thread-এর entry function
+    int id = *(int *)arg;
+    printf("worker %d\n", id);
+    return NULL;
+}
+
+int main(void) {
+    pthread_t tid;
+    int id = 1;
+    pthread_create(&tid, NULL, worker, &id);   // নতুন thread তৈরি
+    pthread_join(tid, NULL);                   // শেষ হওয়া পর্যন্ত অপেক্ষা (process-এর wait()-এর মতো)
+    return 0;
+}
+```
+
+```java
+// Java — দুই উপায়
+class Task implements Runnable {                 // ১. Runnable implement (পছন্দনীয় — অন্য class extend করার সুযোগ থাকে)
+    public void run() { System.out.println("running"); }
+}
+Thread t = new Thread(new Task());
+t.start();       // নতুন thread তৈরি হয়ে তার ভেতরে run() চলে
+t.join();
+// ২. class MyThread extends Thread { public void run() { ... } }
+```
+
+* **Java trap:** `start()` নতুন thread তৈরি করে তাতে `run()` চালায়; সরাসরি `t.run()` call করলে **কোনো নতুন thread হয় না** — বর্তমান thread-এই সাধারণ method-এর মতো চলে। একই `Thread` object-এ দুবার `start()` → `IllegalThreadStateException`।
+* **Linux-এ thread আলাদা কিছু নয়:** kernel সবকিছুকে **task** বলে; process ও thread দুটোই **`clone()`** দিয়ে তৈরি — পার্থক্য শুধু কতটা share হয় তার flag-এ: `CLONE_VM` (memory), `CLONE_FS` (cwd/root), `CLONE_FILES` (open file table), `CLONE_SIGHAND` (signal handler)। সব flag দিলে thread-এর মতো (সব share), কোনো flag না দিলে `fork()`-এর মতো (সব আলাদা copy)।
+* **Contention scope (PCS বনাম SCS):** `PTHREAD_SCOPE_PROCESS` / `PTHREAD_SCOPE_SYSTEM` — বিস্তারিত CPU Scheduling chapter-এর multiprocessor প্রশ্নে; Linux ও Windows (one-to-one) শুধু SCS সমর্থন করে।
+
+
+## 18. What is the difference between concurrency and parallelism?
 
 ```mermaid
 flowchart TB
@@ -1042,9 +1122,125 @@ Concurrency system-কে responsive ও efficient করতে সাহায�
 | ---------------------------------- | ------------------------------------------------------ | ------------------------------------------- |
 | মূল ধারণা                          | একাধিক task-এর progress overlap করা                    | একাধিক task একই মুহূর্তে execute হওয়া       |
 | একই সময়ে execute হওয়া বাধ্যতামূলক? | না                                                     | হ্যাঁ                                       |
-| Single-core-এ সম্ভব?               | হ্যাঁ                                                  | না                                          |
-| Multi-core দরকার?                  | না                                                     | হ্যাঁ (true task-level parallelism-এর জন্য) |
+| একটি single-thread core-এ সম্ভব?   | হ্যাঁ (time-slicing / context switch দিয়ে)            | না                                          |
+| একাধিক processing unit দরকার?      | না                                                     | হ্যাঁ — multi-core, multiprocessor, বা SMT (hyper-threading)-এর একাধিক logical CPU |
 | সাধারণ কৌশল                        | scheduling, interleaving, context switching, async I/O | multiple cores / processors                 |
 | প্রধান লক্ষ্য                      | responsiveness, overlap, resource utilization          | speedup, throughput                         |
 | I/O-bound task-এ useful?           | খুব বেশি                                               | কখনো কখনো                                   |
 | CPU-bound task-এ useful?           | সীমিত                                                  | খুব বেশি                                    |
+
+### What is the difference between data parallelism and task parallelism?
+
+| | **Data parallelism** | **Task parallelism** |
+|---|---|---|
+| কী ভাগ হয় | **Data** — একই কাজ data-র বিভিন্ন অংশে | **Task** — ভিন্ন ভিন্ন কাজ (একই বা ভিন্ন data-তে) |
+| উদাহরণ | N element-এর array-র যোগফল: core 0 যোগ করে [0 … N/2−1], core 1 যোগ করে [N/2 … N−1] | একটি core statistics হিসাব করে, আরেকটি একই data দিয়ে graph আঁকে |
+| ব্যবহার | GPU, MapReduce/Spark, image processing | Pipeline, web server-এর বিভিন্ন component |
+
+বাস্তবে প্রায় সব application দুটোর মিশ্রণ।
+
+### What is Amdahl's law?
+
+একটি program-এর কিছু অংশ সবসময় **serial** (parallel করা যায় না) — সেই অংশ পুরো speedup-কে সীমিত করে:
+
+> **Speedup ≤ 1 / (S + (1 − S) / N)** — S = serial অংশের ভগ্নাংশ, N = core সংখ্যা
+
+**উদাহরণ:** S = 25% (0.25)
+
+| Core (N) | হিসাব | Speedup |
+|---|---|---|
+| 2 | 1 / (0.25 + 0.75/2) = 1 / 0.625 | **1.6×** |
+| 4 | 1 / (0.25 + 0.75/4) = 1 / 0.4375 | **≈ 2.29×** |
+| ∞ | 1 / 0.25 | **সর্বোচ্চ 4×** |
+
+**শিক্ষা:** core যত বাড়াই, serial অংশের কারণে speedup কখনো **1/S**-এর বেশি হবে না — তাই performance বাড়াতে আগে serial অংশ (lock contention, single-threaded bottleneck) কমাতে হয়। (Amdahl's law-এর একটি সীমাবদ্ধতা: এটি ধরে নেয় problem size স্থির; core বাড়ার সাথে problem বড় করলে — **Gustafson's law** — লাভ বেশি দেখা যায়।)
+
+### What are the challenges of multicore programming?
+
+1. **Identifying tasks** — কোন অংশ স্বাধীনভাবে চলতে পারে খুঁজে বের করা।
+2. **Balance** — সব task-এর কাজের পরিমাণ যেন কাছাকাছি হয়; একটি core অলস বসে থাকলে লাভ কমে।
+3. **Data splitting** — data-কেও task অনুযায়ী ভাগ করা।
+4. **Data dependency** — এক task অন্যটির ফলের ওপর নির্ভর করলে synchronization লাগে।
+5. **Testing and debugging** — বহু সম্ভাব্য execution ক্রম; race condition নির্দিষ্ট timing-এ শুধু মাঝে মাঝে দেখা দেয়।
+
+---
+
+## 19. What is a thread pool, and why is it used?
+
+**Thread pool** হলো আগে থেকে তৈরি করে রাখা একদল **worker thread**, যারা একটি **task queue** থেকে কাজ নিয়ে চালায়। Request এলে নতুন thread তৈরি না করে task queue-তে দেওয়া হয়; একটি free worker সেটি তুলে নেয়, শেষ করে আবার পরের task-এর জন্য অপেক্ষা করে।
+
+```text
+Requests ──► [ Task Queue ] ──► Worker 1
+                             ──► Worker 2      (নির্দিষ্ট সংখ্যক thread, বারবার reuse)
+                             ──► Worker 3
+```
+
+### Why not create a new thread for every request?
+
+| প্রতি request-এ নতুন thread | Thread pool |
+|---|---|
+| প্রতিবার thread তৈরি ও ধ্বংসের খরচ | Thread একবার তৈরি, বারবার ব্যবহার — দ্রুত সাড়া |
+| Request বেড়ে গেলে thread-ও সীমাহীন বাড়ে → memory শেষ, অতিরিক্ত context switch, system crash | **Thread সংখ্যার upper bound** — overload-এ request queue-তে অপেক্ষা করে, system বাঁচে |
+| Task ও execution policy একসাথে বাঁধা | Task কী করবে আর কীভাবে চলবে (delay, periodic, priority) আলাদা — producer-consumer pattern |
+
+### How do you choose the thread pool size?
+
+* **CPU-bound task:** **≈ core সংখ্যা** (বা core + 1)। বেশি দিলে শুধু context switch বাড়ে, কাজ দ্রুত হয় না।
+* **I/O-bound task:** thread-গুলো বেশিরভাগ সময় অপেক্ষা করে, তাই বেশি thread দরকার — প্রচলিত সূত্র: **threads ≈ cores × (1 + wait time / compute time)**। যেমন 8 core, প্রতিটি task 90 ms অপেক্ষা ও 10 ms compute করে → 8 × (1 + 9) = **80 thread**।
+* বাস্তবে load test করে ঠিক করতে হয়; queue-এর আকারও সীমিত রাখা উচিত (unbounded queue-তে memory শেষ হতে পারে)।
+
+**Java উদাহরণ:**
+
+```java
+ExecutorService pool = Executors.newFixedThreadPool(
+        Runtime.getRuntime().availableProcessors());
+
+Future<Integer> result = pool.submit(() -> heavyComputation());   // task জমা
+System.out.println(result.get());                                  // ফলের জন্য অপেক্ষা
+
+pool.shutdown();   // নতুন task নেওয়া বন্ধ, চলমান task শেষ হতে দেয়
+```
+
+Production-এ `ThreadPoolExecutor` সরাসরি ব্যবহার করে **bounded queue** ও **rejection policy** (যেমন `CallerRunsPolicy` — queue পূর্ণ হলে caller নিজেই task চালায়, ফলে স্বয়ংক্রিয় backpressure) দেওয়া হয়।
+
+**অন্যান্য implicit threading পদ্ধতি:** **Fork-join** (বড় কাজ recursively ভাগ, তারপর ফল একত্র — Java `ForkJoinPool`, **work stealing**: অলস thread ব্যস্ত thread-এর queue থেকে কাজ চুরি করে), **OpenMP** (C/C++-এ `#pragma omp parallel` দিয়ে loop parallel করা), Grand Central Dispatch (macOS/iOS)।
+
+---
+
+## 20. What issues arise in multithreaded programs (fork/exec, signals, cancellation, thread-local storage)?
+
+### What happens if a thread calls fork() or exec()?
+
+* **`fork()`**: POSIX-এ child process-এ **শুধু যে thread `fork()` call করেছে সেটিই** copy হয়। বিপদ: অন্য কোনো thread তখন একটি mutex ধরে ছিল → child-এ সেই mutex চিরকাল locked থাকে, কারণ যে thread ছাড়বে সে child-এ নেই। তাই multithreaded program-এ `fork()`-এর পর child-এ শুধু async-signal-safe কাজ করে তাড়াতাড়ি `exec()` করা উচিত।
+* **`exec()`**: পুরো process-এর program image বদলে যায় — **সব thread শেষ**, শুধু নতুন program-এর একটি thread চলে।
+
+**Silberschatz-এর উত্তর:** কিছু UNIX system-এ `fork()`-এর **দুটি version** — একটি **সব thread copy** করে, আরেকটি শুধু **call করা thread**। `fork()`-এর পরপরই `exec()` হলে শুধু calling thread copy করাই যথেষ্ট (বাকিরা তো exec-এ মুছেই যাবে); exec না হলে সব thread copy করা উচিত।
+
+### How are signals delivered in a multithreaded process?
+
+Signal দুই রকম: **synchronous** (যে thread ঘটিয়েছে তাকেই দিতে হয় — যেমন `SIGSEGV`, `SIGFPE`) ও **asynchronous** (বাইরে থেকে — যেমন Ctrl+C-র `SIGINT`)। Asynchronous signal process-এর **যেকোনো একটি thread**-এ যায়, যে সেটি block করেনি। ভালো practice: সব worker thread-এ signal block করে একটি **dedicated thread**-এ `sigwait()` দিয়ে signal সামলানো। নির্দিষ্ট thread-কে signal পাঠাতে `pthread_kill()`।
+
+**Signal কাকে দেওয়া হবে — চারটি option (Silberschatz):** (১) যে thread-এর জন্য signal প্রযোজ্য শুধু তাকে, (২) process-এর **সব** thread-কে, (৩) নির্দিষ্ট কিছু thread-কে, (৪) একটি নির্ধারিত thread-কে, যে process-এর সব signal গ্রহণ করে। Synchronous signal → যে thread ঘটিয়েছে তাকে; Ctrl+C-এর মতো process terminate করা signal → সব thread-কে।
+
+### How is a thread cancelled safely?
+
+| | **Asynchronous cancellation** | **Deferred cancellation** (default) |
+|---|---|---|
+| কখন বন্ধ হয় | **সাথে সাথে** | Thread নিজে একটি **cancellation point** (যেমন `read()`, `sleep()`, `pthread_testcancel()`)-এ পৌঁছালে |
+| ঝুঁকি | Lock ধরা অবস্থায় বা data অর্ধেক update করার সময় মারা যেতে পারে → leak ও inconsistent state | নিরাপদ — cleanup handler চালানো যায় |
+
+Java-তে `Thread.stop()` এই কারণেই deprecated; বদলে **interrupt** (cooperative cancellation) — thread নিজে `isInterrupted()` দেখে পরিষ্কারভাবে বের হয়।
+
+### What is thread-local storage (TLS)?
+
+প্রতিটি thread-এর **নিজস্ব copy**-যুক্ত variable — global-এর মতো সব function থেকে access করা যায়, কিন্তু thread-ভেদে আলাদা মান। Local variable থেকে আলাদা কারণ এটি function call পেরিয়েও টিকে থাকে।
+
+* ব্যবহার: প্রতিটি thread-এর `errno`, transaction/request ID, database connection, `SimpleDateFormat`-এর মতো non-thread-safe object।
+* API: C11 `_Thread_local`, GCC `__thread`, Java `ThreadLocal<T>`।
+* **Thread pool-এ বিপদ:** worker thread reuse হয়, তাই আগের task-এর ThreadLocal মান পরের task-এ ফাঁস হতে পারে এবং memory leak হতে পারে — task শেষে **`remove()`** করতে হয়।
+
+### What do thread-safe and reentrant mean?
+
+* **Thread-safe:** একাধিক thread একসাথে call করলেও সঠিক ফল দেয় (সাধারণত lock দিয়ে)।
+* **Reentrant:** execution-এর মাঝে interrupt হয়ে (যেমন signal handler থেকে) আবার call হলেও সঠিক — কোনো static/global state পরিবর্তন করে না, lock-ও নেয় না।
+* Reentrant function সাধারণত thread-safe, কিন্তু উল্টোটা সবসময় নয় — lock-ব্যবহারকারী thread-safe function signal handler থেকে call হলে deadlock করতে পারে। যেমন `strtok()` কোনোটিই নয় (static state), `strtok_r()` reentrant।

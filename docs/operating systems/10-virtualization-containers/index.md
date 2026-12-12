@@ -4,7 +4,7 @@ title: 'Virtualization & Containers'
 ---
 
 
-## 42. What is virtualization, and what problem does it solve?
+## 68. What is virtualization, and what problem does it solve?
 
 ```mermaid
 flowchart TB
@@ -55,7 +55,15 @@ Hypervisor-এর কাজ:
 প্রতিটি VM-এর ভেতরে একটি **guest OS** চলে। Hypervisor ensure করে যাতে এক VM অন্য VM-এর memory বা device state corrupt করতে না পারে।
 
 
-## 43. What is the difference between a Type 1 and a Type 2 hypervisor?
+**আরও মূল ধারণা:**
+
+* Hypervisor-এর আরেক নাম **VMM (Virtual Machine Monitor)**।
+* **Popek–Goldberg-এর তিনটি শর্ত** — একটি সঠিক VMM-কে অবশ্যই দিতে হবে: (১) **equivalence/fidelity** — VM-এ program আসল hardware-এর মতোই আচরণ করবে; (২) **resource control/safety** — VMM-ই সব resource নিয়ন্ত্রণ করবে, guest নিজের সীমার বাইরে যেতে পারবে না; (৩) **efficiency** — বেশিরভাগ instruction সরাসরি CPU-তে চলবে, VMM-এর হস্তক্ষেপ ছাড়া।
+* **VM exit / VM entry:** guest যখন এমন কিছু করে যা hypervisor-কে সামলাতে হয় (I/O, privileged register, page table পরিবর্তন), CPU guest থেকে hypervisor-এ যায় (**VM exit**), কাজ শেষে ফেরে (**VM entry**)। প্রতিটি exit-এর খরচ আছে — virtualization performance tuning মূলত exit কমানো।
+* **Live migration:** চলমান VM-কে downtime প্রায় ছাড়াই এক physical host থেকে আরেকটিতে সরানো — memory page-গুলো বারবার copy করা হয় (পরিবর্তিত page আবার), শেষে খুব অল্প সময় pause করে বাকি অংশ ও CPU state পাঠানো হয়। Cloud provider এভাবে hardware maintenance করে।
+* **অন্যান্য সুবিধা:** snapshot ও clone, একই hardware-এ ভিন্ন OS, পুরনো OS-এর জন্য test environment।
+
+## 69. What is the difference between a Type 1 and a Type 2 hypervisor?
 
 ```mermaid
 flowchart TB
@@ -72,6 +80,8 @@ Hypervisor দুই ধরনের:
 * **Type 1 Hypervisor (Bare-metal)**
 * **Type 2 Hypervisor (Hosted)**
 
+
+> **Type 0 hypervisor (Silberschatz):** hardware/firmware-এর অংশ হিসেবে থাকা hypervisor, যা machine-কে কয়েকটি **partition**-এ ভাগ করে প্রতিটিকে নির্দিষ্ট CPU, memory ও device দিয়ে দেয় — যেমন IBM **LPAR**, Oracle **LDOM**। Feature কম, কিন্তু overhead প্রায় শূন্য। (বেশিরভাগ exam ও interview শুধু Type 1 ও Type 2 জিজ্ঞেস করে।)
 
 ### Type 1 Hypervisor
 
@@ -97,7 +107,7 @@ Hardware
 * VMware ESXi
 * Microsoft Hyper-V
 * Xen
-* KVM-based hypervisor stack, practical deployment-এ Linux kernel hypervisor role নেয়
+* **KVM** — `kvm.ko` kernel module **Linux kernel-কেই Type 1 hypervisor বানিয়ে দেয়** (প্রতিটি VM একটি সাধারণ Linux process, kernel-এর scheduler ও memory manager ব্যবহার করে); device emulation করে user-space-এর **QEMU**। Host-এ একটি পূর্ণ general-purpose OS চলে বলে কিছু বই একে hybrid বা Type 2-এর মতো বলে — interview-এ এই যুক্তিটি বলতে পারাই গুরুত্বপূর্ণ। AWS (Nitro), Google Cloud KVM-ভিত্তিক।
 
 > **Note:** Hyper-V Windows ecosystem-এর সাথে integrated হলেও architecture অনুযায়ী সাধারণত Type 1 hypervisor হিসেবে classify করা হয়।
 
@@ -141,10 +151,10 @@ Hardware
 | Performance | সাধারণত বেশি | তুলনামূলক কম |
 | Use case | data center, cloud, production | desktop, testing, learning |
 | Isolation boundary | সাধারণত smaller privileged layer; management components-ও relevant | host OS security ও hypervisor app—দুইটির ওপর depend করে |
-| Examples | ESXi, Hyper-V, Xen | VirtualBox, VMware Workstation |
+| Examples | ESXi, Hyper-V, Xen, **KVM** | VirtualBox, VMware Workstation, Parallels |
 
 
-## 44. What is the difference between a virtual machine and a container?
+## 70. What is the difference between a virtual machine and a container?
 
 ```mermaid
 flowchart TB
@@ -217,7 +227,14 @@ Containers lightweight কারণ:
 > Container VM-এর replacement সবসময় নয়। VM stronger isolation এবং different OS kernel support দেয়; container faster packaging/deployment দেয়।
 
 
-## 45. How do containers achieve isolation using Linux namespaces and cgroups?
+**Interview-এ আরও যা আসে:**
+
+* **Security:** সব container **একই host kernel** share করে — kernel-এর একটি bug দিয়ে container থেকে host-এ বের হওয়া (**container escape**) সম্ভব; VM-এর boundary (hardware virtualization) অনেক শক্ত। তাই multi-tenant (অপরিচিত মানুষের code) চালাতে container-এর ওপর আরও স্তর লাগে।
+* **Hybrid সমাধান:** **Kata Containers** ও **AWS Firecracker** (Lambda-তে ব্যবহৃত) — প্রতিটি container একটি ছোট **microVM**-এর ভেতরে, VM-এর isolation কিন্তু প্রায় container-এর গতি; **gVisor** — user-space-এ একটি kernel যা container-এর system call আটকে নিজে সামলায়।
+* **Mac/Windows-এ Docker:** container-এর Linux kernel দরকার — তাই Docker Desktop আসলে পেছনে একটি **ছোট Linux VM** চালায়, তার ভেতরে container।
+* **Image layer:** Docker image কয়েকটি **read-only layer**-এর স্তূপ (প্রতিটি Dockerfile instruction একটি layer); container চালু হলে ওপরে একটি পাতলা **writable layer** যোগ হয় — **overlayfs** (union file system)। একই base image-এর অনেক container layer share করে — disk সাশ্রয় ও দ্রুত start। Container-এর writable layer-এ লেখা data container মুছলে হারায় — স্থায়ী data-র জন্য **volume**।
+
+## 71. How do containers achieve isolation using Linux namespaces and cgroups?
 
 ```mermaid
 flowchart LR
@@ -318,6 +335,25 @@ Container C: limited block I/O bandwidth
 যদি container memory limit ছাড়িয়ে যায়, kernel OOM handling trigger করতে পারে। CPU quota থাকলে scheduler container process-গুলোকে নির্দিষ্ট limit-এর বেশি CPU time দেবে না।
 
 
+**Namespace কীভাবে তৈরি হয়:** তিনটি system call — **`clone()`** (নতুন namespace-সহ নতুন process তৈরি), **`unshare()`** (বর্তমান process-কে নতুন namespace-এ সরানো), **`setns()`** (বিদ্যমান namespace-এ যোগ দেওয়া — `docker exec` এটিই করে)। একটি process কোন namespace-এ আছে দেখা যায় `/proc/<pid>/ns/`-এ। হাতে-কলমে: `unshare --pid --fork --mount-proc bash` চালালে নতুন shell-এ `ps` শুধু নিজেকে দেখে।
+
+**Container-এ PID 1-এর বিশেষ দায়িত্ব:** নতুন PID namespace-এর প্রথম process **PID 1** — সে (১) orphan process-দের adopt করে **zombie reap** করতে হয়, (২) kernel PID 1-কে default signal handler দেয় না — handler না থাকলে `SIGTERM` উপেক্ষিত হয়, ফলে `docker stop` 10 s অপেক্ষা করে `SIGKILL` দেয়। সমাধান: `tini`/`docker run --init`, বা application-এ signal handler।
+
+**User namespace ও rootless container:** container-এর ভেতরের **root (UID 0)**-কে host-এর একটি সাধারণ unprivileged UID-তে map করা হয় — container থেকে বের হলেও host-এ root ক্ষমতা নেই। Podman ও rootless Docker এর ভিত্তি।
+
+**cgroups v1 বনাম v2:**
+
+| | cgroups v1 | cgroups v2 (আধুনিক default) |
+|---|---|---|
+| Hierarchy | প্রতিটি controller (cpu, memory, io)-এর **আলাদা** tree | **একটিই unified** tree |
+| Process কোথায় থাকতে পারে | যেকোনো node-এ | শুধু **leaf** node-এ (no-internal-process rule) |
+| Interface (v2) | — | `memory.max` (hard limit → পেরোলে **OOM kill**), `memory.high` (soft limit → **throttle** ও reclaim, kill নয়), `cpu.max` ("quota period", যেমন `50000 100000` = 0.5 CPU), `pids.max` (fork bomb ঠেকায়), `io.max` |
+
+* Mount point: `/sys/fs/cgroup`।
+* **OOM kill cgroup-এর ভেতরেই সীমাবদ্ধ** — container-এর limit পেরোলে শুধু তার ভেতরের process মরে (exit code 137)।
+* **CPU limit-এর বিপদ — CFS throttling:** `cpu.max` quota একটি period-এর (default 100 ms) মধ্যে শেষ হলে বাকি period-এ container **থামিয়ে রাখা হয়** — multithreaded app অল্প সময়ে quota শেষ করে latency spike দেখায়। তাই অনেক সময় CPU limit-এর বদলে শুধু request/shares ব্যবহার করা হয়।
+* **cgroups resource সীমিত করে, লুকায় না:** container-এর ভেতরে `free` বা `/proc/meminfo` host-এর পুরো RAM দেখায় — পুরনো JVM এতে ভুল heap size বেছে নিত (Java 10+ container-aware)।
+
 ### Containers are isolated, not fully separate machines
 
 Container isolation powerful হলেও VM-এর মতো full hardware boundary নয়।
@@ -333,7 +369,7 @@ Security hardening-এর জন্য often ব্যবহার হয়:
 * rootless containers
 
 
-## 46. What is the difference between full virtualization, paravirtualization, and hardware-assisted virtualization?
+## 72. What is the difference between full virtualization, paravirtualization, and hardware-assisted virtualization?
 
 ```mermaid
 flowchart TB
@@ -351,7 +387,7 @@ Virtualization implementation-এর কয়েকটি approach আছে।
 
 Full virtualization-এ guest OS মনে করে সে real hardware-এর উপর চলছে। Guest OS modify করতে হয় না।
 
-Hypervisor virtual hardware provide করে এবং privileged operations trap/emulate করে।
+Hypervisor virtual hardware provide করে এবং guest-এর privileged operation ধরে নিজে emulate করে। **তাত্ত্বিক পদ্ধতি — trap-and-emulate:** guest kernel-কে user mode-এ চালানো হয়, privileged instruction trap করলে hypervisor সেটি নিরাপদে emulate করে। **কিন্তু classic x86-এ এটি সম্ভব ছিল না:** প্রায় 17টি sensitive instruction (যেমন `POPF`, `SGDT`) user mode-এ trap **না করে** নীরবে ভিন্ন আচরণ করত (Popek–Goldberg-এর virtualization শর্ত ভঙ্গ)। তাই VMware guest kernel-এর code চলার আগে **binary translation** করে এই instruction-গুলো নিরাপদ code দিয়ে বদলে দিত। (QEMU-র TCG-র মতো pure CPU emulation আলাদা কৌশল — অন্য architecture-এর CPU-ও চালাতে পারে, কিন্তু অনেক ধীর।)
 
 **সুবিধা**
 
@@ -360,7 +396,7 @@ Hypervisor virtual hardware provide করে এবং privileged operations tr
 
 **অসুবিধা**
 
-* pure software emulation হলে overhead বেশি হতে পারে
+* Hardware support ছাড়া x86-এ **binary translation** লাগত — ধীর ও জটিল; সাথে memory virtualize করতে **shadow page table** (প্রতিটি guest page table পরিবর্তনে hypervisor-এর trap)।
 
 
 ### Paravirtualization
@@ -424,6 +460,12 @@ Guest virtual address → guest physical address → host physical address trans
 | Paravirtualization | হ্যাঁ বা special drivers | guest hypervisor-aware | ভালো, especially I/O |
 | Hardware-assisted | না | CPU virtualization extensions | modern default, efficient |
 
+
+**আরও technical detail:**
+
+* **Paravirtualization-এ hypercall:** modified guest kernel privileged instruction চালানোর বদলে সরাসরি hypervisor-কে call করে — **hypercall** হলো hypervisor-এর জন্য system call-এর সমতুল্য। Xen PV guest-কে **ring 1**-এ চালানো হতো (32-bit x86-এ; 64-bit-এ guest kernel ring 3-এ চলত) (ring 0 hypervisor-এর, ring 3 user-এর — "ring compression")। আজ পুরো PV কম, কিন্তু **paravirtualized driver** (virtio — disk ও network) সর্বত্র, কারণ device emulation সবচেয়ে ধীর অংশ।
+* **Hardware-assisted (Intel VT-x / AMD-V):** CPU-তে দুটি নতুন mode — **VMX root** (hypervisor) ও **VMX non-root** (guest)। Guest নিজের ring 0-এ চলে (kernel বদলাতে হয় না), sensitive operation-এ CPU নিজেই **VM exit** করে। প্রতিটি VM-এর state থাকে **VMCS (Virtual Machine Control Structure)**-এ।
+* **Memory virtualization:** আগে hypervisor প্রতিটি guest page table-এর একটি **shadow page table** রাখত (guest virtual → host physical) — guest-এর প্রতিটি page table পরিবর্তনে VM exit, খুব ব্যয়বহুল। এখন hardware **EPT (Intel) / NPT (AMD)** — দুই স্তরের translation (guest virtual → guest physical → host physical) hardware নিজেই করে। খরচ: TLB miss-এ page walk অনেক লম্বা (two-dimensional walk), তাই huge page সহায়ক।
 
 ### VM vs Container vs Process: quick mental model
 

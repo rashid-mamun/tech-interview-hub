@@ -52,6 +52,28 @@ flowchart TB
 
 
 
+### What are the two views of an OS, and what services does it provide?
+
+**দুটি দৃষ্টিভঙ্গি (textbook):**
+
+* **Resource allocator** — CPU time, memory, storage, I/O device-এর মতো সীমিত resource-এর জন্য বহু process-এর প্রতিযোগিতা; OS ন্যায্য ও দক্ষভাবে ভাগ করে দেয়।
+* **Control program** — user program-এর execution নিয়ন্ত্রণ করে, যাতে ভুল বা অনুচিত ব্যবহার (অন্যের memory লেখা, device নষ্ট করা) না ঘটে।
+
+**OS-এর দুটি লক্ষ্য:** **convenience** (ব্যবহার সহজ করা — বিশেষত personal computer-এ) ও **efficiency** (hardware-এর দক্ষ ব্যবহার — বিশেষত server/shared system-এ)। দুটি প্রায়ই পরস্পরবিরোধী।
+
+**OS-এর services (user-এর সুবিধার জন্য):**
+
+| Service | কাজ |
+|---|---|
+| User interface | CLI, GUI, touch, batch |
+| Program execution | Program load করা, চালানো, স্বাভাবিক/অস্বাভাবিক শেষ সামলানো |
+| I/O operations | User সরাসরি device ছোঁয় না, OS করে দেয় |
+| File-system manipulation | File/directory তৈরি, পড়া, লেখা, মোছা, permission |
+| Communication | Process-এর মধ্যে data আদান-প্রদান (shared memory, message passing) |
+| Error detection | Hardware, I/O, program-এর error ধরা ও সামলানো |
+
+**System-এর দক্ষতার জন্য:** resource allocation, **accounting** (কে কতটা resource ব্যবহার করল), **protection and security** (access নিয়ন্ত্রণ, authentication)।
+
 ### What is the difference between an OS and the kernel?
 
 **Kernel** হলো Operating System-এর **core component**।
@@ -144,6 +166,7 @@ flowchart TB
     OS[Operating systems] --> B[Batch]
     OS --> T[Time-sharing]
     OS --> D[Distributed]
+    OS --> N[Network]
     OS --> R[Real-time]
     OS --> E[Embedded]
 ```
@@ -171,7 +194,7 @@ Operating System (OS) বিভিন্ন ধরনের হতে পার�
 
 * User job submit করে
 * OS job-গুলোকে group/batch করে
-* তারপর scheduler প্রয়োজন অনুযায়ী job-গুলো sequentially বা parallelভাবে process করতে পারে
+* তারপর job-গুলো **একটির পর একটি (sequentially)** চালানো হয় — simple batch system এক সময়ে একটি job চালায়; একাধিক job memory-তে রেখে overlap করানো হলো **multiprogramming** (আলাদা ধারণা, নিচে দেখুন)
 * execution চলাকালীন user সাধারণত interact করতে পারে না
 
 **Key Characteristics**
@@ -309,6 +332,25 @@ Deadline miss করা ideally হওয়া উচিত না, কিন্�
 * কখনও real-time features-ও থাকতে পারে
 
 
+
+### What is the difference between multiprogramming, multitasking, and multiprocessing?
+
+MCQ-তে সবচেয়ে বেশি গুলিয়ে ফেলা তিনটি শব্দ:
+
+| শব্দ | সংজ্ঞা | লক্ষ্য | মূল mechanism |
+|---|---|---|---|
+| **Multiprogramming** | একাধিক job একসাথে memory-তে; একটি I/O-র জন্য অপেক্ষা করলে CPU অন্যটিতে যায় | **CPU utilization সর্বোচ্চ** — CPU কখনো অলস নয় | Job switch শুধু I/O/wait-এ (preemption নেই) |
+| **Multitasking (time-sharing)** | Multiprogramming-এর **logical extension** — CPU খুব ঘন ঘন (time slice) process বদলায় | **Response time কমানো** — প্রতিটি user মনে করে computer শুধু তার | Timer interrupt + preemptive scheduling |
+| **Multiprocessing** | একাধিক **CPU/core** — সত্যিকারের parallel execution | **Throughput** ও reliability বাড়ানো | একাধিক processor |
+
+**Multiprocessing-এর দুই ধরন:**
+
+* **SMP (Symmetric):** প্রতিটি processor সমান — সবাই OS-এর কাজ ও user কাজ করে; আধুনিক সব system।
+* **AMP (Asymmetric):** একটি **master** processor সব নিয়ন্ত্রণ করে, বাকিরা (slave) নির্দিষ্ট কাজ করে।
+
+**Batch system-এর দুর্বলতা:** user-এর সাথে কোনো interaction নেই; I/O চলাকালীন CPU অলস থাকে (multiprogramming-এর আগে); debug কঠিন — ফল পেতে অনেক দেরি। **Spooling** (Simultaneous Peripheral Operations On-Line): ধীর device-এর (printer) কাজ আগে disk-এ জমা রেখে পরে পাঠানো, যাতে CPU ধীর device-এর জন্য অপেক্ষা না করে — print queue এর আধুনিক উদাহরণ।
+
+**Real-time OS-এর উদাহরণ:** VxWorks (Mars rover), FreeRTOS (microcontroller), QNX (গাড়ির system)। **Distributed system-এর সুবিধা:** resource sharing, computation speedup, reliability (একটি node fail করলেও চলে), communication।
 
 ### How does a network OS differ from a distributed OS?
 
@@ -515,6 +557,17 @@ Microkernel-এ সাধারণত থাকে:
 | Fault isolation         | kernel component-গুলোর মধ্যে তুলনামূলক কম                   | user-space service-গুলোর মধ্যে তুলনামূলক বেশি                    |
 | Debugging / maintenance | kernel-level debugging কঠিন হতে পারে                         | service isolation-এর কারণে কিছু ক্ষেত্রে সহজ                     |
 
+### What other OS structures exist (layered and modular)?
+
+| Structure | ধারণা | সুবিধা | অসুবিধা |
+|---|---|---|---|
+| **Simple / monolithic** | সব kernel service একটি বড় program-এ | দ্রুত (function call) | একটি bug-এ পুরো kernel crash, বড় হলে maintain কঠিন |
+| **Layered** | OS-কে স্তরে ভাগ: layer 0 = hardware, সর্বোচ্চ = user interface; প্রতিটি layer শুধু নিচের layer ব্যবহার করে | Debug ও verify সহজ — এক layer করে পরীক্ষা | Layer সাজানো কঠিন (কে কার নিচে?), প্রতিটি স্তর পার হওয়ায় ধীর |
+| **Microkernel** | Kernel-এ শুধু ন্যূনতম (IPC, scheduling, basic memory); বাকি service (file system, driver) **user space-এ process হিসেবে** | Reliable, secure, extend সহজ | IPC overhead — client ও server সরাসরি কথা বলে না, kernel-এর message passing দিয়ে বলে |
+| **Modular (LKM)** | Core kernel + runtime-এ load/unload করা যায় এমন **loadable kernel module** (driver, file system) | Monolithic-এর speed + flexibility; reboot ছাড়া নতুন driver | Module-ও kernel mode-এ চলে — buggy module পুরো kernel ফেলে দিতে পারে |
+
+**বাস্তবে:** Linux = monolithic + loadable module (`lsmod`, `modprobe`); Windows ও macOS = hybrid। Microkernel-এর বাস্তব উদাহরণ: QNX, MINIX 3, seL4।
+
 ### What is a hybrid kernel, and can you name examples?
 
 **Hybrid kernel** হলো এমন একটি kernel architecture যা **monolithic kernel** এবং **microkernel**—এই দুই design philosophy-এর কিছু বৈশিষ্ট্য একসাথে ব্যবহার করার চেষ্টা করে।
@@ -632,10 +685,11 @@ sequenceDiagram
     participant U as User process
     participant K as Kernel
     participant H as Hardware
-    U->>K: system call or interrupt
+    U->>K: system call (trap)
     K->>H: privileged operation
     H-->>K: result
     K-->>U: return to user mode
+    H->>K: hardware interrupt (asynchronous, e.g. disk done)
 ```
 
 Modern operating system সাধারণত CPU-এর available privilege level থেকে প্রধানত **দুই ধরনের execution mode** ব্যবহার করে:
@@ -718,6 +772,14 @@ CPU architecture-এ আরও privilege level থাকতে পারে—�
 > “Applications user mode-এ চলবে; sensitive কাজ করতে হলে kernel-এর সাহায্য নিতে হবে।”
 
 
+**Mode bit:** hardware-এর একটি bit বর্তমান mode বোঝায় — **0 = kernel mode, 1 = user mode** (textbook convention)।
+
+* System **kernel mode-এ boot হয়**; OS load হওয়ার পর user program চালানোর আগে mode bit 1 করে।
+* যেকোনো **trap বা interrupt** এলে hardware স্বয়ংক্রিয়ভাবে mode bit **0** করে; OS user program-এ control ফেরত দেওয়ার আগে আবার **1** করে।
+* Mode bit বদলানোর instruction নিজেই **privileged** — user program নিজেকে kernel mode-এ নিতে পারে না।
+
+**Timer — CPU-র নিয়ন্ত্রণ OS-এর হাতে রাখা:** একটি user program infinite loop-এ পড়লে বা system call না করলে OS কখনো control ফিরে পেত না। তাই OS user program-কে CPU দেওয়ার আগে একটি **timer** সেট করে; সময় শেষ হলে timer interrupt আসে এবং OS আবার control পায় (এর ওপরই preemptive scheduling দাঁড়িয়ে)। Timer সেট করার instruction-ও privileged।
+
 ### How does the CPU switch between user mode and kernel mode?
 
 CPU নিজে থেকে randomভাবে mode switch করে না।
@@ -764,11 +826,11 @@ CPU নিজে থেকে randomভাবে mode switch করে না।
 
 **Exception / Fault-এর মাধ্যমে switch**
 
-যদি program কোনো abnormal কাজ করে, যেমন:
+যদি program-এর কোনো instruction এমন অবস্থা তৈরি করে যা kernel-কে সামলাতে হয়, যেমন:
 
 * divide by zero
 * invalid memory access
-* page fault
+* page fault (এটি **error নয়** — demand paging-এ স্বাভাবিক ও recoverable: kernel page এনে একই instruction আবার চালায়; শুধু invalid address-এ process বন্ধ হয়)
 * illegal instruction
 
 তাহলে CPU exception generate করে।
@@ -842,6 +904,9 @@ CPU এক process/thread থেকে অন্য process/thread-এ চলে
 * I/O port-এ সরাসরি access করা
 * CPU control register change করা
 * memory management unit-এর sensitive setting বদলানো
+* timer set করা
+* mode bit বদলানো (kernel mode-এ যাওয়া)
+* CPU halt করা
 
 
 **তখন কী ঘটে step by step?**
@@ -854,3 +919,116 @@ CPU এক process/thread থেকে অন্য process/thread-এ চলে
 4. CPU kernel mode-এ switch করে
 5. OS exception handler control পায়
 6. OS সাধারণত process-টিকে **terminate** করে বা signal/exception দেয়
+
+---
+
+## 5. What is a system call, how does it work, and what types exist?
+
+**System call** হলো user program-এর জন্য kernel-এর service চাওয়ার **একমাত্র নিয়ন্ত্রিত দরজা** — OS-এর programming interface। Program সাধারণত সরাসরি system call করে না; **library wrapper** (C library `glibc`, Java runtime) ব্যবহার করে, যেটি ভেতরে system call করে।
+
+```text
+printf("hi\n") →  (buffer flush হলে) libc write() wrapper  →  syscall instruction  →  kernel sys_write()
+   (user mode, library)                    (trap, mode bit = 0)      (kernel mode)
+```
+
+### How does a system call work step by step?
+
+1. Program library function (যেমন `read()`) call করে।
+2. Wrapper **system call number** একটি register-এ রাখে (প্রতিটি system call-এর একটি নম্বর — Linux x86-64-এ `read` = 0, `write` = 1) এবং argument অন্য register-এ।
+3. Special instruction (`syscall` / `int 0x80` / `svc`) → **trap** → CPU kernel mode-এ যায়।
+4. Kernel **system call table**-এ সেই নম্বর দিয়ে index করে সঠিক handler খুঁজে চালায়।
+5. Handler argument যাচাই করে (user-এর দেওয়া pointer বৈধ কিনা — security-র জন্য জরুরি), কাজ করে।
+6. Return value register-এ রেখে, mode bit 1 করে user mode-এ ফেরে। Error হলে সাধারণত −1 এবং `errno` সেট হয়।
+
+**Parameter পাঠানোর তিনটি উপায়:**
+
+| উপায় | কখন |
+|---|---|
+| **Register** | সবচেয়ে দ্রুত; কম parameter হলে (Linux প্রথম 6টি register-এ পাঠায়) |
+| **Memory-তে block/table**, তার address register-এ | অনেক বা বড় parameter (Linux, Solaris) |
+| **Stack** | Program push করে, OS pop করে |
+
+### What are the types of system calls?
+
+| Type | কাজ | Unix/Linux উদাহরণ | Windows উদাহরণ |
+|---|---|---|---|
+| **Process control** | Process তৈরি, শেষ, অপেক্ষা | `fork()`, `exec()`, `exit()`, `wait()` | `CreateProcess()`, `ExitProcess()` |
+| **File management** | File খোলা, পড়া, লেখা, বন্ধ | `open()`, `read()`, `write()`, `close()` | `CreateFile()`, `ReadFile()` |
+| **Device management** | Device নিয়ন্ত্রণ | `ioctl()`, `read()`, `write()` | `DeviceIoControl()` |
+| **Information maintenance** | System/process তথ্য | `getpid()`, `alarm()`, `sleep()`, `time()` | `GetCurrentProcessId()` |
+| **Communication** | IPC, network | `pipe()`, `shmget()`, `mmap()`, `socket()` | `CreatePipe()` |
+| **Protection** | Permission | `chmod()`, `chown()`, `umask()` | `SetFileSecurity()` |
+
+**Interview points:**
+
+* System call **ব্যয়বহুল** (mode switch, cache/TLB প্রভাব) — তাই buffered I/O (একবারে অনেক data) ছোট ছোট অনেক `write()`-এর চেয়ে দ্রুত।
+* `strace ls` দিয়ে একটি program কোন কোন system call করছে দেখা যায় — debugging-এ খুব কাজের।
+* কিছু বারবার ডাকা call (`gettimeofday`) Linux-এ **vDSO** দিয়ে kernel-এ না গিয়েই চলে — mode switch বাঁচে।
+
+---
+
+## 6. What are interrupts, traps, and exceptions, and how does the CPU handle I/O (polling, interrupts, DMA)?
+
+### What is the difference between an interrupt, a trap, and an exception?
+
+| | **Hardware interrupt** | **Trap (software interrupt)** | **Exception / fault** |
+|---|---|---|---|
+| উৎস | বাইরের device (disk, keyboard, network card, timer) | Program **ইচ্ছাকৃতভাবে** (system call instruction) | Program-এর instruction-এ **অপ্রত্যাশিত** অবস্থা |
+| Timing | **Asynchronous** — যেকোনো সময় আসতে পারে, তবে CPU সাড়া দেয় দুই instruction-এর মাঝে (চলমান instruction শেষ করে) | **Synchronous** — নির্দিষ্ট instruction-এ | **Synchronous** |
+| উদাহরণ | Disk read শেষ, key চাপা, timer tick | `syscall`, `int 0x80` | Divide by zero, page fault, invalid opcode |
+| পরে কোথায় ফেরে | পরের instruction | পরের instruction | Fault হলে **একই instruction আবার** (page fault); abort হলে process বন্ধ |
+
+> Page fault একটি **exception**, কিন্তু **error নয়** — demand paging-এ এটি স্বাভাবিক; OS page এনে instruction restart করে। শুধু invalid address-এর fault-ই error।
+
+> **Terminology trap:** Silberschatz-এ **trap** ও **exception** প্রায় একই অর্থে ব্যবহৃত — "error (যেমন divide by zero, invalid memory access) **বা** user program-এর service request (system call) থেকে তৈরি software-generated interrupt"। তাই MCQ-তে "divide by zero causes a trap" সঠিক উত্তর হতে পারে। Intel-এর শব্দভান্ডারে আবার fault / trap / abort আলাদা: **fault** (instruction আবার চালানো হয়, যেমন page fault), **trap** (পরের instruction থেকে চলে, যেমন breakpoint, syscall), **abort** (পুনরুদ্ধার অসম্ভব)।
+
+### How is an interrupt handled?
+
+1. Device interrupt-request line-এ signal দেয়।
+2. CPU বর্তমান instruction শেষ করে, **PC ও state save** করে, kernel mode-এ যায়।
+3. **Interrupt vector table** (x86-এ IDT)-এ interrupt নম্বর দিয়ে index করে **ISR (Interrupt Service Routine)**-এর address পায়।
+4. ISR চলে — device-এর কাজ সামলায় (data copy, অপেক্ষমাণ process-কে ready করা)।
+5. State restore করে আগের কাজে ফেরে (বা scheduler অন্য process চালায়)।
+
+**আরও জানার বিষয়:** **maskable** interrupt (সাময়িকভাবে বন্ধ করা যায়) বনাম **non-maskable (NMI)** (hardware error — বন্ধ করা যায় না); **interrupt priority** — জরুরি interrupt কম জরুরিটিকে থামাতে পারে। Linux-এ ISR-কে দুই ভাগে করা হয়: **top half** (তৎক্ষণাৎ, খুব ছোট) ও **bottom half** (softirq/workqueue — পরে ধীরে-সুস্থে)।
+
+### What is the difference between polling, interrupt-driven I/O, and DMA?
+
+| পদ্ধতি | কীভাবে | CPU-র খরচ | কখন ভালো |
+|---|---|---|---|
+| **Polling (busy waiting)** | CPU বারবার device-এর status register পড়ে "শেষ হলো?" | অপেক্ষার পুরো সময় CPU নষ্ট | Device খুব দ্রুত সাড়া দিলে (অত্যন্ত দ্রুত NVMe/network-এ high-load polling আসলে দ্রুততর) |
+| **Interrupt-driven I/O** | CPU কাজ দিয়ে অন্য কাজে যায়; শেষ হলে device interrupt দেয় | প্রতি byte/word-এ একটি interrupt — বড় transfer-এ অনেক interrupt | ধীর device (keyboard, mouse) |
+| **DMA (Direct Memory Access)** | CPU শুধু DMA controller-কে বলে (source, destination, byte সংখ্যা); controller নিজে device ↔ memory **সরাসরি** পুরো block copy করে; শেষে **একটিমাত্র interrupt** | ন্যূনতম — CPU শুধু শুরু ও শেষে জড়িত | বড় data transfer (disk, network, GPU) |
+
+**DMA-র একটি সূক্ষ্মতা — cycle stealing:** DMA controller memory bus ব্যবহার করার সময় CPU সাময়িকভাবে bus পায় না, তাই CPU কিছুটা ধীর হতে পারে — তবুও প্রতিটি byte CPU দিয়ে copy করার চেয়ে অনেক ভালো।
+
+---
+
+## 7. What happens when a computer boots?
+
+```text
+Power on
+   ↓
+Firmware (BIOS / UEFI) — ROM/flash-এ থাকা প্রথম code
+   ↓  POST (Power-On Self Test): CPU, RAM, device পরীক্ষা
+   ↓  Boot device খোঁজে (disk, USB, network)
+Bootloader (GRUB / Windows Boot Manager)
+   ↓  Kernel image ও initramfs memory-তে load করে, kernel-কে control দেয়
+Kernel
+   ↓  Hardware initialize, driver load, memory management চালু,
+   ↓  root file system mount, kernel mode-এ চলে
+First user process — init / systemd (PID 1)
+   ↓  Service (network, sshd, database) চালু করে
+Login prompt / GUI
+```
+
+| বিষয় | BIOS (legacy) | UEFI (আধুনিক) |
+|---|---|---|
+| Boot তথ্য | Disk-এর প্রথম 512-byte sector — **MBR** | **ESP** (EFI System Partition) — FAT file system-এ `.efi` file |
+| Partition table | MBR — সর্বোচ্চ 2 TB disk, 4টি primary partition | **GPT** — বিশাল disk, অনেক partition |
+| Mode | 16-bit real mode থেকে শুরু | 32/64-bit; দ্রুত boot |
+| Security | নেই | **Secure Boot** — শুধু signed bootloader/kernel চলে |
+
+**Key points:** firmware থাকে non-volatile memory-তে (তাই power দিলেই চলতে পারে); bootloader-এর কাজ kernel খুঁজে load করা; **kernel mode-এ boot শুরু হয়**, PID 1 প্রথম user-mode process — **সব user-space process** তার বংশধর (kernel thread নয় — Linux-এ PID 0 idle/swapper ও PID 2 `kthreadd` kernel-এর নিজের); systemd service-গুলো **parallel-এ** চালু করে, তাই পুরনো sequential init-এর চেয়ে দ্রুত boot।
+
+**Textbook term:** power চালু হলে যে ছোট program kernel খুঁজে memory-তে load করে, তাকে **bootstrap program (bootstrap loader)** বলে — এটি থাকে **ROM/EEPROM (firmware)**-এ। MCQ: "The program that loads the kernel at boot time is called ___" → **bootstrap program**।

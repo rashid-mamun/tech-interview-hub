@@ -4,7 +4,7 @@ title: 'C++ OOP'
 ---
 
 
-## 88. What is a virtual function in C++?
+## 128. What is a virtual function in C++?
 
 **Virtual function** হলো C++-এর একটি member function, যাকে base class-এ `virtual` keyword দিয়ে declare করা হয়, এবং derived class-এ override করা যায়। যখন একটি virtual function-কে base class pointer বা reference-এর মাধ্যমে call করা হয়, তখন actual object-এর type অনুযায়ী সঠিক (derived class-এর) function call হয় — compile-time-এ নয়, বরং **runtime**-এ এই সিদ্ধান্ত নেওয়া হয়।
 
@@ -107,7 +107,7 @@ graph TD
 
 ---
 
-## 89. What is a pure virtual function?
+## 129. What is a pure virtual function?
 
 **Pure virtual function** হলো এমন একটি virtual function, যার কোনো implementation (body) base class-এ দেওয়া থাকে না (বা optional ভাবে দেওয়া যায়, কিন্তু directly call করা যায় না object-এর মাধ্যমে) এবং একে `= 0` দিয়ে declare করা হয়। যেকোনো derived class, যদি সে instantiate হতে চায়, তাকে অবশ্যই এই function-টি override/implement করতে হবে।
 
@@ -157,8 +157,8 @@ C++-এ যেকোনো class-এ **কমপক্ষে একটি pure v
 
 - সাধারণ (non-pure) **virtual বা non-virtual method** থাকতে পারে, যার সম্পূর্ণ implementation দেওয়া থাকে (উপরের উদাহরণে `display()` method)।
 - সাধারণ **data member (fields)** থাকতে পারে।
-- **Constructor** থাকতে পারে (যদিও object সরাসরি তৈরি করা যায় না, derived class-এর constructor থেকে `base()` call-এর মাধ্যমে এটি চলে)।
-- **Destructor** থাকতে পারে (এবং এটি সাধারণত `virtual` হওয়া উচিত, যা প্রশ্ন ৯০-এ বিস্তারিত আলোচনা করা হয়েছে)।
+- **Constructor** থাকতে পারে (যদিও object সরাসরি তৈরি করা যায় না, derived class-এর constructor-এর **member initializer list**-এ base constructor call করা হয় — যেমন `Circle(double r) : Shape("Circle"), radius(r) {}`)।
+- **Destructor** থাকতে পারে (এবং এটি সাধারণত `virtual` হওয়া উচিত, যা প্রশ্ন ১৩০-এ বিস্তারিত আলোচনা করা হয়েছে)।
 
 ```cpp
 class Shape {
@@ -182,7 +182,7 @@ public:
 
 ---
 
-## 90. What is a virtual destructor?
+## 130. What is a virtual destructor?
 
 **Virtual destructor** হলো এমন একটি destructor, যাকে `virtual` keyword দিয়ে declare করা হয়, যাতে যখন কোনো derived class object-কে base class pointer-এর মাধ্যমে `delete` করা হয়, তখন সঠিক (derived class-এর) destructor প্রথমে call হয়, তারপর base class-এর destructor — অর্থাৎ পুরো destruction chain সঠিকভাবে সম্পন্ন হয়।
 
@@ -281,7 +281,7 @@ Base destructor called
 
 ---
 
-## 91. How does C++ handle the diamond problem?
+## 131. How does C++ handle the diamond problem?
 
 **Diamond problem** তখন ঘটে, যখন একটি class দুইটি ভিন্ন class থেকে inherit করে, এবং সেই দুইটি class একই common base class থেকে inherit করে থাকে — ফলে ultimate derived class-এ সেই common base class-এর **দুটি আলাদা copy (subobject)** তৈরি হয়ে যায়, যা ambiguity তৈরি করে।
 
@@ -361,7 +361,7 @@ graph TD
 
 ---
 
-## 92. What is object slicing in C++?
+## 132. What is object slicing in C++?
 
 **Object slicing** হলো একটি সমস্যা, যা তখন ঘটে যখন একটি derived class object-কে **value দিয়ে (by value)** একটি base class object-এ assign বা copy করা হয় — এর ফলে derived class-এর যেই অতিরিক্ত member (data এবং behavior) base class-এ নেই, সেগুলো "কেটে ফেলা (sliced off)" হয়ে যায়, শুধুমাত্র base class অংশটুকু অবশিষ্ট থাকে।
 
@@ -438,7 +438,7 @@ int main() {
 
 ---
 
-## 93. What is the difference between static binding and dynamic binding in C++?
+## 133. What is the difference between static binding and dynamic binding in C++?
 
 **Static binding (early binding)** হলো সেই process, যেখানে কোন function call হবে তা **compile-time**-এই নির্ধারিত হয়ে যায়, program-এর actual runtime behavior-এর উপর নির্ভর না করে। **Dynamic binding (late binding)** হলো সেই process, যেখানে কোন function call হবে তা **runtime**-এ, object-এর actual (dynamic) type অনুযায়ী নির্ধারিত হয়।
 
@@ -510,7 +510,7 @@ int main() {
 
 ---
 
-## 94. What is a copy constructor in C++?
+## 134. What is a copy constructor in C++?
 
 **Copy constructor** হলো একটি বিশেষ constructor, যা একই class-এর একটি existing object থেকে একটি নতুন object তৈরি করে, existing object-এর সব member-এর value নতুন object-এ কপি করার মাধ্যমে।
 
@@ -550,7 +550,7 @@ Copy constructor স্বয়ংক্রিয়ভাবে (implicitly) c
 3. যখন একটি function **object by-value return** করে (যদিও modern compiler প্রায়ই Return Value Optimization (RVO) এর মাধ্যমে এই copy এড়িয়ে যায়)।
 4. যখন একটি exception object throw বা catch করা হয় by-value।
 
-> লক্ষ্যণীয়: `p2 = p1;` (যদি `p2` ইতিমধ্যে তৈরি করা থাকে) copy constructor নয়, বরং **copy assignment operator** call করে — এই পার্থক্যটি প্রশ্ন ৯৫-এ বিস্তারিত আলোচনা করা হয়েছে।
+> লক্ষ্যণীয়: `p2 = p1;` (যদি `p2` ইতিমধ্যে তৈরি করা থাকে) copy constructor নয়, বরং **copy assignment operator** call করে — এই পার্থক্যটি প্রশ্ন ১৩৫-এ বিস্তারিত আলোচনা করা হয়েছে।
 
 ### How is it related to shallow and deep copying?
 
@@ -611,7 +611,7 @@ graph LR
 
 ---
 
-## 95. What is the copy assignment operator?
+## 135. What is the copy assignment operator?
 
 **Copy assignment operator** হলো একটি overloaded `operator=`, যা একটি **already-existing object**-কে আরেকটি existing object-এর value দিয়ে overwrite/update করে।
 
@@ -686,7 +686,7 @@ public:
 
 ---
 
-## 96. What are the Rule of Three, Rule of Five, and Rule of Zero?
+## 136. What are the Rule of Three, Rule of Five, and Rule of Zero?
 
 এই তিনটি rule হলো C++-এ resource management (বিশেষ করে dynamic memory বা অন্য কোনো resource-এর ownership) সংক্রান্ত class design করার জন্য সাধারণ guideline।
 
@@ -717,8 +717,8 @@ public:
 // Rule of Five — raw pointer দিয়ে resource ownership manage করছি, তাই সব পাঁচটি প্রয়োজন
 class Buffer {
 private:
+    size_t size;   // member-গুলো declaration-এর ক্রমেই initialize হয়, তাই size আগে
     int* data;
-    size_t size;
 public:
     Buffer(size_t s) : size(s), data(new int[s]) {}
 
@@ -737,7 +737,7 @@ public:
         return *this;
     }
 
-    Buffer(Buffer&& other) noexcept : data(other.data), size(other.size) { // 4. Move constructor
+    Buffer(Buffer&& other) noexcept : size(other.size), data(other.data) { // 4. Move constructor
         other.data = nullptr;
         other.size = 0;
     }
@@ -758,7 +758,7 @@ public:
 
 এই rule গুলো গুরুত্বপূর্ণ, কারণ:
 
-1. **Compiler-generated default গুলো raw resource-এর জন্য বিপজ্জনক** — যদি একটি class raw pointer দিয়ে dynamic memory ধারণ করে, এবং আমরা copy constructor/copy assignment custom define না করি, compiler default-ভাবে **shallow copy** generate করবে, যা double-delete, dangling pointer-এর মতো bug তৈরি করে (প্রশ্ন ৯৪-এ আলোচিত)।
+1. **Compiler-generated default গুলো raw resource-এর জন্য বিপজ্জনক** — যদি একটি class raw pointer দিয়ে dynamic memory ধারণ করে, এবং আমরা copy constructor/copy assignment custom define না করি, compiler default-ভাবে **shallow copy** generate করবে, যা double-delete, dangling pointer-এর মতো bug তৈরি করে (প্রশ্ন ১৩৪-এ আলোচিত)।
 2. **"একটি প্রয়োজন হলে, প্রায়ই বাকিগুলোও প্রয়োজন হয়"** — এই পর্যবেক্ষণের ভিত্তিতেই Rule of Three/Five তৈরি হয়েছে। যদি একটি class-এর custom destructor দরকার হয় (কারণ এটি কোনো resource সরাসরি manage করছে), তাহলে প্রায় নিশ্চিতভাবেই copy constructor এবং copy assignment operator-ও custom define করা প্রয়োজন হবে, নাহলে অসামঞ্জস্যপূর্ণ (inconsistent) resource management হবে।
 3. **Move semantics performance বাড়ায়** — Rule of Five অনুসরণ করে move constructor/move assignment define করলে, বড় resource (যেমন বড় buffer, container) copy করার বদলে দ্রুত "move" (ownership transfer) করা যায়, যা performance উল্লেখযোগ্যভাবে বাড়ায়। যদি এগুলো define না করা হয়, compiler অনেক ক্ষেত্রে move-এর বদলে copy fall back করে, যা অপ্রয়োজনীয় overhead তৈরি করে।
 4. **Rule of Zero সবচেয়ে নিরাপদ এবং maintainable** — যখনই সম্ভব, raw resource ব্যবহার না করে existing RAII wrapper (`std::vector`, `std::unique_ptr`, `std::shared_ptr`) ব্যবহার করে Rule of Zero অনুসরণ করা উচিত। এতে বাগ হওয়ার সম্ভাবনা কমে যায়, কারণ resource management logic আর নিজে লিখতে হয় না — well-tested standard library-এর উপর নির্ভর করা হয়।
@@ -773,7 +773,7 @@ graph TD
 
 ---
 
-## 97. What are move constructor and move assignment in C++?
+## 137. What are move constructor and move assignment in C++?
 
 **Move constructor** এবং **move assignment operator** হলো C++11-এ প্রবর্তিত বিশেষ member function, যেগুলো একটি **temporary বা "rvalue" object**-এর resource-এর **ownership স্থানান্তর (transfer)** করে একটি নতুন object-এ (বা existing object-এ), copy না করে — এতে expensive deep copy এড়ানো যায়।
 
@@ -812,11 +812,11 @@ public:
 
 Buffer createBuffer() {
     Buffer b(1000);
-    return b; // move হবে (অথবা RVO-এর কারণে সম্পূর্ণ elide-ও হতে পারে)
+    return b; // সাধারণত NRVO-তে copy/move সম্পূর্ণ বাদ যায়; elide না হলে move হবে
 }
 
 int main() {
-    Buffer b1 = createBuffer(); // move constructor call হবে (deep copy নয়)
+    Buffer b1 = createBuffer(); // C++17: prvalue থেকে initialization — guaranteed copy elision, কোনো copy/move হয় না
     Buffer b2(500);
     b2 = createBuffer(); // move assignment call হবে
     return 0;
@@ -858,7 +858,7 @@ Buffer b2 = std::move(b1); // explicitly move করা হচ্ছে — b1 �
 
 ---
 
-## 98. What is the `this` pointer in C++?
+## 138. What is the `this` pointer in C++?
 
 **`this` pointer** হলো C++-এর একটি implicit (স্বয়ংক্রিয়) pointer, যা প্রতিটি non-static member function-এর ভিতরে automatically পাওয়া যায়, এবং এটি **সেই object-কেই point করে, যার উপর function-টি call করা হয়েছে** (current object-এর নিজের address)।
 
@@ -909,13 +909,13 @@ int main() {
 }
 ```
 
-3. **Copy assignment operator-এ self-assignment check করতে** — `if (this != &other)` লিখে নিশ্চিত করা হয় যে object নিজেকে নিজের সাথে assign করছে না (প্রশ্ন ৯৫-এ আলোচিত)।
+3. **Copy assignment operator-এ self-assignment check করতে** — `if (this != &other)` লিখে নিশ্চিত করা হয় যে object নিজেকে নিজের সাথে assign করছে না (প্রশ্ন ১৩৫-এ আলোচিত)।
 
 4. **একটি object তার নিজের address অন্য function-এ পাস করতে** — যেমন যখন একটি object-কে কোনো callback-এ বা container-এ নিজের pointer হিসেবে register করতে হয় (`someList.add(this);`)।
 
 ---
 
-## 99. What are `override` and `final` in C++?
+## 139. What are `override` and `final` in C++?
 
 C++11-এ প্রবর্তিত `override` এবং `final` হলো দুটি **contextual keyword** (identifier hিসেবেও ব্যবহারযোগ্য, শুধু নির্দিষ্ট context-এ special অর্থ বহন করে), যা virtual function-এর সাথে সম্পর্কিত ভুল প্রতিরোধ করতে এবং inheritance নিয়ন্ত্রণ করতে ব্যবহৃত হয়।
 
@@ -978,7 +978,7 @@ class AnotherClass : public FinalClass { // ❌ Compile Error!
 
 ---
 
-## 100. What is operator overloading in C++?
+## 140. What is operator overloading in C++?
 
 **Operator overloading** হলো C++-এর একটি feature, যা একটি built-in operator (যেমন `+`, `-`, `==`, `<<`, `[]` ইত্যাদি)-কে user-defined class/type-এর জন্য custom behavior দিয়ে redefine করার সুযোগ দেয়, যাতে সেই class-এর object গুলোর সাথে সেই operator ব্যবহার করা যায় স্বাভাবিক, স্বজ্ঞাত (intuitive) সিনট্যাক্সে।
 
@@ -1056,3 +1056,762 @@ public:
 4. **Operator precedence এবং associativity পরিবর্তন করা যায় না** — যেহেতু C++ built-in operator-এর precedence rule অপরিবর্তিত থাকে, overloaded operator ব্যবহার করার সময় ভুল ধারণা তৈরি হতে পারে যদি precedence প্রত্যাশিত আচরণের সাথে না মেলে (যেমন `a + b * c` — এখানে `*` এখনো `+`-এর আগে evaluate হবে, এমনকি উভয় operator overload করা থাকলেও)।
 
 **Best practice:** operator overloading তখনই ব্যবহার করা উচিত, যখন সেই operator-এর ব্যবহার class-এর domain-এর জন্য **স্বাভাবিক এবং স্বজ্ঞাত (intuitive)** — যেমন `Complex` number-এর জন্য `+`, `Matrix`-এর জন্য `*`, `Vector`-এর জন্য `+`/`-`, বা custom container-এর জন্য `[]`। যদি operator-এর অর্থ স্পষ্ট এবং প্রচলিত না হয়, তাহলে একটি সাধারণ, named member function ব্যবহার করাই ভালো পছন্দ।
+
+---
+
+## 141. What is the difference between public, protected, and private inheritance in C++?
+
+Java-তে inheritance সবসময় "public" ধরনের, কিন্তু C++-এ `class Derived : <access> Base` লিখে inheritance-এর access level বেছে নেওয়া যায়। এটি নির্ধারণ করে base class-এর member-গুলো derived class-এ **কোন access level নিয়ে** আসবে।
+
+| Base-এর member | `public` inheritance | `protected` inheritance | `private` inheritance |
+|---|---|---|---|
+| `public` | `public` থাকে | `protected` হয়ে যায় | `private` হয়ে যায় |
+| `protected` | `protected` থাকে | `protected` থাকে | `private` হয়ে যায় |
+| `private` | Inaccessible | Inaccessible | Inaccessible |
+
+Base-এর `private` member কোনো inheritance-এই derived class সরাসরি access করতে পারে না (তবে object-এর ভেতরে memory-তে সেগুলো থাকে)।
+
+```cpp
+class Engine {
+public:
+    void start() { cout << "Engine started" << endl; }
+};
+
+class Car : public Engine { };       // Car is-a Engine (ভুল design, শুধু উদাহরণ)
+class Truck : private Engine {       // Truck is-implemented-in-terms-of Engine
+public:
+    void drive() { start(); }        // ভেতরে ব্যবহার করা যায়
+};
+
+int main() {
+    Car car;
+    car.start();                     // ✅ public থেকে গেছে
+
+    Truck truck;
+    truck.drive();                   // ✅
+    // truck.start();                // ❌ private হয়ে গেছে
+
+    Engine* e1 = &car;               // ✅ public inheritance → implicit upcast
+    // Engine* e2 = &truck;          // ❌ private inheritance → base inaccessible
+}
+```
+
+### What is the default inheritance mode?
+
+- `class Derived : Base` → default **private** inheritance।
+- `struct Derived : Base` → default **public** inheritance।
+
+এই পার্থক্য একটি common bug-এর উৎস: `class` দিয়ে লিখে access specifier ভুলে গেলে polymorphism কাজ করে না, কারণ base pointer-এ upcast করা যায় না।
+
+### When does each inheritance type make sense?
+
+- **Public inheritance** = সত্যিকারের **is-a** সম্পর্ক (Liskov Substitution মেনে, দেখুন প্রশ্ন ২৪)। বাইরের code-এর কাছে `Derived`-কে `Base` হিসেবে ব্যবহার (upcast ও polymorphism) শুধু এখানেই সম্ভব। ৯৫% ক্ষেত্রে এটিই ব্যবহার হয়।
+- **Private inheritance** = **"is-implemented-in-terms-of"** — বাইরের জগতের কাছে কোনো is-a সম্পর্ক নেই, শুধু ভেতরে base-এর implementation reuse। সাধারণত **composition** (base-কে member হিসেবে রাখা) বেশি ভালো; private inheritance বেছে নেওয়া হয় তখন, যখন base-এর `protected` member access বা virtual function override করা দরকার, অথবা empty base class-এর জায়গা বাঁচাতে (Empty Base Optimization; C++20-এ `[[no_unique_address]]` এর বিকল্প)। Private inheritance-এও derived class-এর ভেতরে ও তার friend-দের কাছে upcast ও virtual override কাজ করে — শুধু বাইরের code `Derived`-কে `Base` হিসেবে দেখতে পারে না।
+- **Protected inheritance** খুবই বিরল — implementation reuse, কিন্তু আরও নিচের derived class-গুলোকেও সেই অ্যাক্সেস দিতে চাইলে।
+
+---
+
+## 142. What are friend functions and friend classes in C++?
+
+**`friend`** declaration একটি নির্দিষ্ট function বা class-কে অন্য class-এর `private` ও `protected` member access করার অনুমতি দেয়। Class নিজেই সিদ্ধান্ত নেয় কাকে "বন্ধু" বানাবে — বাইরের কেউ নিজে থেকে friend হতে পারে না।
+
+```cpp
+class BankAccount {
+private:
+    double balance = 0;
+
+    friend class Auditor;                               // পুরো class friend
+    friend ostream& operator<<(ostream& os, const BankAccount& acc);   // একটি function friend
+
+public:
+    void deposit(double amount) { balance += amount; }
+};
+
+ostream& operator<<(ostream& os, const BankAccount& acc) {
+    os << "Balance: " << acc.balance;                   // ✅ private access
+    return os;
+}
+
+class Auditor {
+public:
+    bool isSuspicious(const BankAccount& acc) {
+        return acc.balance > 1000000;                   // ✅ private access
+    }
+};
+```
+
+### What are the rules of friendship?
+
+- **Inherited হয় না** — `Auditor`-এর subclass `BankAccount`-এর friend নয়।
+- **Transitive নয়** — A, B-এর friend এবং B, C-এর friend হলেও A, C-এর friend নয়।
+- **Reciprocal নয়** — `Auditor`, `BankAccount`-এর friend হলেও `BankAccount`, `Auditor`-এর private দেখতে পারে না।
+- Friend function class-এর member নয় — তার কোনো `this` pointer নেই, object parameter হিসেবে নিতে হয়।
+- `friend` declaration class-এর `public`/`private` যেকোনো অংশে লেখা যায় — access specifier এর ওপর প্রভাব ফেলে না।
+
+### Does friend break encapsulation?
+
+আংশিকভাবে — তবে নিয়ন্ত্রিতভাবে। Friend শুধু class-এর নিজের সিদ্ধান্তে, নির্দিষ্ট কয়েকজনকে access দেয় — getter/setter দিয়ে সবার জন্য data খুলে দেওয়ার চেয়ে এটি প্রায়ই **বেশি** encapsulated। সবচেয়ে common সঠিক ব্যবহার:
+
+- `operator<<`/`operator>>` overload (left operand `ostream`, তাই member function বানানো যায় না — দেখুন প্রশ্ন ১৪০)।
+- দুটি ঘনিষ্ঠভাবে সম্পর্কিত class, যেমন container ও তার iterator।
+- Unit test-এ internal state যাচাই (যদিও সাধারণত public behavior test করাই ভালো)।
+
+Java-তে `friend` নেই; কাছাকাছি সমাধান হলো package-private access (দেখুন প্রশ্ন ১৩)।
+
+---
+
+## 143. What are const member functions and const correctness in C++?
+
+**Const member function** (method signature-এর শেষে `const`) প্রতিশ্রুতি দেয় যে এটি object-এর observable state পরিবর্তন করবে না। Compiler এটি enforce করে — ভেতরে `this`-এর type হয়ে যায় `const ClassName*`।
+
+```cpp
+class Account {
+private:
+    double balance = 0;
+public:
+    double getBalance() const {        // const — শুধু পড়ে
+        // balance = 5;                // ❌ compile error
+        return balance;
+    }
+
+    void deposit(double amount) {      // non-const — state বদলায়
+        balance += amount;
+    }
+};
+
+void printBalance(const Account& acc) {
+    cout << acc.getBalance();          // ✅ const object-এ const method
+    // acc.deposit(10);                // ❌ const object-এ non-const method call করা যায় না
+}
+```
+
+### Why does const correctness matter?
+
+- **Const object/reference-এ শুধু const method call করা যায়।** `getBalance()`-এ `const` লিখতে ভুলে গেলে, `const Account&` parameter নেওয়া প্রতিটি function-এ সেটি আর call করা যাবে না — তাই const ভুলে যাওয়া "সংক্রামক" সমস্যা তৈরি করে।
+- Large object pass করার idiomatic পদ্ধতি হলো `const T&` — copy-এর খরচ নেই, আবার caller নিশ্চিত যে object বদলাবে না।
+- এটি compiler-checked documentation: signature দেখেই বোঝা যায় কোন method read-only।
+
+### Can a method be overloaded on const?
+
+হ্যাঁ। Const ও non-const দুই version রাখা যায়; object const কিনা তার ওপর ভিত্তি করে compiler বেছে নেয়। Container-এর `operator[]` এর classic উদাহরণ:
+
+```cpp
+class IntArray {
+    int data[10];
+public:
+    int& operator[](size_t i)             { return data[i]; }  // non-const object: লেখা যায়
+    const int& operator[](size_t i) const { return data[i]; }  // const object: শুধু পড়া যায়
+};
+```
+
+### What is the `mutable` keyword?
+
+`mutable` member const method-এর ভেতরেও পরিবর্তন করা যায়। এটি ব্যবহার হয় যখন field-টি object-এর **logical state**-এর অংশ নয় — যেমন cache, lazy computation বা mutex:
+
+```cpp
+class Report {
+    vector<int> data;
+    mutable bool cached = false;
+    mutable double cachedAverage = 0;
+public:
+    double average() const {               // logically read-only
+        if (!cached) {
+            cachedAverage = /* ব্যয়বহুল হিসাব */ 0;
+            cached = true;                 // ✅ mutable, তাই const method-এও বদলানো যায়
+        }
+        return cachedAverage;
+    }
+};
+```
+
+এটি **logical constness** (caller-এর দৃষ্টিতে কিছু বদলায়নি) এবং **bitwise constness** (memory-র একটি bit-ও বদলায়নি)-এর পার্থক্য দেখায়।
+
+---
+
+## 144. What is a constructor member initializer list in C++?
+
+Constructor-এর `:` এর পরের অংশ হলো **member initializer list** — এখানে member-গুলো **initialize** হয়, constructor body-তে শুধু **assign** হয়। পার্থক্যটি গুরুত্বপূর্ণ:
+
+```cpp
+class SlowPerson {
+    string name;
+    int age;
+public:
+    // ❌ body-তে assignment: name আগে default-construct হয় (empty string), তারপর আবার assign
+    SlowPerson(const string& n, int a) {
+        name = n;
+        age = a;
+    }
+};
+
+class Person {
+    string name;
+    int age;
+public:
+    // ✅ initializer list: name সরাসরি n দিয়ে একবারেই তৈরি হয়
+    Person(const string& n, int a) : name(n), age(a) { }
+};
+```
+
+### When is an initializer list mandatory?
+
+নিচের ক্ষেত্রে constructor body-তে assign করা সম্ভব নয় — member-টিকে **তৈরির মুহূর্তেই** initialize করতে হয়:
+
+1. **`const` member** — একবার তৈরি হলে আর assign করা যায় না।
+2. **Reference member** (`T&`) — reference অবশ্যই তৈরির সময় bind হতে হয়।
+3. **Default constructor নেই এমন class-type member।**
+4. **Base class-এর parameterized constructor** — Java-র `super(...)`-এর সমতুল্য।
+
+প্রথম তিনটির ক্ষেত্রে C++11 থেকে দুটি পথ আছে: member initializer list, অথবা declaration-এই **default member initializer** (যেমন `const int id = 5;`)। Constructor parameter থেকে value নিতে হলে initializer list-ই লাগে। চতুর্থটির (base class constructor-এ argument পাঠানো) জন্য initializer list একমাত্র উপায়।
+
+```cpp
+class Logger;
+
+class Service : public BaseService {
+    const int id;
+    Logger& logger;
+public:
+    Service(int id, Logger& logger)
+        : BaseService("service"),    // base constructor
+          id(id),                    // const member
+          logger(logger) { }         // reference member
+};
+```
+
+### In what order are members initialized?
+
+Member-গুলো initialize হয় **class-এ declare করার ক্রমে** — initializer list-এ লেখার ক্রমে নয়। এটি একটি সূক্ষ্ম bug-এর উৎস:
+
+```cpp
+class Range {
+    int size;      // ১ম declare
+    int start;     // ২য় declare
+public:
+    Range(int s) : start(s), size(start * 2) { }
+    // ❌ size আগে initialize হয়, তখনও start-এ garbage value — size ভুল হবে
+};
+```
+
+পূর্ণ ক্রম: virtual base class → direct base class (declaration ক্রমে) → member (declaration ক্রমে) → constructor body। Destruction ঠিক এর উল্টো ক্রমে হয়। Compiler `-Wreorder` warning দিয়ে এই অমিল ধরিয়ে দেয়।
+
+### What does the `explicit` keyword do?
+
+একটি argument নেওয়া constructor C++-এ implicit conversion হিসেবেও কাজ করে, যা অপ্রত্যাশিত code compile করিয়ে দেয়। `explicit` এটি বন্ধ করে:
+
+```cpp
+class Meters {
+    double value;
+public:
+    explicit Meters(double v) : value(v) { }
+};
+
+void setHeight(Meters m) { }
+
+setHeight(Meters(5.0));   // ✅
+// setHeight(5.0);        // ❌ explicit না থাকলে 5.0 নীরবে Meters-এ রূপান্তরিত হতো
+```
+
+**নিয়ম:** single-argument constructor-কে সাধারণত `explicit` রাখুন, যদি না implicit conversion সত্যিই কাম্য হয় (যেমন `std::string`-এর `const char*` constructor)।
+
+C++11 থেকে একটি constructor অন্য constructor-কেও initializer list-এ call করতে পারে (**delegating constructor**) — Java-র `this(...)`-এর মতো: `Person() : Person("Unknown", 0) { }`।
+
+---
+
+## 145. What is RAII, and how do smart pointers manage object ownership in C++?
+
+**RAII (Resource Acquisition Is Initialization)** হলো C++-এর resource management-এর মূল নীতি: resource (memory, file, lock, socket) **constructor-এ acquire** করা হয় এবং **destructor-এ release** করা হয়। Object scope থেকে বের হলেই destructor স্বয়ংক্রিয়ভাবে চলে — normal return হোক বা exception — তাই resource leak হয় না।
+
+```cpp
+class FileHandle {
+    FILE* file;
+public:
+    explicit FileHandle(const char* path) : file(fopen(path, "r")) {
+        if (!file) throw runtime_error("Cannot open file");
+    }
+    ~FileHandle() { fclose(file); }                  // সবসময় চলবে
+
+    FileHandle(const FileHandle&) = delete;          // copy বন্ধ (দেখুন প্রশ্ন ১৫৩)
+    FileHandle& operator=(const FileHandle&) = delete;
+};
+
+void process() {
+    FileHandle f("data.txt");
+    riskyOperation();          // exception হলেও f-এর destructor চলবে, file বন্ধ হবে
+}                              // scope শেষ → file বন্ধ
+```
+
+Java-র `try-with-resources` (দেখুন প্রশ্ন ৫৫) একই লক্ষ্য পূরণ করে, কিন্তু C++-এ RAII-এর জন্য কোনো বিশেষ syntax লাগে না — প্রতিটি local object-ই এভাবে কাজ করে। `std::vector`, `std::string`, `std::lock_guard` সবই RAII।
+
+### What are `unique_ptr`, `shared_ptr`, and `weak_ptr`?
+
+Smart pointer হলো raw pointer-এর RAII wrapper, যা heap object-এর **ownership** স্পষ্ট করে এবং `delete` স্বয়ংক্রিয়ভাবে করে:
+
+| Smart pointer | Ownership | Copy করা যায়? | কখন delete হয় | Overhead |
+|---|---|---|---|---|
+| `unique_ptr<T>` | একক (exclusive) | না, শুধু move | Owner scope থেকে বের হলে | প্রায় শূন্য (raw pointer-এর সমান) |
+| `shared_ptr<T>` | যৌথ (shared) | হ্যাঁ | শেষ owner শেষ হলে (reference count = 0) | Atomic reference count |
+| `weak_ptr<T>` | কোনো ownership নেই | হ্যাঁ | — (object-কে বাঁচিয়ে রাখে না) | Control block-এ weak count |
+
+```cpp
+auto order = make_unique<Order>(101);          // unique owner
+// auto copy = order;                          // ❌ copy নিষিদ্ধ
+auto newOwner = move(order);                   // ✅ ownership হস্তান্তর, order এখন nullptr
+
+auto config = make_shared<Config>();           // ref count = 1
+{
+    auto alias = config;                       // ref count = 2
+}                                              // ref count = 1
+```
+
+**নিয়ম:** default হিসেবে `unique_ptr` ব্যবহার করুন; শুধু সত্যিকারের shared ownership দরকার হলে `shared_ptr`। `new` সরাসরি না লিখে `make_unique`/`make_shared` ব্যবহার করুন।
+
+### How can `shared_ptr` leak memory, and how does `weak_ptr` fix it?
+
+`shared_ptr` reference counting ব্যবহার করে, তাই প্রশ্ন ৫৭-এ আলোচিত **cyclic reference** সমস্যা এখানেও হয়:
+
+```cpp
+struct Employee;
+
+struct Department {
+    vector<shared_ptr<Employee>> employees;
+};
+
+struct Employee {
+    shared_ptr<Department> dept;    // ❌ cycle: Department ↔ Employee
+    // weak_ptr<Department> dept;   // ✅ non-owning back-reference cycle ভাঙে
+};
+```
+
+দুটি object একে অপরকে `shared_ptr` দিয়ে ধরে রাখলে কোনোটির count কখনো 0 হয় না — leak। সমাধান: "child → parent" বা back-reference-কে `weak_ptr` বানানো। ব্যবহারের সময় `weak_ptr::lock()` একটি অস্থায়ী `shared_ptr` দেয় (object ইতিমধ্যে মুছে গেলে empty)।
+
+---
+
+## 146. What is the difference between `new`/`delete` and `malloc`/`free` in C++?
+
+| বিষয় | `new` / `delete` | `malloc` / `free` |
+|---|---|---|
+| ধরন | C++ operator | C library function |
+| Constructor/Destructor | `new` constructor call করে, `delete` destructor call করে | কোনোটিই call করে না — শুধু raw memory |
+| Type safety | সঠিক type-এর pointer দেয় | `void*` দেয়, cast করতে হয় |
+| Size | Compiler নিজেই হিসাব করে | `sizeof` দিয়ে নিজে দিতে হয় |
+| ব্যর্থ হলে | `std::bad_alloc` exception throw করে | `NULL` return করে |
+| Customization | Class-ভিত্তিক `operator new` overload করা যায় | করা যায় না |
+| Array | `new T[n]` / `delete[]` | একই function, size গুণ করে |
+
+```cpp
+Person* p1 = new Person("Rahim");                            // memory + constructor
+delete p1;                                                   // destructor + memory free
+
+Person* p2 = (Person*) malloc(sizeof(Person));               // শুধু memory — object তৈরি হয়নি!
+free(p2);                                                    // destructor চলেনি
+```
+
+`malloc` দিয়ে পাওয়া memory-তে `Person`-এর constructor চলে না, তাই এর `std::string` member-টিও তৈরি হয়নি — ব্যবহার করলে undefined behavior। OOP code-এ object তৈরিতে কখনো `malloc` ব্যবহার করা উচিত নয়।
+
+### What happens if you mix them or mismatch `delete` and `delete[]`?
+
+সবগুলোই **undefined behavior** (crash, heap corruption, বা নীরব leak):
+
+```cpp
+int* a = new int[10];
+delete a;          // ❌ delete[] লাগত
+
+Person* p = new Person("A");
+free(p);           // ❌ new-এর সাথে delete লাগত, destructor-ও চলবে না
+
+int* m = (int*) malloc(40);
+delete m;          // ❌ malloc-এর সাথে free লাগত
+```
+
+**নিয়ম:** `new` ↔ `delete`, `new[]` ↔ `delete[]`, `malloc` ↔ `free` — জোড়া কখনো মেশাবেন না। আধুনিক C++-এ সবচেয়ে ভালো হলো নিজে `new`/`delete` না লেখা — `make_unique`, `make_shared`, `std::vector` ব্যবহার করা (দেখুন প্রশ্ন ১৪৫)।
+
+---
+
+## 147. What are the different cast operators in C++, and how does `dynamic_cast` work?
+
+C++-এ চারটি named cast আছে, প্রতিটির উদ্দেশ্য আলাদা। পুরনো C-style cast `(T)x` এগুলোর যেকোনোটি নীরবে করে ফেলতে পারে, তাই বিপজ্জনক — named cast উদ্দেশ্য স্পষ্ট করে এবং code-এ খুঁজে পাওয়া সহজ।
+
+| Cast | কাজ | Runtime check |
+|---|---|---|
+| `static_cast<T>` | Related type-এর মধ্যে conversion: numeric (`double` → `int`), upcast, **unchecked** downcast | নেই |
+| `dynamic_cast<T>` | Polymorphic hierarchy-তে **নিরাপদ downcast** বা cross-cast | আছে (RTTI ব্যবহার করে) |
+| `const_cast<T>` | `const`/`volatile` যোগ বা সরানো | নেই |
+| `reinterpret_cast<T>` | Pointer/reference-কে unrelated type-এ, বা pointer ↔ integer রূপান্তর; রূপান্তরিত pointer দিয়ে object পড়লে সাধারণত strict aliasing ভাঙে (UB) — bit নিরাপদে reinterpret করতে `std::memcpy` বা C++20 `std::bit_cast` | নেই — সবচেয়ে বিপজ্জনক |
+
+```cpp
+class Animal { public: virtual ~Animal() = default; };
+class Dog : public Animal { public: void bark() { cout << "Woof"; } };
+class Cat : public Animal { };
+
+Animal* a = new Cat();
+
+Dog* d1 = static_cast<Dog*>(a);    // ⚠️ compile হয়, কিন্তু *a আসলে Cat → এই cast নিজেই undefined behavior
+Dog* d2 = dynamic_cast<Dog*>(a);   // ✅ runtime check → nullptr
+if (d2) d2->bark();
+```
+
+### How does `dynamic_cast` behave on failure?
+
+- **Pointer cast** ব্যর্থ হলে `nullptr` return করে।
+- **Reference cast** ব্যর্থ হলে `std::bad_cast` exception throw করে (reference null হতে পারে না)।
+- Downcast বা cross-cast-এর জন্য `dynamic_cast`-এর source type **polymorphic** হতে হয় — base class-এ অন্তত একটি virtual function (সাধারণত virtual destructor) থাকতে হয়, কারণ runtime type information vtable-এর মাধ্যমে পাওয়া যায়। (Upcast-এর জন্য এই শর্ত নেই, তবে upcast এমনিতেই implicit, তাই সেখানে `dynamic_cast` লাগে না।)
+
+Java-তে প্রতিটি downcast নিজেই `dynamic_cast`-এর মতো runtime-checked (ব্যর্থ হলে `ClassCastException`, দেখুন প্রশ্ন ১০৬)। C++-এ `static_cast` দিয়ে ভুল downcast কোনো error দেয় না — নীরবে undefined behavior।
+
+### What is RTTI?
+
+**RTTI (Run-Time Type Information)** হলো polymorphic object-এর actual type runtime-এ জানার mechanism। `dynamic_cast` এবং `typeid` এটি ব্যবহার করে:
+
+```cpp
+Animal* a = new Dog();
+cout << typeid(*a).name();     // Dog-এর (compiler-নির্ভর) নাম
+cout << (typeid(*a) == typeid(Dog));   // 1
+```
+
+ঘন ঘন `dynamic_cast`/`typeid` দিয়ে type check করা প্রায়ই design smell — Java-র `instanceof` chain-এর মতোই এটি polymorphism (virtual function) দিয়ে প্রতিস্থাপন করা উচিত (দেখুন প্রশ্ন ১৫৮)।
+
+`const_cast` দিয়ে const সরিয়ে **মূলত const হিসেবে তৈরি** object-কে পরিবর্তন করা undefined behavior; এর বৈধ ব্যবহার শুধু const-incorrect পুরনো API-এর সাথে কাজ করার সময়।
+
+---
+
+## 148. What is name hiding in C++ inheritance?
+
+C++-এ derived class যদি base class-এর কোনো function-এর **নামে** একটি function declare করে, তাহলে base-এর **ওই নামের সব overload** derived class-এর scope থেকে লুকিয়ে যায় — parameter আলাদা হলেও। এটি Java থেকে সম্পূর্ণ ভিন্ন আচরণ।
+
+```cpp
+class Printer {
+public:
+    void print(int x)    { cout << "int: " << x << endl; }
+    void print(double x) { cout << "double: " << x << endl; }
+};
+
+class LabelPrinter : public Printer {
+public:
+    void print(const string& s) { cout << "label: " << s << endl; }
+};
+
+int main() {
+    LabelPrinter lp;
+    lp.print("Hello");      // ✅ label: Hello
+    // lp.print(42);        // ❌ compile error — Printer::print(int) hidden!
+    lp.Printer::print(42);  // ✅ explicitly qualify করলে চলে
+}
+```
+
+C++ name lookup প্রথমে সবচেয়ে ভেতরের scope (`LabelPrinter`)-এ `print` নাম খোঁজে; পেয়ে গেলে base class-এ আর খোঁজে না, তারপর শুধু সেই scope-এর overload-গুলোর মধ্যে resolution করে।
+
+### How do you bring hidden base overloads back?
+
+`using` declaration দিয়ে base-এর সব overload derived scope-এ আনা যায়:
+
+```cpp
+class LabelPrinter : public Printer {
+public:
+    using Printer::print;                                   // ✅ base-এর সব print overload দৃশ্যমান
+    void print(const string& s) { cout << "label: " << s << endl; }
+};
+
+LabelPrinter lp;
+lp.print(42);       // int: 42
+lp.print(3.5);      // double: 3.5
+lp.print("Hi");     // label: Hi
+```
+
+### How does this differ from Java?
+
+Java-তে subclass-এ একই নামের নতুন overload যোগ করলে parent-এর overload-গুলো hide হয় না — সব overload একসাথে দৃশ্যমান থাকে। C++-এ virtual function-এর ক্ষেত্রেও একই সমস্যা: base-এ `virtual void f(int)` ও `virtual void f(double)` থাকলে derived শুধু `f(int)` override করলে `f(double)` hide হয়ে যায় — তাই একটি overload override করলে `using Base::f;` লেখা একটি ভালো অভ্যাস।
+
+---
+
+## 149. What happens when virtual functions are called from constructors or destructors in C++?
+
+C++ ও Java এখানে **বিপরীত** আচরণ করে। Java-তে parent constructor থেকে overridable method call করলে child-এর version চলে (দেখুন প্রশ্ন ১১২)। C++-এ base class-এর constructor/destructor চলার সময় object-এর dynamic type **base class-ই** ধরা হয়, তাই **base-এর version** চলে:
+
+```cpp
+class Base {
+public:
+    Base()          { cout << "Base ctor → "; init(); }
+    virtual ~Base() { cout << "Base dtor → "; cleanup(); }
+    virtual void init()    { cout << "Base::init" << endl; }
+    virtual void cleanup() { cout << "Base::cleanup" << endl; }
+};
+
+class Derived : public Base {
+    string name = "derived";
+public:
+    void init() override    { cout << "Derived::init " << name << endl; }
+    void cleanup() override { cout << "Derived::cleanup" << endl; }
+};
+
+int main() {
+    Derived d;
+}
+```
+
+**Output:**
+
+```text
+Base ctor → Base::init
+Base dtor → Base::cleanup
+```
+
+### Why does C++ behave this way?
+
+Base constructor চলার সময় `Derived`-এর member (`name`) এখনো তৈরি হয়নি; base destructor চলার সময় সেগুলো ইতিমধ্যে ধ্বংস হয়ে গেছে। Derived version call করলে uninitialized/destroyed member ব্যবহার হতো। তাই C++ construction ও destruction-এর প্রতিটি ধাপে vptr-কে সেই মুহূর্তের class-এর vtable-এ সেট রাখে। Java এই নিরাপত্তা দেয় না — সেখানে child method চলে, কিন্তু field default value (`null`/`0`) দেখে।
+
+Constructor থেকে **pure virtual** function call করলে (সরাসরি বা পরোক্ষভাবে) undefined behavior — সাধারণত "pure virtual function called" error দিয়ে program crash করে।
+
+### Why should default arguments not be used with virtual functions?
+
+Virtual function **runtime**-এ বাছাই হয়, কিন্তু default argument **compile time**-এ, pointer-এর static type দেখে বসানো হয়:
+
+```cpp
+class Shape {
+public:
+    virtual void draw(int scale = 1) { cout << "Shape " << scale << endl; }
+};
+
+class Circle : public Shape {
+public:
+    void draw(int scale = 10) override { cout << "Circle " << scale << endl; }
+};
+
+Shape* s = new Circle();
+s->draw();      // Circle 1  ← Circle-এর function, কিন্তু Shape-এর default value!
+```
+
+**নিয়ম:** overriding function-এ base-এর default argument বদলাবেন না; সম্ভব হলে virtual function-এ default argument এড়িয়ে চলুন।
+
+---
+
+## 150. What is the difference between `struct` and `class` in C++, and how do static members work?
+
+### What is the difference between `struct` and `class`?
+
+C++-এ `struct` ও `class` প্রায় হুবহু একই — দুটিতেই constructor, method, virtual function, inheritance সব থাকতে পারে। পার্থক্য শুধু **default access**-এ:
+
+| বিষয় | `struct` | `class` |
+|---|---|---|
+| Default member access | `public` | `private` |
+| Default inheritance | `public` | `private` (দেখুন প্রশ্ন ১৪১) |
+
+Convention হিসেবে: invariant ছাড়া plain data group-এর জন্য `struct` (`struct Point { int x, y; };`), আর encapsulation ও invariant-যুক্ত type-এর জন্য `class`।
+
+### What is the size of an empty class?
+
+```cpp
+class Empty { };
+cout << sizeof(Empty);           // 1 — 0 নয়!
+
+class WithVirtual { virtual void f() { } };
+cout << sizeof(WithVirtual);     // সাধারণত 8 (64-bit-এ) — hidden vptr-এর জন্য
+```
+
+C++ নিশ্চিত করে যে দুটি আলাদা object-এর address কখনো এক হবে না, তাই empty class-এর size অন্তত 1 byte। তবে empty class যখন **base class** হিসেবে ব্যবহার হয়, compiler সেই 1 byte বাদ দিতে পারে — একে **Empty Base Optimization (EBO)** বলে। Virtual function যোগ করলেই প্রতিটি object-এ একটি vptr যুক্ত হয় (দেখুন প্রশ্ন ১২৮)।
+
+### How do static members work in C++?
+
+```cpp
+class Counter {
+public:
+    static int count;                       // declaration
+    inline static int maxLimit = 100;       // C++17: class-এর ভেতরেই definition
+
+    Counter() { ++count; }
+
+    static int getCount() { return count; } // static member function
+};
+
+int Counter::count = 0;                     // non-inline static member: class-এর বাইরে একবার definition বাধ্যতামূলক
+
+int main() {
+    Counter a, b;
+    cout << Counter::getCount();            // 2
+}
+```
+
+- Static data member সব object-এর মধ্যে shared (Java-র static field-এর মতো, দেখুন প্রশ্ন ৬)।
+- `inline` নয় এমন static data member (যেমন `count`) ব্যবহার করলে class-এর বাইরে (একটি `.cpp` file-এ) ঠিক একবার definition দিতে হয়, নাহলে **linker error** ("undefined reference") — এই নিয়ম C++17-এও বদলায়নি। C++17 শুধু একটি বিকল্প যোগ করেছে: member-টিকে `inline static` (বা `constexpr static`) declare করলে class-এর ভেতরেই definition দেওয়া যায় (যেমন `maxLimit`)।
+- Static member function-এর `this` pointer নেই, তাই এটি non-static member access করতে পারে না, এবং `virtual` বা `const` হতে পারে না।
+
+---
+
+## 151. How do you define an interface in C++, and what is a pure virtual destructor?
+
+### How do you create an interface in C++?
+
+C++-এ `interface` keyword নেই। Interface তৈরি করা হয় এমন একটি class দিয়ে যার **সব function pure virtual** এবং কোনো data member নেই — সাথে একটি **virtual destructor**:
+
+```cpp
+class PaymentMethod {                       // Java-র interface-এর সমতুল্য
+public:
+    virtual ~PaymentMethod() = default;     // polymorphic delete নিরাপদ রাখতে (দেখুন প্রশ্ন ১৩০)
+    virtual bool pay(double amount) = 0;
+    virtual string name() const = 0;
+};
+
+class Logger {
+public:
+    virtual ~Logger() = default;
+    virtual void log(const string& msg) = 0;
+};
+
+class CardPayment : public PaymentMethod, public Logger {   // একাধিক "interface" — নিরাপদ
+public:
+    bool pay(double amount) override { log("paying"); return true; }
+    string name() const override { return "Card"; }
+    void log(const string& msg) override { cout << msg << endl; }
+};
+```
+
+যেহেতু interface class-এ কোনো state নেই, একাধিক interface থেকে multiple inheritance করলে diamond problem-এর data duplication সমস্যা হয় না (দেখুন প্রশ্ন ১৩১)।
+
+### What is a pure virtual destructor, and why must it have a body?
+
+কখনো একটি class-কে abstract বানাতে চাই, কিন্তু pure virtual বানানোর মতো স্বাভাবিক কোনো function নেই। তখন destructor-কে pure virtual করা হয়:
+
+```cpp
+class Shape {
+public:
+    virtual ~Shape() = 0;                   // pure virtual destructor → Shape abstract
+    void describe() const { cout << "A shape" << endl; }
+};
+
+Shape::~Shape() { }                         // ✅ body অবশ্যই দিতে হবে
+
+class Square : public Shape { };            // destructor implicitly তৈরি হয় → concrete
+```
+
+Body বাধ্যতামূলক, কারণ derived class-এর destructor শেষে সবসময় base-এর destructor call করে — body না থাকলে **linker error** হয়। এটি দেখায় যে pure virtual function-এরও body থাকতে পারে; `= 0` শুধু বলে "derived class-কে এটি override করতে হবে, এবং এই class instantiate করা যাবে না"। এমন body explicitly `Base::function()` লিখে call করা যায়।
+
+---
+
+## 152. How do templates provide compile-time polymorphism in C++, and what is CRTP?
+
+**Template** হলো C++-এর parametric polymorphism (দেখুন প্রশ্ন ৩৭)। Compiler প্রতিটি ব্যবহৃত type-এর জন্য template থেকে আলাদা code তৈরি করে (**instantiation**), তাই কোন function চলবে তা compile time-এই নির্ধারিত — কোনো vtable lookup নেই।
+
+```cpp
+template <typename T>
+T maxOf(T a, T b) {
+    return (a > b) ? a : b;   // T-তে operator> থাকলেই চলবে — "compile-time duck typing"
+}
+
+maxOf(3, 7);              // maxOf<int> তৈরি হয়
+maxOf(2.5, 1.5);          // maxOf<double> তৈরি হয়
+maxOf<string>("a", "b");  // maxOf<string> তৈরি হয়
+```
+
+Java generics-এর সাথে পার্থক্য: Java-তে erasure-এর কারণে একটিই compiled code থাকে (দেখুন প্রশ্ন ১১৭); C++-এ প্রতিটি type-এর জন্য আলাদা code তৈরি হয়, primitive type-ও সরাসরি চলে, কিন্তু binary বড় হতে পারে (**code bloat**)।
+
+### How do templates compare with virtual functions?
+
+| বিষয় | Virtual function (runtime) | Template (compile time) |
+|---|---|---|
+| কখন resolve হয় | Runtime, vtable দিয়ে | Compile time |
+| Performance | Indirect call, inline করা কঠিন | Direct call, inline করা যায় |
+| একই container-এ ভিন্ন type | ✅ `vector<unique_ptr<Shape>>` | ❌ প্রতিটি type আলাদা |
+| Common base class দরকার | হ্যাঁ | না |
+| Error message | স্পষ্ট | লম্বা ও জটিল (C++20 concepts-এ উন্নত) |
+| Binary size | ছোট | বড় হতে পারে |
+
+C++20 **concepts** দিয়ে template-এর requirement স্পষ্টভাবে লেখা যায় — compile-time interface-এর মতো:
+
+```cpp
+template <typename T>
+concept HasArea = requires(const T& shape) {
+    { shape.area() } -> std::convertible_to<double>;
+};
+
+template <HasArea T>
+void printArea(const T& shape) { cout << shape.area() << endl; }
+```
+
+### What is CRTP?
+
+**CRTP (Curiously Recurring Template Pattern)** হলো এমন pattern যেখানে derived class নিজেকেই base template-এর argument হিসেবে দেয়: `class Square : public Shape<Square>`। এতে base class compile time-এই জানে derived type কী, তাই virtual function ছাড়াই "polymorphic" behavior পাওয়া যায় — একে **static polymorphism** বলে:
+
+```cpp
+template <typename Derived>
+class Shape {
+public:
+    void printArea() const {
+        // virtual dispatch ছাড়াই derived-এর function call
+        cout << static_cast<const Derived*>(this)->area() << endl;
+    }
+};
+
+class Square : public Shape<Square> {
+    double side;
+public:
+    explicit Square(double s) : side(s) { }
+    double area() const { return side * side; }
+};
+
+Square sq(4);
+sq.printArea();    // 16 — vtable lookup নেই, inline করা সম্ভব
+```
+
+সীমাবদ্ধতা: `Shape<Square>` ও `Shape<Circle>` সম্পূর্ণ আলাদা type, তাই এদের একটি common container-এ রাখা যায় না। CRTP performance-critical library-তে (যেমন Eigen) এবং mixin-style code reuse-এ (যেমন `enable_shared_from_this`) ব্যবহৃত হয়।
+
+---
+
+## 153. Which special member functions does the compiler generate, and what do `= default` and `= delete` do?
+
+C++ compiler প্রয়োজনে নিজে থেকে ছয়টি **special member function** তৈরি করে:
+
+| Function | কখন implicitly তৈরি হয় |
+|---|---|
+| Default constructor `T()` | কোনো constructor user-declared না থাকলে |
+| Destructor `~T()` | User-declared না থাকলে |
+| Copy constructor `T(const T&)` | User-declared না থাকলে (move operation declare করলে deleted হয়ে যায়) |
+| Copy assignment | User-declared না থাকলে (move operation declare করলে deleted হয়ে যায়) |
+| Move constructor `T(T&&)` | শুধু যদি copy operation, move operation ও destructor — কোনোটিই user-declared না থাকে |
+| Move assignment | Move constructor-এর একই শর্তে |
+
+গুরুত্বপূর্ণ trap: **destructor নিজে লিখলে move operation আর implicitly তৈরি হয় না** — তখন move-এর জায়গায় নীরবে copy হয়, যা performance কমায়। এজন্যই Rule of Five (দেখুন প্রশ্ন ১৩৬)।
+
+### What does `= default` do?
+
+Compiler-generated version explicitly চাওয়ার জন্য — যখন অন্য কোনো declaration-এর কারণে সেটি আর implicitly তৈরি হতো না, বা intent স্পষ্ট করতে:
+
+```cpp
+class Point {
+    int x = 0, y = 0;
+public:
+    Point(int x, int y) : x(x), y(y) { }
+    Point() = default;                       // parameterized constructor থাকায় default আর তৈরি হতো না
+    virtual ~Point() = default;              // virtual, কিন্তু body compiler-এর
+    Point(const Point&) = default;
+    Point& operator=(const Point&) = default;
+};
+```
+
+### What does `= delete` do?
+
+কোনো function-কে explicitly **নিষিদ্ধ** করে — call করলে compile error। সবচেয়ে common ব্যবহার **non-copyable class** তৈরি করা, যেমন unique resource-এর owner:
+
+```cpp
+class DatabaseConnection {
+public:
+    DatabaseConnection() = default;
+    DatabaseConnection(const DatabaseConnection&) = delete;             // copy নিষিদ্ধ
+    DatabaseConnection& operator=(const DatabaseConnection&) = delete;
+    DatabaseConnection(DatabaseConnection&&) = default;                 // move অনুমোদিত
+    DatabaseConnection& operator=(DatabaseConnection&&) = default;
+};
+
+DatabaseConnection a;
+// DatabaseConnection b = a;      // ❌ compile error
+DatabaseConnection c = std::move(a);   // ✅
+```
+
+`std::unique_ptr`, `std::thread`, `std::mutex` এভাবেই non-copyable। `= delete` সাধারণ function-এও ব্যবহার করা যায় — অবাঞ্ছিত implicit conversion আটকাতে:
+
+```cpp
+void setAge(int age) { }
+void setAge(double) = delete;    // setAge(25.7) → compile error, নীরবে 25 হয়ে যাবে না
+```
+
+C++11-এর আগে একই কাজ copy constructor-কে `private` রেখে ও definition না দিয়ে করা হতো; `= delete` এর চেয়ে স্পষ্ট এবং error message ভালো দেয়।
+
+---
