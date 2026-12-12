@@ -5,7 +5,7 @@ title: 'Processes'
 
 
 
-## 5. What is a process, and how does it differ from a program?
+## 8. What is a process, and how does it differ from a program?
 
 ```mermaid
 flowchart LR
@@ -46,6 +46,23 @@ flowchart LR
 * **OS resources** — open files, sockets, signals, scheduling info, security credentials ইত্যাদি
 
 
+**Process memory layout** (একটি program **memory-তে load হলে** তবেই process হয়):
+
+```text
+High address  ┌──────────────────────┐
+              │ Stack  ↓ (নিচে বাড়ে) │  function call frame, local variable
+              │          ...          │  ← মাঝের ফাঁকা জায়গা; stack ও heap
+              │ Heap   ↑ (উপরে বাড়ে) │    একে অপরের দিকে বাড়ে
+              ├──────────────────────┤
+              │ BSS                   │  uninitialized global/static (0 দিয়ে শুরু)
+              │ Data                  │  initialized global/static
+Low address   │ Text (Code)           │  read-only executable instruction
+              └──────────────────────┘
+```
+
+Stack ও heap একে অপরের দিকে বাড়ে — মাঝে ফাঁকা জায়গা শেষ হলে (বা stack limit পেরোলে) **stack overflow**। প্রতিটি thread-এর নিজস্ব stack, কিন্তু heap, data ও text সবার shared।
+
+
 | বৈশিষ্ট্য      | Program                                           | Process                                                |
 | -------------- | ------------------------------------------------- | ------------------------------------------------------ |
 | প্রকৃতি        | Passive / static                                  | Active / dynamic                                       |
@@ -53,7 +70,7 @@ flowchart LR
 | কাজ            | শুধু instructions stored থাকে                     | instructions execute হয়                                |
 | Resource usage | execution resource ব্যবহার করে না; storage-এ থাকে | CPU time, RAM, file handles, I/O resources ব্যবহার করে |
 | Lifetime       | file হিসেবে থাকতে পারে যতক্ষণ delete না হয়        | execution চলাকালীন থাকে; terminate হলে শেষ             |
-| Multiplicity   | একই program থেকে বহু instance চালানো যেতে পারে    | একই program থেকে একাধিক process তৈরি হতে পারে          |
+| Multiplicity   | একটি program থেকে অনেকগুলো process চালানো যায় (যেমন একাধিক Chrome window) | প্রতিটি process এক সময়ে ঠিক একটি program image চালায় (`exec()` দিয়ে বদলাতে পারে) |
 
 ধরো **VS Code** install করা আছে।
 Disk-এ থাকা VS Code-এর executable file হলো **program**।
@@ -134,6 +151,8 @@ Process বর্তমানে কোন অবস্থায় আছে:
 * quotas / limits / accounting info
 
 
+> **PCB-তে আরও যা থাকে (exam-এ জিজ্ঞেস করে):** memory-management তথ্য — **base ও limit register**-এর মান বা page/segment table-এর pointer; **queue-তে পরের PCB-র pointer** (ready queue ও device queue আসলে PCB-গুলোর linked list); accounting তথ্য (CPU time used, time limit)। Linux-এ PCB-র নাম **`task_struct`** (`<linux/sched.h>`)। Queue তিন রকম: **job queue** (system-এর সব process), **ready queue** (RAM-এ থাকা, চলার জন্য প্রস্তুত), এবং প্রতিটি device-এর জন্য আলাদা **device (I/O) queue**।
+
 ### How does the OS keep track of multiple processes?
 
 Operating system kernel সাধারণত সব process-এর জন্য **PCB/process descriptor** maintain করে।
@@ -181,17 +200,18 @@ OS process-গুলোকে তাদের state অনুযায়ী বি
 └────────────────────────────┘
 ```
 
-## 6. What are the different states in the process lifecycle?
+## 9. What are the different states in the process lifecycle?
 
 ```mermaid
 stateDiagram-v2
     [*] --> New
     New --> Ready: admitted
     Ready --> Running: dispatch
-    Running --> Ready: preempt
+    Running --> Ready: interrupt (preempt / time slice)
     Running --> Waiting: I/O or event
     Waiting --> Ready: event completes
     Running --> Terminated: exit
+    Terminated --> [*]
 ```
 
 একটি process তার lifetime-এ সাধারণত কয়েকটি **state**-এর মধ্য দিয়ে যায়।
@@ -278,6 +298,43 @@ Waiting -- event/I/O complete --> Ready
 ```
 
 
+### What is the 7-state process model (suspended states)?
+
+Memory কম পড়লে medium-term scheduler কিছু process-কে RAM থেকে swap out করে। তখন দুটি অতিরিক্ত state লাগে:
+
+```mermaid
+stateDiagram-v2
+    [*] --> New
+    New --> Ready: admit
+    Ready --> Running: dispatch
+    Running --> Ready: timeout / interrupt
+    Running --> Blocked: wait for event
+    Blocked --> Ready: event occurs
+    Running --> Exit: release
+    Ready --> ReadySuspend: suspend (swap out)
+    ReadySuspend --> Ready: activate (swap in)
+    Blocked --> BlockedSuspend: suspend (swap out)
+    BlockedSuspend --> Blocked: activate
+    BlockedSuspend --> ReadySuspend: event occurs
+    New --> ReadySuspend: admit (memory কম)
+    Running --> ReadySuspend: preempt + swap out
+    Exit --> [*]
+```
+
+| State | অর্থ |
+|---|---|
+| **Ready-Suspend** | চলার জন্য প্রস্তুত, কিন্তু disk-এ (swap-এ) আছে — আগে RAM-এ ফিরতে হবে |
+| **Blocked-Suspend** | Event-এর জন্য অপেক্ষা করছে এবং disk-এ আছে |
+
+গুরুত্বপূর্ণ transition: **Blocked-Suspend → Ready-Suspend** — process disk-এ থাকা অবস্থাতেই তার event ঘটে গেছে; এখন সে প্রস্তুত, কিন্তু এখনো disk-এ। Blocked process-কে suspend করাই বেশি লাভজনক, কারণ সে এমনিতেও চলতে পারছে না।
+
+**Exam traps:**
+
+* **Waiting → Running সরাসরি কোনো transition নেই।** Event শেষ হলে process আগে **Ready**-তে যায়, তারপর scheduler dispatch করলে Running।
+* **Ready → Waiting-ও নেই** — শুধু running process-ই কোনো কিছুর জন্য block হতে পারে।
+* যেকোনো মুহূর্তে প্রতিটি CPU-তে **সর্বোচ্চ একটি** process Running থাকে; কিন্তু অনেকগুলো Ready বা Waiting থাকতে পারে।
+* **Voluntary (process নিজে):** Running → Waiting (I/O, `wait()`), Running → Terminated (`exit()`)। **Involuntary (preemption):** Running → Ready — **timer interrupt** বা বেশি priority-র process আসায়। Textbook-এ এই transition-এর label **"interrupt"**।
+
 ### What transitions exist between new, ready, running, waiting, and terminated states?
 
 | Transition                         | From → To            | কারণ                                                                               |
@@ -362,6 +419,12 @@ Parent process child process শেষ হওয়ার জন্য বা �
 কিছু interactive program terminal বা user input-এর জন্য blocked থাকতে পারে।
 
 
+**vii) Page Fault (disk I/O লাগলে)**
+
+Process এমন page access করল যা RAM-এ নেই; OS disk থেকে page আনা পর্যন্ত process **blocked** থাকে, CPU অন্য process পায়। (Demand paging-এর বিস্তারিত Virtual Memory chapter-এ।)
+
+> **মনে রাখুন:** Running → Waiting transition **process নিজেই ঘটায়** (সে কিছু চেয়েছে যা এখনো প্রস্তুত নয়) — এটি preemption নয়। তাই non-preemptive scheduling-এও এই transition ঘটে।
+
 | বিষয়                           | Ready     | Waiting / Blocked                                 |
 | ------------------------------- | --------- | ------------------------------------------------- |
 | CPU পেলে কি এখনই চলতে পারবে?    | **হ্যাঁ** | **না**                                            |
@@ -371,7 +434,7 @@ Parent process child process শেষ হওয়ার জন্য বা �
 
 
 
-## 7. What is context switching, and what overhead does it introduce?
+## 10. What is context switching, and what overhead does it introduce?
 
 ```mermaid
 sequenceDiagram
@@ -584,7 +647,27 @@ Context switch useful application work নয়; এটি **management overhead**
 * একটি task বেশি সময় CPU ধরে রাখতে পারে
 
 
-## 8. What is the difference between fork() and exec()?
+### What triggers a context switch, and how expensive is it?
+
+**কখন context switch হয়:**
+
+| Trigger | ধরন |
+|---|---|
+| Timer interrupt — time quantum শেষ | Involuntary (preemption) |
+| বেশি priority-র process ready হলো | Involuntary |
+| Process I/O, lock, `sleep()`, `wait()`-এ block হলো | Voluntary |
+| Process `exit()` করল | Voluntary |
+| Process নিজে `yield` করল (`sched_yield()`) | Voluntary |
+
+**খরচ:** context switch **pure overhead** — এই সময়ে কোনো useful কাজ হয় না। সাধারণত **কয়েক microsecond** (direct cost), কিন্তু cache ও TLB ঠান্ডা হয়ে যাওয়ার indirect cost এর চেয়ে অনেক বেশি হতে পারে। সময় নির্ভর করে hardware-এর ওপর — কিছু CPU-তে **একাধিক register set** থাকে, তখন শুধু register-set pointer বদলালেই হয় (খুব দ্রুত)।
+
+**Switch-এর সময় আরেকটি কাজ:** process kernel-এ ঢুকলে **kernel stack**-এ চলে; context switch-এ kernel stack pointer-ও বদলাতে হয়।
+
+**Round Robin-এর সাথে সম্পর্ক:** quantum যত ছোট, প্রতি সেকেন্ডে তত বেশি switch। Quantum অবশ্যই switch time-এর চেয়ে অনেক বড় হতে হবে — যেমন quantum 10 ms ও switch 10 µs হলে overhead মাত্র ~0.1%, কিন্তু quantum 100 µs হলে ~10%।
+
+**Linux-এ দেখা:** `vmstat 1`-এর `cs` column (প্রতি সেকেন্ডে context switch সংখ্যা); `pidstat -w` দেখায় কোন process কতবার voluntary/involuntary switch করছে — involuntary বেশি মানে CPU contention।
+
+## 11. What is the difference between fork() and exec()?
 
 ```mermaid
 flowchart LR
@@ -615,7 +698,7 @@ if (pid == 0) {
 
 * **Parent process-এ** → child-এর PID
 * **Child process-এ** → `0`
-* **Error হলে** → `-1`
+* **Error হলে** → **parent-এ** `-1`, এবং কোনো child তৈরি হয় না
 
 
 **`fork()`-এর পরে কী inherit হয়?**
@@ -687,6 +770,68 @@ perror("execl failed");   // exec fail করলে তবেই এখানে
 | Return behavior       | parent ও child—দুই জায়গায় return করে | successful হলে return করে না                 |
 
 
+### How many processes does fork() create? (numerical)
+
+**মূল নিয়ম:** প্রতিটি `fork()` call-এ সেই মুহূর্তে চলমান **প্রতিটি** process নিজের একটি copy তৈরি করে — তাই process সংখ্যা **দ্বিগুণ** হয়।
+
+> **n টি `fork()` পরপর (শর্ত ছাড়া) → মোট 2ⁿ process, যার মধ্যে 2ⁿ − 1 টি child।**
+
+```c
+fork();
+fork();
+printf("hello\n");          // কতবার? → 2² = 4 বার
+```
+
+```c
+for (int i = 0; i < 3; i++)
+    fork();                 // মোট 2³ = 8 process (7টি নতুন)
+```
+
+```c
+for (int i = 0; i < 3; i++) {
+    fork();
+    printf("x\n");          // কতবার? → 2 + 4 + 8 = 14 বার (n = 3 → 2^(n+1) − 2)
+}
+```
+
+```text
+প্রথম fork-এর পর 2 process  → প্রত্যেকে 1 বার print → 2
+দ্বিতীয় fork-এর পর 4 process → 4
+তৃতীয় fork-এর পর 8 process  → 8          মোট = 14
+```
+
+**Tricky — short-circuit evaluation:**
+
+```c
+fork() && fork() || fork();     // মোট কতগুলো process? → 5
+```
+
+* মূল process P: প্রথম `fork()` parent-এ > 0 (true) → দ্বিতীয় `fork()` চলে। সেটিও parent-এ true হলে `A && B` true → `|| fork()` চলে **না**।
+* দ্বিতীয় fork-এর child: B = 0 → `A && B` false → তৃতীয় `fork()` চলে → আরও একটি।
+* প্রথম fork-এর child: A = 0 → `&&` short-circuit, B চলেই না → তৃতীয় `fork()` চলে → আরও একটি।
+* মোট: P + 2 child + 2 grandchild = **5**।
+
+**Output buffering trap:**
+
+```c
+printf("hello");            // কোনো \n নেই — stdout buffer-এ থেকে গেছে, এখনো print হয়নি
+fork();
+// program শেষে output: "hellohello"
+```
+
+`fork()` user-space memory copy করে — **print না হওয়া buffer-ও** child পায়, তাই দুজনেই শেষে flush করে। `printf("hello\n")` হলে (terminal-এ line-buffered) একবারই print হতো; কিন্তু output file-এ redirect করলে (fully buffered) আবারও দুবার! সমাধান: `fork()`-এর আগে `fflush(stdout)`।
+
+**অন্যান্য exam point:**
+
+* `fork()` সফল হলে **parent ও child কে আগে চলবে তা নির্দিষ্ট নয়** (scheduler-নির্ভর) — output-এর ক্রম ধরে নেওয়া যাবে না।
+* `-1` return হয় **parent-এ**, এবং তখন **কোনো child তৈরিই হয় না** (যেমন process limit বা memory শেষ)।
+* Child যা **inherit করে না:** নিজের PID ও PPID আলাদা; pending signal; file lock (`fcntl` lock); timer/alarm; resource usage counter শূন্য থেকে শুরু।
+* **`vfork()`**: child parent-এর memory সরাসরি ব্যবহার করে (copy নেই), parent ততক্ষণ suspend — শুধু সাথে সাথে `exec()`-এর জন্য। **`clone()`** (Linux): কতটুকু share হবে নির্দিষ্ট করা যায় — thread ও process দুটোই এটি দিয়ে তৈরি হয়। **`posix_spawn()`**: fork + exec একসাথে, বড় process-এর জন্য দ্রুত।
+
+**Process creation-এর textbook option:** **Execution** — parent child-এর সাথে **concurrently** চলতে থাকে, অথবা child শেষ না হওয়া পর্যন্ত **wait** করে। **Resource sharing** — parent ও child **সব** resource share করে, **কিছু অংশ** share করে, অথবা **কিছুই** share করে না। **Address space** — child parent-এর duplicate (Unix `fork()`), অথবা child-এ নতুন program load হয় (Windows `CreateProcess()`)।
+
+**`exec` family-র অক্ষরের অর্থ:** `execl`, `execlp`, `execle`, `execv`, `execvp`, `execve` — **l** = argument আলাদা আলাদা **list** হিসেবে, **v** = argument একটি array (**vector**), **p** = program খুঁজতে **PATH** ব্যবহার করে (শুধু নাম দিলেই হয়), **e** = নতুন **environment** দেওয়া যায়। এগুলো সব library wrapper; আসল system call একটিই — **`execve()`**।
+
 ### Why are fork() and exec() often used together?
 
 Unix shell নতুন program চালাতে সাধারণত এই pattern ব্যবহার করে:
@@ -707,14 +852,20 @@ iv. **Parent** চাইলে `wait()` দিয়ে child-এর জন্য �
 
 
 
-## 9. What is process scheduling, and what are the roles of the long-term, short-term, and medium-term schedulers?
+## 12. What is process scheduling, and what are the roles of the long-term, short-term, and medium-term schedulers?
 
 ```mermaid
 flowchart LR
     Jobs[Job pool] -->|long-term admits| Ready[Ready queue]
     Ready -->|short-term dispatches| CPU
-    CPU -->|medium-term swaps out| Suspended
-    Suspended -->|swap in| Ready
+    CPU -->|time slice expires| Ready
+    CPU -->|I/O or event wait| Wait[Waiting queue]
+    Wait -->|I/O completes| Ready
+    Ready -->|medium-term swaps out| RS[Ready-Suspend on disk]
+    Wait -->|medium-term swaps out| BS[Blocked-Suspend on disk]
+    BS -->|event occurs| RS
+    BS -->|swap in| Wait
+    RS -->|swap in| Ready
 ```
 
 Process scheduling হলো OS-এর সেই mechanism যার মাধ্যমে OS সিদ্ধান্ত নেয় **ready অবস্থায় থাকা runnable task/thread-গুলোর মধ্যে কে CPU পাবে, কখন পাবে, এবং কতক্ষণ পাবে**। Textbook-এ একে process scheduling বলা হলেও mainstream modern OS সাধারণত individual thread/task schedule করে। এই chapter-এ scheduler-এর role বোঝানো হচ্ছে; individual CPU scheduling algorithm chapter 4-এ বিস্তারিত আছে।
@@ -812,3 +963,135 @@ Swapping ঐতিহাসিকভাবে বোঝাতো কোনো pr
 | Frequency        | কম                                    | খুব বেশি                                 | মাঝে মাঝে / memory-pressure dependent           |
 | Focus            | Multiprogramming degree, workload mix | CPU efficiency, responsiveness, fairness | Memory management / resident set control        |
 | Modern relevance | Separate component হিসেবে কম visible  | সব OS-এ central                          | Classic form কম, VM subsystem বেশি গুরুত্বপূর্ণ |
+
+**আরও যা জানা দরকার:**
+
+* **I/O-bound vs CPU-bound process:** I/O-bound process সময়ের বেশিরভাগ I/O করে, CPU burst ছোট; CPU-bound উল্টো। Long-term scheduler-এর কাজ দুই ধরনের **ভালো mix** রাখা — সব I/O-bound হলে ready queue প্রায় খালি (CPU অলস), সব CPU-bound হলে I/O device অলস।
+* **কত ঘন ঘন চলে:** short-term scheduler প্রায় **প্রতি 100 ms বা তারও কম**-এ চলে, তাই এটিকে খুব দ্রুত হতে হয় (10 ms সিদ্ধান্তে লাগলে 10/110 ≈ 9% CPU শুধু scheduling-এ নষ্ট)। Long-term scheduler মিনিটে একবারও চলতে পারে — সাধারণত একটি process বের হয়ে গেলে নতুন একটি ঢোকানোর সময়।
+* **Time-sharing system (UNIX, Windows)-এ সাধারণত long-term scheduler থাকে না** — প্রতিটি নতুন process সরাসরি short-term scheduler-এর কাছে যায়; system-এর stability নির্ভর করে user-এর ওপর (system ধীর হলে user নিজেই কিছু বন্ধ করে)।
+* **Medium-term scheduler** degree of multiprogramming **কমায়** — memory চাপ বা process mix উন্নত করতে কিছু process swap out করে, পরে ফিরিয়ে আনে।
+* **Dispatch latency:** dispatcher-এর একটি process থামিয়ে আরেকটি চালু করতে যে সময় লাগে। Dispatcher-এর তিনটি কাজ: context switch, user mode-এ switch, এবং নতুন program-এর সঠিক জায়গায় jump।
+* Short-term scheduler-এর লক্ষ্যের মধ্যে **waiting time কমানো**-ও আছে।
+
+---
+
+## 13. What are zombie and orphan processes, and how do wait() and signals work?
+
+### What happens when a process terminates?
+
+Process `exit()` call করলে (বা `main` থেকে return করলে) OS তার memory, open file ইত্যাদি সব resource ফেরত নেয় — কিন্তু **process table-এর entry (PID + exit status)** রেখে দেয়, যাতে parent জানতে পারে child কীভাবে শেষ হলো। Parent **`wait()` / `waitpid()`** call করে সেই exit status সংগ্রহ করলে (**reaping**) তবেই entry মুছে যায়।
+
+```c
+pid_t pid = fork();
+if (pid == 0) {
+    exit(3);                               // child exit status 3 দিয়ে শেষ
+} else {
+    int status;
+    waitpid(pid, &status, 0);              // child শেষ না হওয়া পর্যন্ত parent block
+    if (WIFEXITED(status))
+        printf("child exited with %d\n", WEXITSTATUS(status));   // 3
+
+}
+```
+
+**`wait()` বনাম `waitpid()`:** `wait(&status)` **যেকোনো** একটি child শেষ হওয়া পর্যন্ত block করে এবং তার **PID** ফেরত দেয়; কোনো child না থাকলে **−1** (`ECHILD`)। `waitpid(pid, &status, options)` **নির্দিষ্ট** child-এর জন্য অপেক্ষা করে; `WNOHANG` দিলে block না করে সাথে সাথে ফেরে (কেউ শেষ না হলে 0) — event loop বা `SIGCHLD` handler-এ এটিই ব্যবহার হয়।
+
+**Cascading termination:** কিছু system-এ parent শেষ হলে তার **সব child (ও বংশধর)-কেও OS terminate** করে — child parent ছাড়া থাকতে পারে না। Unix/Linux সাধারণত তা করে না (child orphan হয়ে init-এর কাছে যায়); তবে terminal বন্ধ হলে session-এর process-গুলো `SIGHUP` পায়।
+
+### What is the difference between a zombie and an orphan process?
+
+| | **Zombie** | **Orphan** |
+|---|---|---|
+| কী | Child **শেষ হয়ে গেছে**, কিন্তু parent এখনো `wait()` করেনি | Child **এখনো চলছে**, কিন্তু parent আগেই শেষ হয়ে গেছে |
+| অবস্থা | মৃত — শুধু process table entry (PID, exit status) বাকি | জীবিত, স্বাভাবিকভাবে চলছে |
+| `ps`-এ দেখা যায় | `Z` state, `<defunct>` | স্বাভাবিক state, PPID = 1 (বা subreaper) |
+| কী হয় | Parent `wait()` করলে মুছে যায় | **init/systemd (PID 1)** তাকে **adopt** করে এবং শেষ হলে নিজেই `wait()` করে |
+| সমস্যা | Memory নেয় না, কিন্তু **PID ও process table slot** দখল করে; অনেক জমলে নতুন process তৈরি করা যায় না (PID শেষ) | সাধারণত কোনো সমস্যা নয় — অনেক daemon ইচ্ছাকৃতভাবে orphan হয় |
+
+**Zombie মারা যায় না:** zombie ইতিমধ্যে মৃত, তাই `kill -9` দিলেও কিছু হয় না। সমাধান: (১) parent-কে ঠিক করা — `SIGCHLD` handler-এ `waitpid(-1, &s, WNOHANG)` loop চালানো, অথবা `SIGCHLD`-কে `SIG_IGN` করা (তখন kernel নিজেই reap করে); (২) parent process-কে মেরে ফেলা — zombie তখন orphan হয়ে init-এর কাছে যায়, init সাথে সাথে reap করে।
+
+**Container interview point:** container-এর ভেতরে তোমার application **PID 1** হলে তাকেই orphan zombie reap করতে হয়; বেশিরভাগ app তা করে না, ফলে zombie জমে। সমাধান: ছোট init process (`tini`, `docker run --init`)।
+
+### What are signals, and which ones are important?
+
+**Signal** হলো একটি process-কে পাঠানো asynchronous notification (software interrupt)। Process তিনভাবে সাড়া দিতে পারে: default action, নিজের **handler** চালানো, অথবা **ignore** করা।
+
+| Signal | নম্বর (Linux) | উৎস / অর্থ | Default | Catch/ignore করা যায়? |
+|---|---|---|---|---|
+| `SIGINT` | 2 | Terminal-এ Ctrl+C | Terminate | হ্যাঁ |
+| `SIGKILL` | 9 | `kill -9` — জোর করে মারা | Terminate | **না** |
+| `SIGSEGV` | 11 | Invalid memory access | Terminate + core dump | হ্যাঁ (কিন্তু চালিয়ে যাওয়া বিপজ্জনক) |
+| `SIGTERM` | 15 | `kill`-এর default — ভদ্রভাবে বন্ধ হতে বলা | Terminate | হ্যাঁ — cleanup করে বের হওয়ার সুযোগ |
+| `SIGCHLD` | 17 | Child শেষ বা থামল | Ignore | হ্যাঁ — zombie reap করতে ব্যবহৃত |
+| `SIGSTOP` | 19 | Process থামানো | Stop | **না** |
+| `SIGHUP` | 1 | Terminal বন্ধ; daemon-এ "config reload" | Terminate | হ্যাঁ |
+
+
+> Signal **নম্বর OS-ভেদে আলাদা** — উপরের নম্বর Linux-এর (macOS/BSD-তে `SIGCHLD` = 20, `SIGSTOP` = 17)। সব জায়গায় একই ও মুখস্থ রাখার মতো: **1 (HUP), 2 (INT), 9 (KILL), 11 (SEGV), 15 (TERM)**।
+
+**আরও common signal:** Ctrl+Z = `SIGTSTP` (catch করা যায় — `SIGSTOP`-এর মতো নয়), `SIGCONT` (থামা process আবার চালানো), Ctrl+\ = `SIGQUIT` (3, core dump), `SIGABRT` (6, `abort()`), `SIGALRM` (14, `alarm()` timer), `SIGUSR1`/`SIGUSR2` (user-defined)।
+
+**Exit status:** 0 = সফল, non-zero = ব্যর্থতা; শুধু নিচের **8 bit (0–255)** থাকে (`exit(256)` → 0)। Shell-এ বিশেষ মান: **126** = file আছে কিন্তু executable নয়, **127** = command খুঁজে পাওয়া যায়নি, **128 + n** = signal n-এ মারা গেছে (130 = Ctrl+C, 137 = SIGKILL, 143 = SIGTERM)। শেষ command-এর status: `echo $?`।
+
+**`SIGKILL` ও `SIGSTOP` কেন catch করা যায় না:** নাহলে একটি খারাপ process নিজেকে অমর করে ফেলতে পারত — OS-এর হাতে সবসময় একটি নিশ্চিত পথ থাকা দরকার।
+
+**Graceful shutdown (interview):** Kubernetes/Docker container বন্ধ করার সময় আগে `SIGTERM` পাঠায়, grace period (Kubernetes-এ default 30 s; `docker stop`-এ default 10 s) পরেও না থামলে `SIGKILL`। তাই server-কে `SIGTERM` ধরে নতুন request নেওয়া বন্ধ করে, চলমান request শেষ করে বের হতে হয়। Exit code **128 + signal number** — 137 = SIGKILL, 143 = SIGTERM।
+
+**Daemon process:** terminal ছাড়া background-এ চলা service (যেমন `sshd`, `cron`)। ঐতিহ্যগতভাবে fork করে parent বের হয়ে যায় (child orphan হয়ে init-এর অধীনে), `setsid()` দিয়ে terminal থেকে বিচ্ছিন্ন হয়। আধুনিক Linux-এ systemd নিজেই এই কাজ সামলায়।
+
+---
+
+## 14. How do processes communicate (IPC)?
+
+প্রতিটি process-এর address space আলাদা (isolation), তাই data আদান-প্রদানের জন্য OS-এর সাহায্য লাগে — একে **Inter-Process Communication (IPC)** বলে। দুটি মৌলিক model:
+
+| | **Shared memory** | **Message passing** |
+|---|---|---|
+| কীভাবে | OS একটি memory region দুই process-এর address space-এ map করে; এরপর সরাসরি read/write | প্রতিটি data আদান-প্রদান kernel-এর মাধ্যমে `send()`/`receive()` |
+| Speed | **দ্রুততম** — setup-এর পর kernel লাগে না | ধীর — প্রতি message-এ system call ও copy |
+| Synchronization | **Programmer-এর দায়িত্ব** (semaphore/mutex লাগে) | Kernel নিজেই সামলায় |
+| উপযুক্ত | বড় data, একই machine | ছোট data, distributed system-এও কাজ করে |
+| উদাহরণ | POSIX `shm_open` + `mmap`, System V `shmget` | Pipe, message queue, socket |
+
+### What IPC mechanisms exist, and when is each used?
+
+| Mechanism | দিক | সম্পর্কহীন process? | বৈশিষ্ট্য / উদাহরণ |
+|---|---|---|---|
+| **Anonymous pipe** (`pipe()`) | একমুখী (unidirectional) | **না** — শুধু **related** process (একই পূর্বপুরুষ, যেমন parent-child বা sibling), কারণ fd `fork()`-এর মাধ্যমে inherit হয় (shell-এর `ls | grep`-এ দুটি sibling) | Shell-এর `ls \| grep txt`; byte stream, kernel buffer (Linux-এ 64 KB) |
+| **Named pipe / FIFO** (`mkfifo`) | একমুখী | **হ্যাঁ** — filesystem-এ একটি নাম আছে | একই machine-এ যেকোনো দুই process |
+| **Message queue** | দুই দিক | হ্যাঁ | Message boundary বজায় থাকে, priority দেওয়া যায় |
+| **Shared memory** | দুই দিক | হ্যাঁ | সবচেয়ে দ্রুত; সাথে semaphore লাগে |
+| **Socket** | দুই দিক | হ্যাঁ | Unix domain socket (একই machine, দ্রুত) বা TCP/UDP (network-এর ওপারে) — Docker daemon, PostgreSQL local connection Unix socket ব্যবহার করে |
+| **Signal** | একমুখী notification | হ্যাঁ | শুধু একটি সংখ্যা — data বহন করে না |
+| **Memory-mapped file** | দুই দিক | হ্যাঁ | `mmap(MAP_SHARED)` — file-ভিত্তিক shared memory |
+
+```c
+// Pipe: parent লেখে, child পড়ে
+int fd[2];
+pipe(fd);                         // fd[0] = read end, fd[1] = write end
+if (fork() == 0) {
+    close(fd[1]);                 // child লিখবে না
+    char buf[32];
+    read(fd[0], buf, sizeof buf);
+} else {
+    close(fd[0]);                 // parent পড়বে না
+    write(fd[1], "hello", 6);
+    close(fd[1]);                 // বন্ধ না করলে reader কখনো EOF পায় না
+}
+```
+
+**Pipe-এর exam traps:**
+
+* ব্যবহার না করা প্রান্ত **বন্ধ করতেই হবে** — write end খোলা থাকলে reader কখনো EOF পায় না, চিরকাল অপেক্ষা করে।
+* Reader-বিহীন pipe-এ লিখলে writer **`SIGPIPE`** পায়।
+* Pipe buffer পূর্ণ হলে `write()` block করে; খালি হলে `read()` block করে — নিজে নিজেই producer-consumer synchronization।
+
+**Message passing-এর design প্রশ্ন:** **Blocking (synchronous)** send/receive — sender message পৌঁছানো পর্যন্ত অপেক্ষা করে; **non-blocking (asynchronous)** — সাথে সাথে ফিরে আসে। দুজনই blocking হলে একে **rendezvous** বলে। **Direct communication** (নির্দিষ্ট process-কে নাম ধরে পাঠানো) বনাম **indirect** (mailbox/port-এর মাধ্যমে)।
+
+**Message buffer-এর ক্ষমতা (queue capacity):** **Zero capacity** — কোনো buffer নেই, sender receiver না নেওয়া পর্যন্ত block (rendezvous); **Bounded capacity** — n টি message পর্যন্ত, পূর্ণ হলে sender block; **Unbounded capacity** — sender কখনো block হয় না।
+
+**Independent বনাম cooperating process:** যে process অন্য কারও দ্বারা প্রভাবিত হয় না ও কাউকে প্রভাবিত করে না — **independent**; data share করে বা একে অপরকে প্রভাবিত করে — **cooperating**। Cooperation-এর কারণ: **information sharing, computation speedup, modularity, convenience** — আর cooperating process-দের জন্যই IPC লাগে। Shared memory দিয়ে IPC-র classic উদাহরণ হলো **producer-consumer bounded buffer** (Synchronization chapter-এ semaphore solution)।
+
+**RPC (Remote Procedure Call):** network-এর ওপারের machine-এর function এমনভাবে call করা যেন local function — client-এর **stub** argument-গুলো **marshal** (byte-এ রূপান্তর) করে message পাঠায়, server-এর stub unmarshal করে আসল function চালায় ও ফল ফেরত পাঠায়। আধুনিক উদাহরণ: **gRPC**, Java RMI। Data-র byte order (big/little endian) সামলাতে **XDR**-এর মতো machine-independent format ব্যবহৃত হয়।
+
+**Interview point:** আধুনিক microservice-এ "IPC" মানে প্রায়ই network-এর ওপর message passing — HTTP/gRPC (socket) বা message broker (Kafka, RabbitMQ)। Browser (Chrome)-এর প্রতিটি tab আলাদা process, এবং তারা IPC দিয়ে browser process-এর সাথে কথা বলে — একটি tab crash করলে বাকিগুলো বাঁচে।

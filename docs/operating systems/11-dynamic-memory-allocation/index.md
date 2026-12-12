@@ -4,7 +4,7 @@ title: 'Dynamic Memory Allocation'
 ---
 
 
-## 47. How does dynamic memory allocation work (e.g., malloc/free)?
+## 73. How does dynamic memory allocation work (e.g., malloc/free)?
 
 ```mermaid
 sequenceDiagram
@@ -61,6 +61,17 @@ free(arr);
 * `free(NULL)` safe no-op, কিন্তু একই live allocation দুইবার free করা undefined behavior
 * allocator block reuse-এর জন্য রেখে দিতে পারে; `free()` মানেই সঙ্গে সঙ্গে RSS কমা বা memory OS-এ ফেরত যাওয়া নয়
 
+
+### How does glibc malloc work internally?
+
+* **Chunk header:** প্রতিটি allocated block-এর **ঠিক আগে** একটি ছোট header থাকে — block-এর **size** ও কয়েকটি flag (`PREV_INUSE` = আগের chunk ব্যবহৃত কিনা, `IS_MMAPPED`)। `free(ptr)` call-এ size দিতে হয় না, কারণ allocator `ptr`-এর আগের header পড়ে size জেনে নেয়। Free chunk-এর শেষে size আবার থাকে (**boundary tag**) — যাতে পাশের free chunk-এর সাথে দ্রুত merge (coalesce) করা যায়।
+* **ছোট বনাম বড় allocation:** ছোট request heap থেকে (`brk`/`sbrk` দিয়ে heap-এর শেষ সীমা বাড়ানো)। **≥ 128 KB** (default `M_MMAP_THRESHOLD`, glibc-এ dynamic) হলে সরাসরি **`mmap()`** দিয়ে আলাদা memory — এবং `free()`-এ সাথে সাথে **`munmap()`** হয়ে OS-এ ফেরত যায়। Heap-এর memory শুধু heap-এর **একেবারে শেষে** free জায়গা জমলে (`M_TRIM_THRESHOLD`) OS-এ ফেরত যায় — তাই `free()`-এর পরও process-এর RSS প্রায়ই কমে না।
+* **Bins (free list):** free chunk আকার অনুযায়ী বিভিন্ন list-এ — **tcache** (প্রতি thread-এর ছোট cache, lock ছাড়া দ্রুততম), **fast bins** (ছোট), **small bins**, **large bins** (sorted), **unsorted bin** (সদ্য free হওয়া)। Request এলে উপযুক্ত bin থেকে chunk নেওয়া হয়।
+* **Per-thread arena:** একাধিক thread একসাথে `malloc` করলে একটি lock-এ contention — তাই glibc একাধিক **arena** (আলাদা heap) রাখে।
+* **Alignment:** 64-bit-এ ফেরত দেওয়া address **16-byte aligned** — তাই `malloc(1)` আসলে অন্তত **32 byte**-এর একটি chunk নেয় (64-bit glibc-এর minimum chunk; ব্যবহারযোগ্য 24 byte, বাকিটা header)।
+* **`calloc(n, size)`** = malloc + শূন্য দিয়ে ভরা (এবং n × size overflow check); **`realloc(p, new)`** = আকার বদলানো — জায়গা থাকলে সেখানেই বাড়ায়, নইলে নতুন জায়গায় copy করে পুরনোটা free করে (তাই পুরনো pointer আর ব্যবহার করা যাবে না)।
+
+**Common bug:** double free, use-after-free, header-এর বাইরে লেখা (heap overflow) — allocator-এর metadata নষ্ট করে, এবং security exploit-এর পথ খুলে দেয়।
 
 ### User allocator vs OS kernel
 
@@ -130,13 +141,21 @@ free(p);
 | Allocation speed | খুব দ্রুত | তুলনামূলক slow |
 | Management | automatic | manual বা GC/runtime |
 | Size | সীমিত | তুলনামূলক বড় |
-| Fragmentation | সাধারণত কম | হতে পারে |
+| Fragmentation | **External fragmentation নেই** — allocation/free কঠোরভাবে LIFO | হতে পারে (internal ও external দুটোই) |
 | Common bugs | stack overflow, dangling pointer to local | memory leak, use-after-free, double free |
 
 > **Rule of thumb:** short-lived local data stack-এ ভালো; variable-size বা function lifetime-এর বাইরে দরকারি data heap-এ রাখতে হয়।
 
 
-## 48. What are the common memory allocation strategies?
+**Stack-এর সীমা ও আরও তথ্য:**
+
+* **Stack আকার সীমিত:** Linux main thread-এ সাধারণত **8 MB** (`ulimit -s`), Windows-এ **1 MB**; প্রতিটি নতুন thread-এর stack আলাদা (pthread default প্রায় 8 MB, Java-তে `-Xss`)। গভীর recursion বা বড় local array → **stack overflow** (`SIGSEGV`, Java-তে `StackOverflowError`)।
+* **দিক:** stack **নিচে** (high → low address) বাড়ে, heap **উপরে** বাড়ে।
+* **Thread ও concurrency:** প্রতিটি thread-এর নিজস্ব stack (তাই local variable স্বভাবতই thread-safe), কিন্তু heap সবার **shared** — heap allocator-কে তাই lock বা per-thread arena ব্যবহার করতে হয়।
+* **কেন stack দ্রুত:** allocation মানে শুধু stack pointer সরানো (একটি instruction), free স্বয়ংক্রিয় (function return), data cache-এ গরম থাকে। Heap-এ free list খোঁজা, lock, metadata লাগে।
+* `alloca()` ও C-র variable-length array (VLA) stack-এ runtime-আকারের memory নেয় — দ্রুত, কিন্তু বড় হলে stack overflow-এর ঝুঁকি।
+
+## 74. What are the common memory allocation strategies?
 
 ```mermaid
 flowchart TB
@@ -259,7 +278,27 @@ First-fit-এর মতো, কিন্তু প্রতিবার list-এ
 বাস্তব allocators সাধারণ textbook first/best/worst-fit সরাসরি ব্যবহার করে না; তারা bins, size classes, arenas, caches, coalescing, splitting ইত্যাদি combine করে।
 
 
-## 49. What is the buddy system, and how does it manage memory allocation?
+### Worked example: first-fit, best-fit, and worst-fit with several requests
+
+Memory-তে ক্রমানুসারে 5টি hole: **100, 500, 200, 300, 600 KB**। Process আসে এই ক্রমে: **212, 417, 112, 426 KB**।
+
+| Request | First-fit | Best-fit | Worst-fit |
+|---|---|---|---|
+| 212 KB | 500 → বাকি **288** | 300 → বাকি **88** | 600 → বাকি **388** |
+| 417 KB | 600 → বাকি **183** | 500 → বাকি **83** | 500 → বাকি **83** |
+| 112 KB | 288 → বাকি **176** | 200 → বাকি **88** | 388 → বাকি **276** |
+| 426 KB | ✘ **অপেক্ষা** (সবচেয়ে বড় hole 300) | 600 → বাকি **174** | ✘ **অপেক্ষা** (সবচেয়ে বড় hole 300) |
+| শেষে hole | 100, 176, 200, 300, 183 | 100, 83, 88, 88, 174 | 100, 83, 200, 300, 276 |
+
+**এই উদাহরণে শুধু best-fit সব request মেটাতে পারে।**
+
+ব্যাখ্যা: worst-fit শুরুতেই সবচেয়ে বড় hole (600) ভেঙে ফেলে, পরে বড় request-এর জন্য বড় hole আর থাকে না। First-fit-ও প্রথম উপযুক্ত (500) ভেঙে একই সমস্যায় পড়ে।
+
+**Next-fit:** first-fit-এর মতো, কিন্তু প্রতিবার **শুরু থেকে নয়, আগের বরাদ্দ যেখানে শেষ হয়েছিল সেখান থেকে** খোঁজে। একই উদাহরণে: 212 → 500 (বাকি 288); 417 → (288-এর পর থেকে) 200 ✘, 300 ✘, 600 ✔ (বাকি 183); 112 → খোঁজা শুরু হয় শেষ বরাদ্দের hole (183) থেকে → 183 ✔ (বাকি 71); 426 → 71 ✘, তারপর শুরু থেকে ঘুরে 100, 288, 200, 300 — সব ✘ → অপেক্ষা। Memory-র শুরুতে ছোট ছোট টুকরো জমা হওয়া কমায়, কিন্তু simulation-এ সাধারণত first-fit-এর চেয়ে সামান্য খারাপ।
+
+**সাধারণ সিদ্ধান্ত (simulation অনুযায়ী):** first-fit ও best-fit storage utilization-এ worst-fit-এর চেয়ে ভালো; **first-fit সাধারণত সবচেয়ে দ্রুত** (প্রথম উপযুক্তটিতেই থামে), best-fit-কে পুরো list খুঁজতে হয় (size-sorted না থাকলে) এবং অনেক অব্যবহারযোগ্য ছোট টুকরো তৈরি করে। আর **50-percent rule**: first-fit-এ N টি block বরাদ্দ থাকলে আরও প্রায় 0.5N block fragmentation-এ নষ্ট হয় — অর্থাৎ memory-র প্রায় এক-তৃতীয়াংশ।
+
+## 75. What is the buddy system, and how does it manage memory allocation?
 
 ```mermaid
 flowchart LR
@@ -347,7 +386,7 @@ Is my buddy free?
 
 * splitting/merging simple
 * coalescing efficient
-* external fragmentation কমাতে সাহায্য করে
+* merge (coalescing) খুব দ্রুত ও সহজ — তবে external fragmentation **পুরোপুরি দূর হয় না** (শুধু buddy-র সাথেই merge হয়), আর এর মূল খরচ **internal fragmentation** (power of 2-এ round up — সবচেয়ে খারাপ ক্ষেত্রে প্রায় 50%)
 * kernel physical memory allocation-এ useful
 
 **অসুবিধা**
@@ -357,7 +396,28 @@ Is my buddy free?
 * arbitrary size allocation-এর জন্য exact fit নয়
 
 
-## 50. What is a memory leak, and how can OS-level or language-level tools help detect them?
+### Worked example: a sequence of buddy allocations and frees
+
+শুরুতে একটি **1 MB** block। Request: A = 100 KB, B = 240 KB, C = 64 KB, D = 256 KB; তারপর ক্রমে free: B, A, C, D। (প্রতিটি request **পরবর্তী power of 2**-এ round up হয়।)
+
+```text
+শুরু                 [                    1M                     ]
+A=100K → 128K        [A 128 | 128 |   256   |          512        ]   1M→512+512, 512→256+256, 256→128+128
+B=240K → 256K        [A 128 | 128 | B  256  |          512        ]
+C=64K  → 64K         [A 128 |C 64| 64 | B 256 |        512        ]   free 128 ভেঙে 64+64
+D=256K → 256K        [A 128 |C 64| 64 | B 256 | D 256 |   256     ]   512 ভেঙে 256+256
+free B               [A 128 |C 64| 64 |  256  | D 256 |   256     ]   buddy (0–256K) ভাঙা → merge নেই
+free A               [ 128  |C 64| 64 |  256  | D 256 |   256     ]   buddy (128K) ভাঙা → merge নেই
+free C               [         512           | D 256 |   256     ]   64+64→128, +128→256, +256→512
+free D               [                    1M                     ]   256+256→512, +512→1M
+```
+
+* **Internal fragmentation:** A-তে 128 − 100 = **28 KB**, B-তে 256 − 240 = **16 KB** নষ্ট; C ও D ঠিক power of 2, তাই 0। সবচেয়ে খারাপ ক্ষেত্রে ~50% — যেমন 129 KB-র জন্য 256 KB।
+* **Buddy address (XOR):** block-এর address ও size জানলে **buddy = address XOR size**। C-র block 128 KB-তে, size 64 KB → buddy = 128K ⊕ 64K = **192 KB**। 0-তে থাকা 256 KB block-এর buddy = 0 ⊕ 256K = **256 KB**।
+* **শুধু buddy-র সাথেই merge হয়:** পাশাপাশি দুটি free block সমান আকারের হলেও যদি একে অপরের buddy না হয় (একই parent থেকে ভাঙা নয়), তারা merge হয় না — তাই buddy system-এও external fragmentation থাকে।
+* **Linux kernel-এ:** physical page-এর জন্য buddy allocator, **order 0–10** (2⁰ থেকে 2¹⁰ page = 4 KB থেকে 4 MB), প্রতিটি order-এর আলাদা free list; অবস্থা দেখা যায় `/proc/buddyinfo`-এ।
+
+## 76. What is a memory leak, and how can OS-level or language-level tools help detect them?
 
 ```mermaid
 flowchart LR
@@ -428,6 +488,18 @@ Leak source ধরতে specialized tools দরকার হয়:
 * use-after-free/double-free bugs
 
 
+**Tool-গুলোর তুলনা:**
+
+| Tool | কীভাবে চালায় | Slowdown | কী ধরে |
+|---|---|---|---|
+| **Valgrind (Memcheck)** | Recompile লাগে না — `valgrind --leak-check=full ./app`; program-কে virtual CPU-তে চালায় | **≈ 20–50×** | Leak (definitely / indirectly / possibly lost, still reachable), invalid read/write, use of uninitialized memory |
+| **AddressSanitizer (ASan)** | Compile-এ `-fsanitize=address` (GCC/Clang) | **≈ 2×** | Out-of-bounds, use-after-free, double free; সাথে **LeakSanitizer** program শেষে leak report |
+| **Massif / heaptrack** | Heap profiler | মাঝারি | **কোথায় কত memory** বরাদ্দ হচ্ছে, সময়ের সাথে বৃদ্ধি |
+| **kmemleak** | Linux kernel option | — | Kernel-এর নিজের leak |
+| Java: heap dump + Eclipse MAT / VisualVM | `jmap -dump` বা `-XX:+HeapDumpOnOutOfMemoryError` | — | কোন object-গুলো কে ধরে রেখেছে (GC root থেকে path) |
+
+**মনে রাখুন:** process **exit** করলে OS তার **সব** memory ফেরত নেয় — তাই ছোট command-line tool-এ leak প্রায় ক্ষতিহীন; সমস্যা হলো **দীর্ঘদিন চলা** process (server, daemon), যেখানে leak ধীরে ধীরে memory শেষ করে OOM kill ঘটায়।
+
 ### How does garbage collection differ from manual memory management in addressing leaks?
 
 **Manual memory management**
@@ -481,7 +553,14 @@ Example:
 এগুলোকে অনেক সময় **logical memory leak** বলা হয়।
 
 
-## 51. What is fragmentation in the context of dynamic memory allocators, and how is it mitigated?
+**GC-র ধরন ও সীমা:**
+
+* **Reference counting** (Python-এর মূল পদ্ধতি, Swift ARC, C++ `shared_ptr`): count 0 হলেই সাথে সাথে free — predictable; কিন্তু **cycle** (A → B → A) কখনো 0 হয় না → leak। সমাধান: **weak reference** (`weak_ptr`, `weakref`), অথবা Python-এর মতো অতিরিক্ত cycle detector।
+* **Tracing GC** (Java, Go, C#, JavaScript): GC root থেকে reachable object খুঁজে বাকিগুলো মুছে — cycle সমস্যা নেই। **Generational** GC: বেশিরভাগ object অল্পদিনেই মারা যায়, তাই নতুন (young) generation ঘন ঘন ও দ্রুত collect, পুরনো কম।
+* **খরচ:** GC **pause** (stop-the-world) — latency-sensitive system-এ সমস্যা; আধুনিক GC (G1, ZGC, Shenandoah) pause কয়েক millisecond-এ নামিয়েছে। অতিরিক্ত memory লাগে (GC কার্যকর হতে heap-এ ফাঁকা জায়গা দরকার)।
+* GC-যুক্ত ভাষাতেও leak হয় — অপ্রয়োজনীয় object reachable থাকলে (static collection, unregister না করা listener, ThreadLocal)।
+
+## 77. What is fragmentation in the context of dynamic memory allocators, and how is it mitigated?
 
 ```mermaid
 flowchart TB
@@ -599,6 +678,16 @@ Cache for inode objects
 * memory reclaim policy দরকার
 * many caches থাকলে management overhead বাড়ে
 
+
+**Slab allocator — আরও detail:**
+
+* Jeff Bonwick SunOS-এর জন্য তৈরি করেন; Linux-এ এখন **SLUB** implementation (default)।
+* **Slab** = buddy allocator থেকে নেওয়া এক বা একাধিক **পাশাপাশি page**, একই ধরনের object-এ ভাগ করা। **Cache** = একটি object type-এর (যেমন `task_struct`, inode) সব slab।
+* প্রতিটি slab তিন অবস্থার একটিতে: **full** (সব object ব্যবহৃত), **partial** (কিছু free), **empty** (সব free)।
+* Allocation-এর ক্রম: আগে **partial** slab থেকে → না থাকলে **empty** slab → না থাকলে buddy থেকে নতুন slab।
+* **সুবিধা:** object ঠিক নিজের আকারে বরাদ্দ, তাই **internal fragmentation প্রায় নেই** (শুধু slab-এর শেষে সামান্য বাড়তি জায়গা); free object আবার একই ধরনের জন্য তৈরি অবস্থায় থাকে — allocation খুব দ্রুত; বারবার initialize করতে হয় না।
+* Kernel API: `kmem_cache_create()`, `kmem_cache_alloc()`; সাধারণ `kmalloc()` আসলে নির্দিষ্ট আকারের (32, 64, 128 … byte) generic cache ব্যবহার করে। দেখা যায় `/proc/slabinfo` বা `slabtop`-এ।
+* User space-এ একই ধারণা: **object pool** ও jemalloc/tcmalloc-এর size class।
 
 ### Final comparison
 

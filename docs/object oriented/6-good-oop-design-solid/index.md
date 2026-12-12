@@ -5,7 +5,7 @@ title: 'SOLID'
 
 # 6. Good OOP Design and SOLID
 
-## 54. What is coupling?
+## 59. What is coupling?
 
 **Coupling** হলো একটি measurement, যা বলে দেয় একটি module, class, বা component অন্য একটি module/class-এর উপর **কতটা নির্ভরশীল**। অর্থাৎ, একটি class পরিবর্তন করলে অন্য class-এ কতটুকু প্রভাব পড়বে, সেটাই হলো coupling-এর পরিমাপ। Coupling যত বেশি, দুটি component তত বেশি একে অপরের সাথে জড়িয়ে থাকে।
 
@@ -87,7 +87,7 @@ Loose coupling সাধারণত preferred, কারণ এটি নিচ
 
 ---
 
-## 55. What is cohesion?
+## 60. What is cohesion?
 
 **Cohesion** হলো একটি measurement, যা বলে দেয় একটি class বা module-এর ভিতরের elements (fields, methods) একে অপরের সাথে **কতটা সম্পর্কিত এবং একই উদ্দেশ্যে কাজ করছে**। উচ্চ cohesion মানে হলো class-এর সব কিছু একটি single, well-defined উদ্দেশ্য পূরণে কাজ করছে।
 
@@ -134,7 +134,7 @@ class UserManager {
 
 ---
 
-## 56. Why do good OOP designs usually aim for high cohesion and low coupling?
+## 61. Why do good OOP designs usually aim for high cohesion and low coupling?
 
 ভালো OOP design সবসময় **high cohesion** এবং **low coupling**-কে target করে, কারণ এই দুটি quality একসাথে একটি maintainable, flexible, এবং scalable system তৈরি করতে সাহায্য করে।
 
@@ -161,7 +161,7 @@ graph TD
 
 ---
 
-## 57. What does SOLID stand for?
+## 62. What does SOLID stand for?
 
 **SOLID** হলো পাঁচটি OOP design principle-এর সংক্ষিপ্ত রূপ, যেগুলো Robert C. Martin (Uncle Bob) দ্বারা জনপ্রিয় হয়েছে। এই principle গুলো maintainable, flexible, এবং scalable software design তৈরি করতে সাহায্য করে।
 
@@ -208,7 +208,7 @@ SOLID principle গুলো **strict, absolute rule নয় — বরং gui
 
 ---
 
-## 58. What is the Single Responsibility Principle?
+## 63. What is the Single Responsibility Principle?
 
 **Single Responsibility Principle (SRP)** বলে: **"A class should have only one reason to change"** — অর্থাৎ, একটি class-এর শুধুমাত্র একটি responsibility বা কাজ থাকা উচিত, এবং সেই একটি কারণেই কেবল class-টি পরিবর্তিত হওয়া উচিত।
 
@@ -283,7 +283,7 @@ class InvoicePrinter {
 
 ---
 
-## 59. What is the Open/Closed Principle?
+## 64. What is the Open/Closed Principle?
 
 **Open/Closed Principle (OCP)** বলে: **"Software entities (class, module, function) should be open for extension, but closed for modification"** — অর্থাৎ, নতুন functionality যোগ করতে হলে existing, tested code পরিবর্তন না করে, বরং নতুন code যোগ করেই সেই কাজ করা উচিত।
 
@@ -397,7 +397,7 @@ classDiagram
 
 ---
 
-## 60. What is the Liskov Substitution Principle?
+## 65. What is the Liskov Substitution Principle?
 
 **Liskov Substitution Principle (LSP)**, Barbara Liskov দ্বারা প্রবর্তিত, বলে: **"Objects of a superclass should be replaceable with objects of a subclass without breaking the correctness of the program"** — অর্থাৎ, যদি `S`, `T`-এর একটি subtype হয়, তাহলে প্রোগ্রামের যেকোনো জায়গায় `T`-type object-কে `S`-type object দিয়ে replace করলেও প্রোগ্রামের সঠিকতা (correctness) বজায় থাকতে হবে।
 
@@ -473,7 +473,7 @@ public class Main {
 
 ---
 
-## 61. What is the Interface Segregation Principle?
+## 66. What is the Interface Segregation Principle?
 
 **Interface Segregation Principle (ISP)** বলে: **"Clients should not be forced to depend on methods/interfaces they do not use"** — অর্থাৎ, একটি বড়, সাধারণ (general-purpose) interface-এর বদলে, একাধিক ছোট, নির্দিষ্ট (specific) interface তৈরি করা উচিত, যাতে client class শুধুমাত্র তার প্রয়োজনীয় method-এর উপর নির্ভরশীল থাকে।
 
@@ -565,7 +565,7 @@ graph TD
 
 ---
 
-## 62. What is the Dependency Inversion Principle?
+## 67. What is the Dependency Inversion Principle?
 
 **Dependency Inversion Principle (DIP)** বলে দুটি মূল কথা:
 
@@ -660,7 +660,7 @@ graph TD
 
 ---
 
-## 63. What is Dependency Injection?
+## 68. What is Dependency Injection?
 
 **Dependency Injection (DI)** হলো একটি design pattern, যেখানে একটি class তার প্রয়োজনীয় dependency (অন্য object) নিজে তৈরি না করে, বরং বাইরে থেকে (external source থেকে) সেই dependency **পেয়ে যায় (injected হয়)**। এটি Dependency Inversion Principle বাস্তবায়নের একটি common technique।
 
@@ -745,7 +745,7 @@ class NotificationService {
 
 ---
 
-## 64. What is Inversion of Control?
+## 69. What is Inversion of Control?
 
 **Inversion of Control (IoC)** হলো একটি broader design principle, যেখানে একটি program-এর control flow-এর দায়িত্ব (কখন কোন object তৈরি হবে, কখন কোন method call হবে) traditional program logic থেকে সরিয়ে একটি বাহ্যিক framework, container, বা caller-এর হাতে দেওয়া হয়। সহজভাবে বললে: **"Don't call us, we'll call you"** — অর্থাৎ, class নিজে dependency তৈরি বা control flow নিয়ন্ত্রণ করে না; বরং external entity সেটা নিয়ন্ত্রণ করে।
 
@@ -775,7 +775,7 @@ graph TD
 
 ---
 
-## 65. What is the difference between Dependency Injection and Service Locator?
+## 70. What is the difference between Dependency Injection and Service Locator?
 
 **Service Locator** হলো একটি design pattern, যেখানে dependency-গুলো একটি central registry বা "locator" object-এ register করা থাকে, এবং প্রয়োজনের সময় class নিজে সেই locator থেকে **explicitly query করে** dependency খুঁজে নেয়।
 
@@ -837,7 +837,7 @@ Service Locator pattern-এ একটি class-এর প্রকৃত depende
 
 ---
 
-## 66. What is the Law of Demeter?
+## 71. What is the Law of Demeter?
 
 **Law of Demeter (LoD)**, যাকে **"Principle of Least Knowledge"**-ও বলা হয়, বলে যে একটি object-এর শুধুমাত্র তার **নিকটতম "friend"** (immediate collaborator)-দের সাথে interact করা উচিত, দূরবর্তী বা indirect object-এর internal structure সম্পর্কে জানা বা তাদের সাথে সরাসরি interact করা উচিত নয়।
 
@@ -915,7 +915,7 @@ Law of Demeter মেনে চলার সমাধান হলো প্র�
 
 ---
 
-## 67. What is the "Tell, Don't Ask" principle?
+## 72. What is the "Tell, Don't Ask" principle?
 
 **"Tell, Don't Ask"** principle বলে: object-কে তার internal state জিজ্ঞাসা করে (ask করে) সেই data নিয়ে বাইরে গিয়ে logic execute করার বদলে, object-কে সরাসরি **বলুন (tell)** কী করতে হবে — object নিজেই তার নিজের data ব্যবহার করে সেই কাজটি সম্পন্ন করবে।
 
@@ -985,7 +985,7 @@ class Bank {
 
 ---
 
-## 68. What is the difference between an Entity and a Value Object?
+## 73. What is the difference between an Entity and a Value Object?
 
 **Entity** এবং **Value Object** হলো Domain-Driven Design (DDD)-এর দুটি মূল concept, যা object-কে categorize করার একটি উপায় প্রদান করে তাদের identity এবং equality-এর ভিত্তিতে।
 
@@ -1075,7 +1075,7 @@ Entity-কে identity দিয়ে চিহ্নিত করার কা
 
 ---
 
-## 69. What is the difference between an anemic domain model and a rich domain model?
+## 74. What is the difference between an anemic domain model and a rich domain model?
 
 **Anemic Domain Model** হলো এমন একটি design, যেখানে domain object গুলো শুধুমাত্র data (fields + getter/setter) ধারণ করে, কোনো meaningful business logic/behavior থাকে না। সব business logic আলাদা "service" class-এ রাখা হয়।
 
@@ -1173,3 +1173,270 @@ Data-এর কাছাকাছি behavior রাখলে encapsulation উ�
 4. **True data hiding সম্ভব হয়** — rich domain model-এ প্রয়োজন হলে internal field সম্পূর্ণভাবে hide রাখা যায় (কোনো setter না দিয়ে), কারণ external caller-এর data সরাসরি manipulate করার প্রয়োজন নেই — object নিজেই তার behavior-এর মাধ্যমে সব পরিবর্তন সামলায়।
 
 সংক্ষেপে: **rich domain model প্রকৃত OOP-এর মূল দর্শন — "object = data + behavior" — কে সঠিকভাবে বাস্তবায়ন করে, যেখানে anemic domain model মূলত procedural style-কেই OOP syntax-এর মোড়কে উপস্থাপন করে, যা encapsulation-এর প্রকৃত সুবিধা থেকে বঞ্চিত করে।**
+
+---
+
+## 75. What are the DRY, KISS, and YAGNI principles?
+
+এই তিনটি সাধারণ design principle SOLID-এর পরিপূরক — SOLID বলে class-গুলো কীভাবে গঠন করতে হবে, আর এগুলো বলে **কতটা** design করতে হবে।
+
+| Principle | পূর্ণরূপ | মূল কথা |
+|---|---|---|
+| **DRY** | Don't Repeat Yourself | প্রতিটি জ্ঞান/নিয়মের system-এ একটিমাত্র, নির্ভরযোগ্য উৎস থাকবে |
+| **KISS** | Keep It Simple, Stupid | কাজ করে এমন সবচেয়ে সহজ সমাধান বেছে নাও |
+| **YAGNI** | You Aren't Gonna Need It | এখন যা দরকার নেই, তা "ভবিষ্যতের জন্য" তৈরি কোরো না |
+
+### What does DRY really mean?
+
+DRY শুধু "copy-paste code কোরো না" নয় — এটি **knowledge duplication** নিয়ে। একই business rule (যেমন "VAT 15%", "password অন্তত 8 character") যদি তিন জায়গায় লেখা থাকে, rule বদলালে সব জায়গা খুঁজে বদলাতে হয়, এবং একটি মিস হলেই inconsistency।
+
+```java
+// ❌ DRY লঙ্ঘন — VAT rule তিন জায়গায়
+double invoiceTotal = subtotal * 1.15;
+double cartPreview  = cartAmount * 1.15;
+double reportTax    = revenue * 0.15;
+
+// ✅ একটিমাত্র উৎস
+final class Tax {
+    static final BigDecimal VAT_RATE = new BigDecimal("0.15");
+    static BigDecimal withVat(BigDecimal amount) {
+        return amount.add(amount.multiply(VAT_RATE));
+    }
+}
+```
+
+**সতর্কতা — ভুল DRY:** দুটি code দেখতে একই হলেও যদি তারা **ভিন্ন কারণে বদলায়** (যেমন customer validation ও employee validation আজ একই, কিন্তু ভিন্ন team ও ভিন্ন rule-এর অধীন), তাহলে এদের জোর করে একত্র করলে ভুল coupling তৈরি হয় — এটি SRP-এর পরিপন্থী (দেখুন প্রশ্ন ৬৩)। প্রচলিত পরামর্শ: **"Rule of Three"** — একই জিনিস তৃতীয়বার দেখা দিলে abstraction-এর কথা ভাবুন।
+
+### What does KISS mean in OOP design?
+
+সহজ design বোঝা, test করা ও বদলানো সহজ। OOP-তে KISS লঙ্ঘনের সাধারণ রূপ: প্রয়োজন ছাড়া গভীর inheritance hierarchy, প্রতিটি class-এর জন্য interface, একটি `if` দিয়ে যা হয় তার জন্য তিনটি design pattern (দেখুন প্রশ্ন ৮০-এর "pattern fever")। জটিলতা তখনই যোগ করা উচিত যখন সেটি একটি বাস্তব সমস্যা সমাধান করে।
+
+### What does YAGNI mean, and how does it relate to OCP?
+
+YAGNI বলে কাল্পনিক ভবিষ্যৎ requirement-এর জন্য extension point, configuration বা abstraction আগে থেকে বানিয়ো না — কারণ (১) সেই requirement প্রায়ই আসে না, (২) এলেও ভিন্ন রূপে আসে, এবং (৩) ততদিন অপ্রয়োজনীয় code maintain করতে হয়।
+
+এটি Open/Closed Principle-এর (দেখুন প্রশ্ন ৬৪) সাথে আপাত-বিরোধী মনে হতে পারে। সমাধান: **যেখানে variation ইতিমধ্যে দেখা দিয়েছে বা নিশ্চিতভাবে আসছে**, সেখানে abstraction (OCP); বাকি জায়গায় সবচেয়ে সহজ code (YAGNI), এবং প্রয়োজন হলে refactor। ভালো test suite থাকলে পরে refactor করা নিরাপদ — তাই YAGNI ও automated testing একসাথে চলে।
+
+---
+
+## 76. What are the GRASP principles?
+
+**GRASP (General Responsibility Assignment Software Patterns)** হলো Craig Larman-এর দেওয়া নয়টি নীতি, যা OOP design-এর সবচেয়ে মৌলিক প্রশ্নের উত্তর দেয়: **"এই responsibility কোন class-কে দেওয়া উচিত?"** SOLID যেখানে class-এর গঠন নিয়ে, GRASP সেখানে responsibility বণ্টন নিয়ে।
+
+| Principle | প্রশ্ন | উত্তর |
+|---|---|---|
+| **Information Expert** | কোন class এই কাজ করবে? | যার কাছে কাজটির জন্য প্রয়োজনীয় তথ্য আছে |
+| **Creator** | Object `B` কে তৈরি করবে? | যে `B`-কে ধারণ করে, ঘনিষ্ঠভাবে ব্যবহার করে, বা তৈরির data রাখে |
+| **Controller** | UI/system event প্রথমে কে handle করবে? | একটি non-UI class যা use case-টি coordinate করে |
+| **Low Coupling** | Dependency কীভাবে কমাবো? | যে বণ্টনে coupling কম হয়, সেটি বেছে নাও (দেখুন প্রশ্ন ৫৯) |
+| **High Cohesion** | Class কীভাবে focused রাখবো? | সম্পর্কিত responsibility একসাথে রাখো (দেখুন প্রশ্ন ৬০) |
+| **Polymorphism** | Type-নির্ভর behavior কীভাবে সামলাবো? | `if/else` নয়, polymorphic operation (দেখুন প্রশ্ন ৩৫) |
+| **Pure Fabrication** | Domain-এ মানানসই class না থাকলে? | একটি কৃত্রিম class বানাও (যেমন `OrderRepository`) cohesion রক্ষা করতে |
+| **Indirection** | দুটি component সরাসরি coupled না করতে? | মাঝে একটি intermediary রাখো (Adapter, Facade, Mediator) |
+| **Protected Variations** | পরিবর্তনশীল অংশ থেকে বাকিটা কীভাবে রক্ষা করবো? | Stable interface-এর পেছনে লুকাও ("encapsulate what varies", দেখুন প্রশ্ন ১৭১) |
+
+### How does Information Expert work in practice?
+
+Order-এর total কে হিসাব করবে? `Order` জানে তার item-গুলো কী; প্রতিটি `OrderItem` জানে তার quantity ও product price। তাই প্রত্যেকে নিজের অংশটুকু হিসাব করে:
+
+```java
+class OrderItem {
+    private final Product product;
+    private final int quantity;
+
+    Money subtotal() {                          // OrderItem নিজের তথ্য দিয়েই পারে
+        return product.price().multiply(quantity);
+    }
+}
+
+class Order {
+    private final List<OrderItem> items = new ArrayList<>();
+
+    Money total() {                             // Order তার item-গুলো জানে
+        return items.stream().map(OrderItem::subtotal).reduce(Money.ZERO, Money::add);
+    }
+}
+```
+
+একটি `OrderService` যদি `order.getItems()`, `item.getProduct().getPrice()` ইত্যাদি টেনে এনে হিসাব করত, তাহলে সেটি Information Expert, Tell-Don't-Ask (দেখুন প্রশ্ন ৭২) ও Law of Demeter (দেখুন প্রশ্ন ৭১) তিনটিই ভাঙত — **anemic domain model** (দেখুন প্রশ্ন ৭৪)।
+
+### How do Creator and Controller guide design?
+
+- **Creator:** `Order` তার `OrderItem` ধারণ করে, তাই `order.addItem(product, qty)` নিজেই `new OrderItem(...)` তৈরি করবে — বাইরের code নয়। এতে composition-এর lifecycle (দেখুন প্রশ্ন ২৮) স্বাভাবিকভাবে মেনে চলা হয়।
+- **Controller:** UI layer (REST controller, button handler) সরাসরি business logic চালাবে না; সে event-টি একটি application-level class-এ (যেমন `CheckoutService.placeOrder()`) পাঠাবে। Controller নিজে কাজ করে না — শুধু সঠিক domain object-কে delegate করে। Controller অতিরিক্ত দায়িত্ব নিলে সেটি "bloated controller", একটি God Object-এর রূপ (দেখুন প্রশ্ন ১৬৯)।
+
+---
+
+## 77. What is Design by Contract?
+
+**Design by Contract (DbC)** — Bertrand Meyer-এর (Eiffel ভাষার স্রষ্টা) ধারণা — বলে যে প্রতিটি method হলো caller ও implementer-এর মধ্যে একটি আনুষ্ঠানিক **চুক্তি (contract)**, যার তিনটি অংশ:
+
+| অংশ | কার দায়িত্ব | অর্থ | উদাহরণ (`withdraw(amount)`) |
+|---|---|---|---|
+| **Precondition** | Caller | Method call করার আগে যা সত্য হতে হবে | `amount > 0` এবং `amount <= balance` |
+| **Postcondition** | Method | Method শেষ হলে যা নিশ্চিত হবে | `balance == oldBalance - amount` |
+| **Class invariant** | Class | প্রতিটি public method-এর আগে ও পরে সবসময় সত্য | `balance >= 0` |
+
+```java
+final class BankAccount {
+    private long balance;                       // invariant: balance >= 0
+
+    void withdraw(long amount) {
+        // Precondition — ভাঙলে caller-এর bug, তাই দ্রুত ব্যর্থ হও (fail fast)
+        if (amount <= 0) throw new IllegalArgumentException("amount must be positive");
+        if (amount > balance) throw new IllegalStateException("insufficient balance");
+
+        long before = balance;
+        balance -= amount;
+
+        // Postcondition ও invariant — ভাঙলে এই class-এর নিজের bug
+        assert balance == before - amount;
+        assert balance >= 0 : "invariant violated";
+    }
+}
+```
+
+### What is a class invariant, and why is it central to OOP?
+
+**Class invariant** হলো object-এর valid state-এর সংজ্ঞা — যে শর্ত object-এর জীবনের প্রতিটি "stable" মুহূর্তে (constructor শেষ হওয়ার পর এবং প্রতিটি public method-এর আগে ও পরে) সত্য থাকবে। Encapsulation-এর আসল উদ্দেশ্যই invariant রক্ষা করা (দেখুন প্রশ্ন ১১ ও ১৫৫): field private রাখা হয় যাতে বাইরের কেউ invariant ভাঙতে না পারে, আর constructor-এর কাজ হলো object-কে প্রথম থেকেই invariant-মানা অবস্থায় তৈরি করা।
+
+### How does Design by Contract relate to LSP?
+
+Liskov Substitution Principle (দেখুন প্রশ্ন ৬৫) আসলে contract-এর ভাষায় লেখা নিয়ম। একটি subclass:
+
+- **Precondition দুর্বল করতে পারে, শক্তিশালী করতে পারে না** — parent যা গ্রহণ করে, child-কেও তা গ্রহণ করতে হবে।
+- **Postcondition শক্তিশালী করতে পারে, দুর্বল করতে পারে না** — parent যা প্রতিশ্রুতি দেয়, child-কেও তা দিতে হবে।
+- **Parent-এর invariant রক্ষা করতে হবে।**
+
+`Square extends Rectangle` (দেখুন প্রশ্ন ১৫৬) ঠিক এখানেই ব্যর্থ হয়: `setWidth()`-এর postcondition ("height অপরিবর্তিত থাকবে") `Square` রক্ষা করে না।
+
+### How is Design by Contract applied in Java?
+
+Java-তে Eiffel-এর মতো built-in contract syntax নেই, তাই প্রচলিত প্রথা হলো:
+
+- **Precondition** → public method-এর শুরুতে explicit check, ভাঙলে `IllegalArgumentException`/`IllegalStateException`/`NullPointerException` (`Objects.requireNonNull()`)। এগুলো সবসময় চালু থাকে, কারণ caller বাইরের code।
+- **Postcondition ও invariant** → `assert` (শুধু `-ea` flag দিয়ে চালু হয়, development/test-এ) বা unit test।
+- **Javadoc**-এ contract স্পষ্টভাবে লেখা (`@throws`, "must not be null")।
+
+---
+
+## 78. How should you design exception hierarchies in object-oriented code?
+
+Exception-ও class, তাই তাদের hierarchy-ও একটি OOP design সিদ্ধান্ত। ভালো exception design caller-কে **সঠিক level-এ, সঠিক তথ্য দিয়ে** error handle করতে দেয়।
+
+### How do you design a custom exception hierarchy?
+
+Domain বা module-ভিত্তিক একটি base exception, তার নিচে নির্দিষ্ট exception:
+
+```java
+public class PaymentException extends RuntimeException {        // module-এর base
+    public PaymentException(String message, Throwable cause) { super(message, cause); }
+    public PaymentException(String message) { super(message); }
+}
+
+public class InsufficientFundsException extends PaymentException {
+    private final Money required;
+    private final Money available;
+
+    public InsufficientFundsException(Money required, Money available) {
+        super("Required " + required + " but only " + available + " available");
+        this.required = required;
+        this.available = available;
+    }
+
+    public Money shortfall() { return required.subtract(available); }   // caller-এর কাজের তথ্য
+}
+
+public class PaymentGatewayException extends PaymentException {
+    public PaymentGatewayException(String message, Throwable cause) { super(message, cause); }
+}
+```
+
+এতে caller নিজের প্রয়োজন অনুযায়ী বেছে নিতে পারে — নির্দিষ্টভাবে (`catch (InsufficientFundsException e)` → user-কে shortfall দেখাও) অথবা সাধারণভাবে (`catch (PaymentException e)` → "payment failed")।
+
+### What are the best practices?
+
+1. **Abstraction level মেনে exception translate করুন।** Repository layer-এর `SQLException` সরাসরি business layer-এ ছড়ালে implementation detail leak হয় (encapsulation ভাঙে)। নিচের exception-কে নিজের layer-এর exception-এ wrap করুন, **cause সহ** — যাতে stack trace হারিয়ে না যায়:
+
+   ```java
+   try (PreparedStatement statement = connection.prepareStatement(sql)) {   // plain JDBC → SQLException
+       statement.setString(1, order.id());
+       statement.executeUpdate();
+   } catch (SQLException e) {
+       throw new OrderPersistenceException("Could not save order " + order.id(), e);  // cause রাখা হলো
+   }
+   ```
+
+2. **Exception-এ অর্থবহ তথ্য রাখুন** — শুধু message string নয়, field (যেমন `shortfall()`), যাতে caller parse না করেই সিদ্ধান্ত নিতে পারে।
+3. **Control flow-এর জন্য exception ব্যবহার করবেন না** — প্রত্যাশিত ফলাফলের (যেমন "user খুঁজে পাওয়া যায়নি") জন্য `Optional` বা result object প্রায়ই ভালো; exception ব্যতিক্রমী অবস্থার জন্য।
+4. **Exception গিলে ফেলবেন না** (`catch (Exception e) { }`) — অন্তত log করুন বা wrap করে আবার throw করুন।
+5. **Checked বনাম unchecked:** caller সত্যিই recover করতে পারলে checked, programming bug বা unrecoverable অবস্থায় unchecked (দেখুন প্রশ্ন ১১৮)। আধুনিক Java framework সাধারণত unchecked exception পছন্দ করে।
+6. **Overriding-এর exception rule মানুন** — subclass parent-এর contract-এর বাইরে নতুন checked exception throw করতে পারে না (LSP)।
+
+---
+
+## 79. How do you design thread-safe classes in OOP?
+
+Encapsulation শুধু invalid input থেকে নয়, **concurrent access** থেকেও object-এর invariant রক্ষা করার দায়িত্ব নেয়। একাধিক thread একই object ব্যবহার করলে প্রশ্নটি হয়: "class কি নিজেই নিজের thread safety নিশ্চিত করে?"
+
+### Why is a seemingly correct class not thread-safe?
+
+```java
+class Counter {
+    private int count = 0;
+
+    void increment() {
+        count++;          // ❌ atomic নয়: read → add → write, তিনটি আলাদা ধাপ
+    }
+
+    int get() { return count; }
+}
+```
+
+দুটি thread একসাথে `count`-এর একই value (ধরা যাক 5) পড়ে, দুজনেই 6 লিখলে একটি increment হারিয়ে যায় — **race condition**। Single-thread-এ নিখুঁত class multithreaded-এ ভুল ফল দেয়।
+
+### What are the main strategies for thread safety?
+
+Thread-safe class design-এর কৌশলগুলো সহজ থেকে জটিল ক্রমে:
+
+| কৌশল | ধারণা | উদাহরণ |
+|---|---|---|
+| **১. Immutability** | State কখনো বদলায় না, তাই race-এর সুযোগই নেই | `String`, `record`, value object (দেখুন প্রশ্ন ১৫) |
+| **২. Thread confinement** | Object শুধু একটি thread-এর কাছে থাকে, share হয় না | Local variable (দেখুন প্রশ্ন ১২৩), `ThreadLocal` |
+| **৩. Thread-safe building block-এ delegation** | নিজে lock না করে tested concurrent class ব্যবহার | `AtomicInteger`, `ConcurrentHashMap` |
+| **৪. Synchronization (locking)** | Shared mutable state-এ একসাথে একটি thread | `synchronized`, `ReentrantLock` |
+
+```java
+// ৩. Delegation — সবচেয়ে সহজ সঠিক সমাধান
+class Counter {
+    private final AtomicInteger count = new AtomicInteger();
+    void increment() { count.incrementAndGet(); }
+    int get() { return count.get(); }
+}
+
+// ৪. Synchronization — একাধিক field একসাথে বদলাতে হলে
+class BankAccount {
+    private long balance;
+    private final List<String> history = new ArrayList<>();
+
+    synchronized void withdraw(long amount) {       // check + update + log — একটি atomic unit
+        if (amount > balance) throw new IllegalStateException("Insufficient balance");
+        balance -= amount;
+        history.add("withdraw " + amount);
+    }
+
+    synchronized long getBalance() { return balance; }   // পড়াও synchronize করতে হয় (visibility)
+}
+```
+
+### What design mistakes break thread safety?
+
+- **Invariant-এর সব অংশ একই lock-এ না রাখা** — `balance` এক lock-এ আর `history` আরেক lock-এ থাকলে দুটির সামঞ্জস্য ভেঙে যায়।
+- **Check-then-act** — `if (!map.containsKey(k)) map.put(k, v);` দুটি আলাদা thread-safe call মিলে thread-safe নয়; `map.putIfAbsent(k, v)` ব্যবহার করুন।
+- **Internal mutable state leak করা** — getter দিয়ে internal `List` ফেরত দিলে (দেখুন প্রশ্ন ১৫৫) caller lock ছাড়াই সেটি বদলাতে পারে।
+- **Constructor-এ `this` escape** (দেখুন প্রশ্ন ১১২) — অসম্পূর্ণ object অন্য thread দেখে ফেলে।
+- **Public lock object** — `synchronized (this)` বাইরের code-ও lock করতে পারে; private final lock object (`private final Object lock = new Object();`) বেশি নিরাপদ।
+
+**নিয়ম:** প্রথমে immutability চেষ্টা করুন; mutable state দরকার হলে সেটিকে যত সম্ভব ছোট ও encapsulated রাখুন এবং class-এর documentation-এ স্পষ্টভাবে লিখুন সেটি thread-safe কিনা।
+
+---
