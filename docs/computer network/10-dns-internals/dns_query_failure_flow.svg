@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 760" width="100%" role="img" font-family="'Noto Sans Bengali','Segoe UI',Arial,sans-serif">
+  <title>DNS query failure handling</title>
+  <desc>Valid cache is checked first. On a miss the query is sent; on timeout it is retried and then sent to the next resolver. Responses are classified by RCODE. Serve-stale is used only as the last resort before returning an error.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="780" height="760" fill="#ffffff"/>
+  <text x="390" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">DNS query fail হলে কী হয়</text>
+
+  <!-- Start -->
+  <rect x="190" y="48" width="260" height="44" rx="8" fill="#eeedfe" stroke="#534ab7"/>
+  <text x="320" y="75" text-anchor="middle" font-size="13" font-weight="bold" fill="#3c3489">Lookup: www.example.com</text>
+  <line x1="320" y1="92" x2="320" y2="116" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- D1 cache -->
+  <rect x="190" y="118" width="260" height="56" rx="8" fill="#faeeda" stroke="#854f0b"/>
+  <text x="320" y="141" text-anchor="middle" font-size="13" font-weight="bold" fill="#633806">ধাপ 1: Cache-এ TTL-valid</text>
+  <text x="320" y="161" text-anchor="middle" font-size="13" font-weight="bold" fill="#633806">উত্তর আছে?</text>
+  <line x1="450" y1="146" x2="518" y2="146" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="484" y="139" text-anchor="middle" font-size="11" fill="#333">হ্যাঁ</text>
+  <rect x="520" y="118" width="240" height="56" rx="8" fill="#e1f5ee" stroke="#0f6e56"/>
+  <text x="640" y="141" text-anchor="middle" font-size="13" font-weight="bold" fill="#085041">Cache hit: সরাসরি উত্তর</text>
+  <text x="640" y="161" text-anchor="middle" font-size="11" fill="#085041">normal hit, stale নয়; network query নেই</text>
+  <line x1="320" y1="174" x2="320" y2="206" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="330" y="194" font-size="11" fill="#333">না</text>
+
+  <!-- Query -->
+  <rect x="190" y="208" width="260" height="44" rx="8" fill="#e6f1fb" stroke="#185fa5"/>
+  <text x="320" y="235" text-anchor="middle" font-size="13" font-weight="bold" fill="#0c447c">ধাপ 2: Resolver-কে query (UDP 53)</text>
+  <line x1="320" y1="252" x2="320" y2="276" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- D2 response? -->
+  <rect x="190" y="278" width="260" height="44" rx="8" fill="#faeeda" stroke="#854f0b"/>
+  <text x="320" y="305" text-anchor="middle" font-size="13" font-weight="bold" fill="#633806">Timeout-এর আগে উত্তর এলো?</text>
+  <line x1="450" y1="300" x2="518" y2="300" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="484" y="293" text-anchor="middle" font-size="11" fill="#333">হ্যাঁ</text>
+
+  <!-- RCODE box -->
+  <rect x="520" y="230" width="240" height="150" rx="8" fill="#f1efe8" stroke="#5f5e5a"/>
+  <text x="640" y="252" text-anchor="middle" font-size="13" font-weight="bold" fill="#2c2c2a">RCODE দেখুন</text>
+  <text x="532" y="276" font-size="11" fill="#2c2c2a">NOERROR + data → success, TTL cache</text>
+  <text x="532" y="298" font-size="11" fill="#2c2c2a">NOERROR, খালি → NODATA (neg. cache)</text>
+  <text x="532" y="320" font-size="11" fill="#2c2c2a">NXDOMAIN → name নেই (neg. cache)</text>
+  <text x="532" y="342" font-size="11" fill="#2c2c2a">SERVFAIL / REFUSED → পরের resolver</text>
+  <text x="532" y="364" font-size="11" fill="#2c2c2a">NXDOMAIN-এ retry অর্থহীন</text>
+
+  <line x1="320" y1="322" x2="320" y2="356" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="330" y="344" font-size="11" fill="#333">না (timeout)</text>
+
+  <!-- Retry / fallback -->
+  <rect x="190" y="358" width="260" height="56" rx="8" fill="#e6f1fb" stroke="#185fa5"/>
+  <text x="320" y="381" text-anchor="middle" font-size="13" font-weight="bold" fill="#0c447c">ধাপ 3: Retry (backoff),</text>
+  <text x="320" y="401" text-anchor="middle" font-size="13" font-weight="bold" fill="#0c447c">তারপর পরের configured resolver</text>
+  <line x1="320" y1="414" x2="320" y2="438" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- D3 -->
+  <rect x="190" y="440" width="260" height="44" rx="8" fill="#faeeda" stroke="#854f0b"/>
+  <text x="320" y="467" text-anchor="middle" font-size="13" font-weight="bold" fill="#633806">কোনো resolver উত্তর দিল?</text>
+  <polyline points="450,462 490,462 490,380" fill="none" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="500" y="430" font-size="11" fill="#333">হ্যাঁ → RCODE</text>
+  <line x1="320" y1="484" x2="320" y2="518" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="330" y="506" font-size="11" fill="#333">না</text>
+
+  <!-- D4 serve-stale -->
+  <rect x="190" y="520" width="260" height="56" rx="8" fill="#faeeda" stroke="#854f0b"/>
+  <text x="320" y="543" text-anchor="middle" font-size="13" font-weight="bold" fill="#633806">ধাপ 4: Serve-stale enabled এবং</text>
+  <text x="320" y="563" text-anchor="middle" font-size="13" font-weight="bold" fill="#633806">expired cached answer আছে?</text>
+  <line x1="450" y1="548" x2="518" y2="548" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="484" y="541" text-anchor="middle" font-size="11" fill="#333">হ্যাঁ</text>
+  <rect x="520" y="520" width="240" height="56" rx="8" fill="#faece7" stroke="#993c1d"/>
+  <text x="640" y="543" text-anchor="middle" font-size="13" font-weight="bold" fill="#712b13">Stale answer (last resort)</text>
+  <text x="640" y="563" text-anchor="middle" font-size="11" fill="#712b13">RFC 8767, short TTL (সাধারণত 30 s)</text>
+  <line x1="320" y1="576" x2="320" y2="608" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="330" y="597" font-size="11" fill="#333">না</text>
+
+  <!-- Error -->
+  <rect x="190" y="610" width="260" height="56" rx="8" fill="#fcebeb" stroke="#a32d2d"/>
+  <text x="320" y="633" text-anchor="middle" font-size="13" font-weight="bold" fill="#791f1f">ধাপ 5: Error</text>
+  <text x="320" y="653" text-anchor="middle" font-size="11" fill="#791f1f">timeout / SERVFAIL → app বা browser-এ error</text>
+
+  <!-- Footer -->
+  <text x="390" y="706" text-anchor="middle" font-size="12" fill="#333">ক্রম: valid cache → query → retry → next resolver → serve-stale (enabled থাকলে) → error</text>
+  <text x="390" y="730" text-anchor="middle" font-size="12" fill="#333">Timeout কোনো RCODE নয়: উত্তরই আসেনি।</text>
+</svg>
