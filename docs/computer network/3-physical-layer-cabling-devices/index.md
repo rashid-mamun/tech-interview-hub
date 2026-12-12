@@ -143,24 +143,6 @@ Twisted pair-এ দুটি insulated copper wire একে অপরকে �
 
 - "RJ-45" নামটি টেকনিক্যালি 8P8C modular connector-এর প্রচলিত নাম; আসল RJ45S ছিল একটি telephone standard।
 
-### What are T568A and T568B?
-
-```text
-Pin   T568A            T568B
-1     White-Green      White-Orange
-2     Green            Orange
-3     White-Orange     White-Green
-4     Blue             Blue
-5     White-Blue       White-Blue
-6     Orange           Green
-7     White-Brown      White-Brown
-8     Brown            Brown
-```
-
-- পার্থক্য শুধু **orange ও green pair অদলবদল** (pin 1,2 ↔ 3,6); blue (4,5) ও brown (7,8) একই।
-- দুই standard-এর performance একই; একটি building-এ একটিই consistently ব্যবহার করা উচিত। T568B বাণিজ্যিকভাবে বেশি প্রচলিত; US government installation-এ T568A।
-- 10BASE-T ও 100BASE-TX শুধু **pin 1, 2 (TX) ও 3, 6 (RX)** ব্যবহার করে (MDI অর্থাৎ PC-এর দিক থেকে); 1000BASE-T ও তার উপরে **চারটি pair-ই** দুই দিকে একসাথে ব্যবহার করে।
-
 ### What are straight-through, crossover and rollover cables?
 
 | Cable | Wiring | কোথায় |
@@ -174,55 +156,13 @@ Pin   T568A            T568B
 - Gigabit crossover-এ চার pair-ই cross হয় (1↔3, 2↔6, 4↔7, 5↔8); 10/100 crossover-এ শুধু দুটি pair।
 - Rollover cable data বহন করে না; এটি console (serial) management-এর জন্য, সাধারণত light blue রঙের, এক প্রান্তে RJ-45 আর অন্য প্রান্তে DB-9 বা USB adapter।
 
-### What is Auto-MDIX?
-
-- Port নিজে থেকেই অপর প্রান্ত detect করে TX/RX pair অদলবদল করে নেয়, ফলে straight বা crossover যেকোনো cable কাজ করে।
-- 1000BASE-T standard-এ এটি optional হলেও আধুনিক প্রায় সব switch ও NIC-এ থাকে। Speed/duplex manually fix করলে কিছু device-এ Auto-MDIX বন্ধ হয়ে যায়।
-- Auto-negotiation (speed ও duplex ঠিক করা) আর Auto-MDIX (pair ঠিক করা) আলাদা feature।
-
-### What is PoE?
-
-Power over Ethernet একই twisted-pair cable-এ data-র সাথে DC power পাঠায় (IP camera, VoIP phone, access point)। **PSE** = power দেয় (PoE switch বা injector), **PD** = power নেয়।
-
-| Standard | নাম | PSE output (port-এ) | PD-তে পাওয়া যায় |
-| --- | --- | --- | --- |
-| IEEE 802.3af | PoE (Type 1) | 15.4 W | 12.95 W |
-| IEEE 802.3at | PoE+ (Type 2) | 30 W | 25.5 W |
-| IEEE 802.3bt | PoE++ Type 3 | 60 W | 51 W |
-| IEEE 802.3bt | PoE++ Type 4 | 90 W | 71.3 W |
-
-- Voltage প্রায় 44–57 V DC; af/at দুটি pair দিয়ে power, bt চার pair ব্যবহার করতে পারে।
-- PSE power দেওয়ার আগে **detection** (signature resistance মেপে) করে, তাই non-PoE device-এ লাগালে ক্ষতি হয় না।
-- PoE-র দূরত্বও Ethernet-এর মতো 100 m।
-
 **Exam trap:** Switch–switch ও PC–PC = crossover; PC–switch ও router–switch = straight-through; router-এর console port = rollover। Router–PC সরাসরি = crossover (straight নয়)।
 
 **Exam trap:** RJ-45 = 8P8C, RJ-11 = 6P2C/6P4C। T568A ও T568B-এর পার্থক্য শুধু orange-green pair; একটি cable-এর দুই প্রান্তে একই standard হলে straight-through।
 
-**Exam trap:** 802.3af = 15.4 W, 802.3at (PoE+) = 30 W, 802.3bt = 60/90 W। "PoE+" মানে 802.3at, 802.3af নয়।
-
 ---
 
 ## 21. How do coaxial and fiber-optic cables work, and what are their types and connectors?
-
-### What are the coaxial cable types?
-
-Coax-এ মাঝখানে একটি copper conductor, তার চারপাশে dielectric insulator, তারপর metal shield (braid/foil), শেষে jacket। Shield ও conductor একই axis-এ থাকে বলে নাম coaxial।
-
-| Cable | Impedance | ব্যবহার | Connector |
-| --- | --- | --- | --- |
-| RG-6 | 75 Ω | cable TV, satellite dish, cable modem (DOCSIS); RG-59-এর চেয়ে মোটা conductor, কম loss | F-type |
-| RG-59 | 75 Ω | CCTV, analog video, ছোট দূরত্ব | BNC বা F |
-| RG-58 | 50 Ω | 10BASE2 (thinnet) Ethernet | BNC (T-connector + 50 Ω terminator) |
-| RG-8 / RG-11 (thick) | 50 Ω | 10BASE5 (thicknet) Ethernet | N-type, vampire tap + AUI transceiver |
-
-| Ethernet coax | Cable | Max segment | Node/segment |
-| --- | --- | --- | --- |
-| 10BASE5 (thicknet) | thick 50 Ω | 500 m | 100 |
-| 10BASE2 (thinnet) | RG-58 | 185 m (নামের "2" ≈ 200 m-এর rounding) | 30 |
-
-- দুটোই bus topology, half-duplex; দুই প্রান্তে terminator না থাকলে signal reflection হয়ে পুরো segment অচল।
-- **5-4-3 rule** (coax/hub যুগের 10 Mbps Ethernet): সর্বোচ্চ 5 segment, 4 repeater, তার মধ্যে মাত্র 3 টি segment-এ host থাকতে পারে।
 
 ### How does fiber optic transmit data?
 
@@ -246,23 +186,7 @@ Coax-এ মাঝখানে একটি copper conductor, তার চা�
 | Jacket রং (প্রচলিত) | yellow | orange (OM1/OM2), aqua (OM3/OM4), lime green (OM5) |
 | ব্যবহার | ISP, WAN, campus backbone, FTTH | building-এর ভেতরে, data center |
 
-### What are the common fiber connectors?
-
-| Connector | বৈশিষ্ট্য |
-| --- | --- |
-| LC (Lucent Connector) | small form factor, push-pull latch; SFP/SFP+ module-এ সবচেয়ে প্রচলিত |
-| SC (Subscriber/Square Connector) | square, push-pull snap; বড় আকার, FTTH ও পুরোনো equipment |
-| ST (Straight Tip) | round, bayonet twist-lock (ঘুরিয়ে লাগাতে হয়); পুরোনো MMF network |
-| MT-RJ | একটি connector-এ দুটি fiber (duplex), RJ-45-এর মতো দেখতে |
-| MPO/MTP | একটি connector-এ 12/24 fiber; 40G/100G data center |
-
-- Ferrule end-face: **UPC** (blue) ও **APC** (green, 8° কোণ, কম back-reflection); APC ও UPC একে অপরের সাথে মেলানো যায় না।
-
 **Exam trap:** Single-mode = ছোট core (9 µm) + laser + বেশি দূরত্ব; multi-mode = বড় core (50/62.5 µm) + LED/VCSEL + কম দূরত্ব। "বড় core = বেশি দূরত্ব" ভুল ধারণা; বড় core মানে বেশি mode, বেশি dispersion।
-
-**Exam trap:** ST = twist-lock (bayonet), SC ও LC = push-pull; LC সবচেয়ে ছোট। BNC coax-এর connector, fiber-এর নয়; F-type cable TV-র।
-
-**Exam trap:** Cable TV ও cable modem = 75 Ω (RG-6); thinnet Ethernet = 50 Ω (RG-58)। 10BASE2-এর আসল সর্বোচ্চ দূরত্ব 185 m, 200 m নয়।
 
 ---
 
@@ -306,7 +230,7 @@ Coax-এ মাঝখানে একটি copper conductor, তার চা�
 | Satellite | microwave band (C, Ku, Ka) | uplink/downlink | বিশাল coverage; GEO-তে উচ্চ latency; VSAT, DTH, Starlink (LEO) |
 
 - GEO satellite প্রায় 35,786 km উচ্চতায়; শুধু up + down propagation ≈ 2 × 35,786 km / (3×10^8 m/s) ≈ 0.24 s (ground station সরাসরি নিচে ধরে)। LEO (কয়েকশো km থেকে প্রায় 2000 km) latency অনেক কম।
-- Wi-Fi, Bluetooth, cellular-এর বিস্তারিত (বিস্তারিত: Wireless & Mobile chapter)।
+- Wi-Fi, Bluetooth ও cellular সবই radio/microwave band ব্যবহার করে (Wi-Fi 2.4/5/6 GHz)।
 
 **Exam trap:** "BASE" মানে baseband, "base station" বা "basic" নয়। 10BASE2-এর "2" মানে প্রায় 200 m (আসলে 185 m), 10BASE5-এর "5" মানে 500 m; কিন্তু 10BASE-T-এর "T" দূরত্ব নয়, media (twisted pair)।
 
@@ -399,11 +323,6 @@ Multiplexing একটি link-এ একাধিক signal একসাথে 
 | Address | লাগে না (slot position-ই পরিচয়) | প্রতিটি slot-এ destination address লাগে |
 | Output link capacity | সব input-এর যোগফলের সমান | যোগফলের চেয়ে কম হতে পারে (সবাই একসাথে active থাকে না) |
 | উদাহরণ | T1 (24 × 64 kbps + framing = 1.544 Mbps), E1 (32 × 64 = 2.048 Mbps) | packet switching, Ethernet/IP link |
-
-### What are CWDM and DWDM?
-
-- **CWDM** (Coarse): কম channel (সাধারণত 18 পর্যন্ত), 20 nm spacing, সস্তা, ছোট দূরত্ব।
-- **DWDM** (Dense): অনেক channel (40, 80, 96+), খুব কাছাকাছি spacing (যেমন 0.8 nm / 100 GHz grid), optical amplifier (EDFA) দিয়ে দীর্ঘ দূরত্ব; submarine cable ও ISP backbone।
 
 **Exam trap:** WDM হলো fiber-এর জন্য FDM-এর optical রূপ (wavelength ∝ 1/frequency); TDM নয়। FDM-এ channel-এর মাঝে guard band থাকে, TDM-এ থাকে guard time।
 

@@ -1,8 +1,8 @@
 ---
 sidebar_position: 1
 title: Computer Network
-description: Study computer networking interview and exam questions covering the Internet, OSI model, physical and data link layers, IP addressing and subnetting, routing, TCP/IP, UDP, DNS, HTTP/HTTPS, application protocols and tools, wireless, network security, and network management.
-keywords: [computer network interview questions, networking interview guide, subnetting, TCP IP interview, DNS HTTP interview, network security MCQ]
+description: Study computer networking interview and exam questions covering the Internet, OSI model, physical and data link layers, IP addressing and subnetting, routing, TCP/IP, UDP, DNS, and HTTP/HTTPS.
+keywords: [computer network interview questions, networking interview guide, subnetting, TCP IP interview, DNS HTTP interview]
 ---
 
 # Computer Networking Interview & Exam Guide
@@ -13,8 +13,7 @@ keywords: [computer network interview questions, networking interview guide, sub
 flowchart LR
     A[Internet basics] --> B[OSI model] --> C[Physical] --> D[Data link]
     D --> E[IP and subnetting] --> F[Routing] --> G[TCP/IP, UDP, handshake]
-    G --> H[DNS, client-server, HTTP] --> I[Protocols and tools]
-    I --> J[Wireless] --> K[Security] --> L[Management]
+    G --> H[DNS, client-server, HTTP]
 ```
 
 ## Chapters
@@ -31,15 +30,11 @@ flowchart LR
 10. [DNS Internals](./10-dns-internals/index.md)
 11. [Client-Server & Proxies](./11-server-client-architecture/index.md)
 12. [HTTP & HTTPS](./12-http-https/index.md)
-13. [Application Protocols, Ports & Tools](./13-application-protocols-ports-tools/index.md)
-14. [Wireless & Mobile](./14-wireless-mobile/index.md)
-15. [Network Security](./15-network-security/index.md)
-16. [Network Management & Automation](./16-network-management-automation/index.md)
 
 ## Suggested study order
 
-- **Govt exam (MCQ/written):** Chapter 2–6 (OSI, cabling, devices, CRC/Hamming, subnetting, routing numerical), তারপর 13–16 (ports, tools, wireless security, security concepts, configuration management)।
-- **SWE interview:** Chapter 7–12 (TCP/UDP, handshake, DNS, proxy/load balancer, HTTP/TLS), তারপর 5 ও 15।
+- **Govt exam (MCQ/written):** Chapter 2–6 (OSI, cabling, devices, CRC/Hamming, subnetting, routing numerical)।
+- **SWE interview:** Chapter 7–12 (TCP/UDP, handshake, DNS, proxy/load balancer, HTTP/TLS), তারপর 5।
 - প্রতিটি প্রশ্নের **Exam trap** লাইনগুলো পরীক্ষার আগে আলাদা করে revise করুন।
 
 ## Interview focus

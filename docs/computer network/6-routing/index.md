@@ -73,7 +73,7 @@ Destination একাধিক entry-র সাথে মিললে **সব�
 
 **Exam trap:** AD ও metric শুধু **একই prefix**-এর মধ্যে তুলনা হয়। 10.1.0.0/16 (OSPF) ও 10.1.0.0/24 (RIP) প্রতিদ্বন্দ্বী নয়; দুটোই install হয়, packet অনুযায়ী longest match জেতে।
 
-## 52. How do static and dynamic routing differ, and what are default and floating static routes?
+## 52. How do static and dynamic routing differ?
 
 | বিষয় | Static routing | Dynamic routing |
 |---|---|---|
@@ -85,25 +85,6 @@ Destination একাধিক entry-র সাথে মিললে **সব�
 | Admin effort | Network বড় হলে অনেক বেশি, ভুলের ঝুঁকি | Initial config-এর পর কম |
 | Default AD (Cisco) | 1 | Protocol অনুযায়ী (OSPF 110, RIP 120…) |
 | Path control | সম্পূর্ণ admin-এর হাতে | Algorithm ও metric নির্ধারণ করে |
-
-### What are default static and floating static routes?
-
-- **Default static route:** সব অজানা destination-এর জন্য একটি static route। Stub branch office-এ সাধারণ।
-- **Summary static route:** কয়েকটি network-কে একটি ছোট prefix দিয়ে ঢেকে দেওয়া।
-- **Floating static route:** ইচ্ছাকৃতভাবে **বেশি AD** দেওয়া static route, যা primary route থাকা পর্যন্ত RIB-এ ঢোকে না ("ভেসে থাকে")। Primary (যেমন OSPF, AD 110) হারিয়ে গেলে backup হিসেবে install হয়। শর্ত: floating route-এর AD > primary route-এর AD।
-
-```bash
-# Cisco IOS
-ip route 0.0.0.0 0.0.0.0 203.0.113.1                # default static (AD 1)
-ip route 172.16.0.0 255.255.0.0 10.0.0.2            # normal static route
-ip route 172.16.0.0 255.255.0.0 192.0.2.1 130       # floating: AD 130 > OSPF 110, backup link
-
-# Linux
-ip route add default via 203.0.113.1 dev eth0
-ip route add 172.16.0.0/16 via 10.0.0.2 metric 200  # Linux-এ preference-এর জন্য metric
-```
-
-**Exam trap:** Floating static route-এর AD primary-এর **চেয়ে বেশি** হতে হবে, কম নয়। AD 1 দিলে সেটাই primary হয়ে যাবে এবং OSPF route-কে সরিয়ে দেবে।
 
 ## 53. How are routing protocols classified, and what is administrative distance?
 
@@ -263,7 +244,7 @@ Topology: `A —1— B —1— C`। শুরুতে B-এর A পর্য�
 | **Split horizon** | যে interface দিয়ে route শিখেছে, সেই interface দিয়ে ওই route আর advertise করে না (C, B-কে A-এর route বলবে না) |
 | **Poison reverse** | Split horizon-এর শক্তিশালী রূপ: যে দিক থেকে শিখেছে সেই দিকে route পাঠায়, কিন্তু metric **infinity (16)** দিয়ে |
 | **Route poisoning** | Route হারালে router নিজেই সেটি metric 16 দিয়ে সবাইকে advertise করে, যাতে সবাই দ্রুত মুছে ফেলে |
-| **Hold-down timer** | Route down হওয়ার পর নির্দিষ্ট সময় (RIP: 180 s) ওই route সম্পর্কে **সমান বা খারাপ** metric-এর update অগ্রাহ্য করে; শুধু মূল source থেকে ভালো খবর গ্রহণ |
+| **Hold-down timer** | Route down হওয়ার পর নির্দিষ্ট সময় (RIP: 180 s) ওই route সম্পর্কে **সমান বা খারাপ** metric-এর update অগ্রাহ্য করে; শুধু **ভালো metric**-এর update (মূল বা অন্য যেকোনো neighbor থেকে) গ্রহণ করে |
 | **Triggered update** | 30 s অপেক্ষা না করে পরিবর্তন হওয়ামাত্র update পাঠায় (flash update) |
 | **Maximum metric** | Infinity-কে ছোট সংখ্যায় (16) সীমাবদ্ধ করে counting থামায় |
 
@@ -380,89 +361,6 @@ A-এর ফলাফল (shortest-path tree থেকে forwarding table):
 
 OSPF-এর 5 ধরনের packet: **Hello**, **DBD** (Database Description), **LSR** (Link State Request), **LSU** (Link State Update), **LSAck**।
 
-### How is OSPF cost calculated? (example)
-
-```text
-Cost = Reference bandwidth / Interface bandwidth       (Cisco default reference = 100 Mbps)
-Result integer; minimum 1
-
-10 Mbps Ethernet      : 100 / 10    = 10
-100 Mbps FastEthernet : 100 / 100   = 1
-T1 (1.544 Mbps)       : 100 / 1.544 = 64.77  -> 64
-1 Gbps                : 100 / 1000  = 0.1    -> 1   (FastEthernet-এর সমান!)
-```
-
-Path-এর cost = পথে **outgoing interface-গুলোর cost-এর যোগফল**।
-
-উদাহরণ: R1 থেকে R3-এ দুই path।
-- Path 1: R1 → R3 সরাসরি T1 link: cost **64**, hop 1।
-- Path 2: R1 → R2 → R4 → R3, তিনটি FastEthernet link: 1 + 1 + 1 = **3**, hop 3।
-- OSPF path 2 নেবে (3 < 64); RIP path 1 নেবে (1 hop < 3 hop)।
-
-1 Gbps ও 10 Gbps-কে আলাদা করতে reference বাড়াতে হয়: `auto-cost reference-bandwidth 100000` (Mbps-এ) দিলে 1 Gbps = 100, 10 Gbps = 10। সব router-এ একই মান দিতে হবে।
-
-**Exam trap:** Default reference-এ 100 Mbps, 1 Gbps ও 10 Gbps সবার cost 1। Cost interface-এর **outbound** দিকে গোনা হয়, এবং reference bandwidth-এর unit **Mbps**।
-
-### How are Router ID, neighbors and adjacency formed?
-
-**Router ID (RID):** 32-bit, dotted-decimal আকারে লেখা। নির্বাচনের ক্রম:
-1. `router-id` command দিয়ে manually set করা মান।
-2. না থাকলে সবচেয়ে বড় **loopback** interface IP।
-3. না থাকলে সবচেয়ে বড় active physical interface IP।
-
-**Neighbor হতে Hello-তে যা মিলতে হবে:** area ID, Hello ও Dead interval, subnet ও mask, authentication, stub area flag। (Full adjacency-র জন্য MTU-ও মেলা দরকার।)
-
-**Neighbor states:**
-
-```mermaid
-graph LR
-  A[Down] --> B[Init<br/>Hello পেয়েছে]
-  B --> C[2-Way<br/>নিজের RID দেখেছে]
-  C --> D[ExStart<br/>Master/Slave ঠিক]
-  D --> E[Exchange<br/>DBD বিনিময়]
-  E --> F[Loading<br/>LSR/LSU]
-  F --> G[Full<br/>LSDB synced]
-```
-
-- **2-Way:** bidirectional communication নিশ্চিত; এখানে DR/BDR election হয়।
-- Multi-access network-এ দুই DROther পরস্পরের সাথে **2-Way**-তেই থাকে; Full হয় শুধু DR ও BDR-এর সাথে।
-- NBMA-তে অতিরিক্ত **Attempt** state আছে।
-
-### How are the DR and BDR elected?
-
-Broadcast/multi-access segment (যেমন Ethernet)-এ n router-এর full mesh adjacency হলে n(n−1)/2 adjacency লাগে (10 router-এ 45)। তাই একটি **DR (Designated Router)** ও backup **BDR** বাছা হয়; সবাই শুধু DR/BDR-এর সাথে Full হয়।
-
-1. সর্বোচ্চ **OSPF interface priority** (0–255, default **1**) জেতে।
-2. Tie হলে সর্বোচ্চ **Router ID**।
-3. Priority **0** = কখনো DR/BDR হবে না।
-4. Election **non-preemptive**: পরে বেশি priority-র router এলেও বর্তমান DR থাকে; DR down হলে BDR DR হয় এবং নতুন BDR election হয়।
-
-- DROther → DR/BDR: 224.0.0.6-এ পাঠায়; DR → সবাই: 224.0.0.5-এ পাঠায়।
-- Point-to-point link-এ DR/BDR election হয় না।
-
-**Exam trap:** DR election-এ প্রথমে **priority**, তারপর RID; সর্বোচ্চ IP নয় (RID না থাকলে IP থেকে RID আসে, সেটি আলাদা ধাপ)। DR নির্বাচন হয় প্রতি **segment/interface**-এ, পুরো area-য় একটি নয়।
-
-### How do areas, ABR and ASBR work?
-
-- **Area:** LSDB ও SPF হিসাবকে ছোট রাখতে AS-কে ভাগ করা। Area-র ভেতরে topology change শুধু ওই area-য় SPF চালায়।
-- **Area 0 (backbone):** সব non-backbone area অবশ্যই Area 0-এর সাথে যুক্ত থাকবে (না পারলে **virtual link**)। Inter-area traffic Area 0 হয়ে যায়, ফলে inter-area loop হয় না।
-- **Internal router:** সব interface একই area-য়।
-- **ABR (Area Border Router):** একাধিক area-য় interface; প্রতি area-র আলাদা LSDB রাখে, summary (Type 3) তৈরি করে।
-- **ASBR (AS Boundary Router):** OSPF-এর বাইরের route (static, BGP, RIP) redistribute করে OSPF-এ আনে (Type 5)।
-
-| LSA type | নাম | কে তৈরি করে | Scope |
-|---|---|---|---|
-| 1 | Router LSA | প্রতিটি router | নিজ area |
-| 2 | Network LSA | DR | নিজ area |
-| 3 | Summary LSA | ABR | অন্য area-য় |
-| 4 | ASBR Summary | ABR | ASBR-এর অবস্থান জানায় |
-| 5 | AS External | ASBR | পুরো AS (stub area বাদে) |
-| 7 | NSSA External | NSSA-র ASBR | NSSA-র ভেতরে; ABR-এ Type 5 হয় |
-
-- **Stub area:** Type 5 ঢোকে না, ABR default route দেয়। **Totally stubby** (Cisco): Type 3, 4, 5-ও বন্ধ, শুধু default। **NSSA:** stub, তবে ভেতরে ASBR থাকতে পারে (Type 7)।
-
-**Exam trap:** OSPF area boundary **router-এর ভেতরে** (ABR-এর interface আলাদা area-য়), IS-IS-এ boundary **link-এ**। ABR ও ASBR এক router-ও হতে পারে।
-
 ### How do OSPF and RIP compare?
 
 | বিষয় | RIP | OSPF |
@@ -553,32 +451,6 @@ Metric = 256 x ( 10^7 / minimum bandwidth in kbps  +  total delay in tens of mic
 
 iBGP split horizon-এর কারণে AS-এর ভেতরে **full mesh** লাগে: n router-এ n(n−1)/2 session (10 router = 45, 100 router = 4950)। সমাধান: **route reflector** বা **confederation**।
 
-### What are the key BGP attributes and the best-path order?
-
-| Attribute | Category | ব্যবহার |
-|---|---|---|
-| ORIGIN | Well-known mandatory | Route কোথা থেকে: IGP (i) < EGP (e) < Incomplete (?) |
-| AS_PATH | Well-known mandatory | পার হওয়া AS-এর তালিকা |
-| NEXT_HOP | Well-known mandatory | পরের hop-এর IP |
-| LOCAL_PREF | Well-known discretionary | AS থেকে **বের হওয়ার** পছন্দ; default 100; শুধু iBGP-তে ঘোরে |
-| MED (MULTI_EXIT_DISC) | Optional non-transitive | Neighbor AS-কে বলা "এই দিক দিয়ে **ঢোকো**"; কম ভালো |
-| COMMUNITY | Optional transitive | Route-এ tag, policy-র জন্য |
-| Weight | Cisco proprietary, attribute নয় | শুধু local router-এ; বেশি ভালো |
-
-Best-path selection (Cisco, সরলীকৃত; প্রথম যে ধাপে পার্থক্য পাওয়া যায় সেখানেই সিদ্ধান্ত):
-
-1. সর্বোচ্চ **Weight** (Cisco-only, local router)।
-2. সর্বোচ্চ **LOCAL_PREF** (পুরো AS-এর exit policy)।
-3. Locally originated route (network/aggregate command)।
-4. সবচেয়ে ছোট **AS_PATH**।
-5. সর্বনিম্ন **ORIGIN** (IGP < EGP < Incomplete)।
-6. সর্বনিম্ন **MED**।
-7. eBGP > iBGP।
-8. Next hop পর্যন্ত সর্বনিম্ন IGP metric।
-9. শেষ tie-breaker: সবচেয়ে পুরনো eBGP route, তারপর সর্বনিম্ন BGP router ID।
-
-**Exam trap:** Weight ও LOCAL_PREF-এ **বেশি** ভালো; AS_PATH, ORIGIN, MED-এ **কম** ভালো। LOCAL_PREF outbound traffic নিয়ন্ত্রণ করে, MED ও AS_PATH prepending inbound traffic প্রভাবিত করতে ব্যবহৃত হয়।
-
 ### How does AS_PATH prevent loops?
 
 - eBGP peer-কে route পাঠানোর সময় router নিজের ASN AS_PATH-এর শুরুতে যোগ করে।
@@ -592,31 +464,6 @@ AS 65001 sees its own ASN 65001 -> DROP (loop)
 ```
 
 - **AS_PATH prepending:** নিজের ASN কয়েকবার যোগ করে path লম্বা দেখানো, যাতে অন্যরা এই দিক কম পছন্দ করে (inbound traffic engineering)।
-
-### What is the difference between peering and transit?
-
-| বিষয় | Transit | Peering |
-|---|---|---|
-| সম্পর্ক | Customer–provider | সমকক্ষ দুই network |
-| টাকা | Customer provider-কে টাকা দেয় | সাধারণত settlement-free (কেউ কাউকে দেয় না) |
-| কোন route পাওয়া যায় | পুরো Internet (full table বা default) | শুধু peer-এর নিজের ও তার customer-দের prefix |
-| কোথায় | Direct link | Private interconnect বা **IXP** (Internet Exchange Point; বাংলাদেশে BDIX) |
-
-- **Tier 1 network:** কাউকে transit-এর টাকা না দিয়ে শুধু peering দিয়ে পুরো Internet-এ পৌঁছাতে পারে।
-- IXP-তে local traffic দেশের ভেতরে থাকে, ফলে latency ও international bandwidth খরচ কমে।
-
-### Which well-documented BGP incidents should you know?
-
-| ঘটনা | এক লাইনে |
-|---|---|
-| **AS7007 (1997)** | একটি ছোট ISP ভুল করে Internet-এর বিশাল অংশের route-কে নিজের হিসেবে advertise করে, ব্যাপক outage |
-| **Pakistan Telecom–YouTube (Feb 2008)** | দেশের ভেতরে YouTube block করতে AS17557 YouTube-এর /22-এর ভেতরের একটি **more-specific /24** advertise করে; সেটি বাইরে ছড়িয়ে longest prefix match-এর কারণে বিশ্বজুড়ে YouTube traffic ভুল দিকে যায় (প্রায় 2 ঘণ্টা) |
-| **Amazon Route 53 hijack (Apr 2018)** | Route 53 DNS prefix hijack করে fake DNS উত্তর দিয়ে MyEtherWallet ব্যবহারকারীদের cryptocurrency চুরি |
-| **Facebook outage (Oct 4, 2021)** | Backbone maintenance-এর ভুল command-এর পর Facebook-এর DNS server-গুলো নিজেদের prefix-এর BGP route withdraw করে; প্রায় 6 ঘণ্টা Facebook, Instagram, WhatsApp বন্ধ |
-
-**সুরক্ষা:** prefix filter ও max-prefix limit, **RPKI** (ROA দিয়ে কোন AS কোন prefix originate করতে পারে তা যাচাই, Route Origin Validation), BGPsec, IRR-ভিত্তিক filter।
-
-**Exam trap:** BGP hijack-এ more-specific prefix সবচেয়ে বিপজ্জনক, কারণ AD বা AS_PATH নয়, **longest prefix match** সবার আগে কাজ করে। Facebook 2021 hijack ছিল না, নিজেদের config ভুলে route withdrawal।
 
 ## 60. Which other routing concepts are commonly asked?
 
@@ -636,33 +483,11 @@ AS 65001 sees its own ASN 65001 -> DROP (loop)
 - **IGMP (IP protocol 2):** host ও তার local router-এর মধ্যে; host জানায় কোন multicast group-এ join বা leave করছে। IGMPv2-তে Leave message, IGMPv3-তে source-specific join (SSM)। IPv6-এ সমতুল্য **MLD**। Switch-এ **IGMP snooping** শুধু আগ্রহী port-এ multicast পাঠায়।
 - **PIM (Protocol Independent Multicast):** router-দের মধ্যে multicast distribution tree তৈরি করে; নিজস্ব topology protocol নেই, unicast routing table দিয়ে **RPF (Reverse Path Forwarding) check** করে। **PIM-DM** = flood and prune; **PIM-SM** = explicit join, Rendezvous Point (RP)-কেন্দ্রিক shared tree।
 
-### What is policy-based routing?
-
-- সাধারণ routing শুধু **destination IP** দেখে। **PBR** অন্য শর্তে (source IP, protocol, port, packet size, DSCP) next hop বেছে নেয় এবং routing table override করে।
-- উদাহরণ: অফিসের Guest VLAN-এর traffic সস্তা ISP দিয়ে, ERP traffic dedicated link দিয়ে।
-- Cisco-তে `route-map` + `set ip next-hop`, interface-এ `ip policy route-map`; Linux-এ `ip rule` দিয়ে একাধিক routing table।
-- শুধু **ingress interface**-এ আসা packet-এ প্রয়োগ হয়; router-এর নিজের তৈরি traffic-এ আলাদা config লাগে।
-
-### What is route redistribution?
-
-- একটি routing protocol (বা static/connected)-এর route অন্য protocol-এ inject করা, যেমন RIP-এর route OSPF-এ। Merger বা migration-এর সময় দরকার হয়।
-- ভিন্ন protocol-এর metric তুলনীয় নয় (hop বনাম cost), তাই **seed metric** নির্ধারণ করতে হয়।
-  - Cisco-তে RIP-এ redistribute করলে default seed metric **infinity**, তাই metric না দিলে route advertise হয় না।
-  - OSPF-এ redistribute করা route default-এ **E2** (external cost স্থির থাকে); **E1**-এ internal cost যোগ হয়।
-- দুই জায়গায় mutual redistribution করলে **routing loop** ও suboptimal path হতে পারে; route tag, distribute-list বা AD সমন্বয় দিয়ে ঠেকানো হয়।
-
-**Exam trap:** Redistribution করা route সেই protocol-এর **external** route হয়ে যায়; EIGRP-এ external route-এর AD 170, internal-এর 90।
-
-### What is ECMP?
-
-- **Equal-Cost Multi-Path:** একই destination-এর সমান metric-এর একাধিক path থাকলে সবগুলো table-এ install করে load ভাগ করা।
-- সাধারণত **per-flow hashing** (source/destination IP, port, protocol = 5-tuple): একই flow একই path-এ যায়, ফলে TCP packet reordering হয় না। Per-packet load balancing reordering ঘটায়।
-- OSPF, IS-IS, RIP ও BGP (`maximum-paths`) ECMP support করে। EIGRP `variance` দিয়ে **unequal-cost** load balancing-ও পারে।
 ### What causes routing loops, and how does TTL help?
 
 - **কারণ:** distance vector count-to-infinity, convergence চলাকালীন অসঙ্গত table (micro-loop), ভুল static route (দুই router একে অপরকে next hop দেখায়), mutual redistribution।
 - **TTL (IPv4) / Hop Limit (IPv6):** 8-bit field, প্রতি router 1 কমায়। 0 হলে packet drop হয় এবং sender-কে **ICMP Time Exceeded (Type 11, Code 0)** পাঠানো হয়। এটি loop ঠিক করে না, শুধু packet-কে চিরকাল ঘুরতে দেয় না। Initial TTL OS অনুযায়ী ভিন্ন (সাধারণত Linux 64, Windows 128)।
 - **প্রতিরোধ:** split horizon, poison reverse, hold-down (DV); link state-এ পুরো topology map; BGP-এ AS_PATH; Layer 2 loop-এর জন্য STP (বিস্তারিত: Data Link Layer chapter)।
-- **traceroute / tracert:** TTL 1, 2, 3… দিয়ে packet পাঠিয়ে প্রতিটি hop-এর ICMP Time Exceeded থেকে path বের করে; একই IP বারবার এলে loop বোঝা যায় (বিস্তারিত: Application Protocols, Ports & Tools chapter)।
+- **traceroute / tracert:** TTL 1, 2, 3… দিয়ে packet পাঠিয়ে প্রতিটি hop-এর ICMP Time Exceeded থেকে path বের করে; একই IP বারবার এলে loop বোঝা যায় (ICMP-এর বিস্তারিত: IP Addressing chapter)।
 
 **Exam trap:** TTL ক্ষেত্রটি সময় (seconds) নয়, **hop count** হিসেবে কমে। Layer 2 Ethernet frame-এ TTL নেই, তাই switching loop-এ broadcast storm হয়; Layer 3 loop-এ TTL শেষে packet মরে যায়।
