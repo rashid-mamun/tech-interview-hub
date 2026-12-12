@@ -446,10 +446,10 @@ Address translation-এর ধাপগুলো—
 | 3 | 1100 | 3200 |
 | 4 | 1000 | 4700 |
 
-* **<2, 53>:** 53 < 400 ✔ → physical = 4300 + 53 = **4353**
-* **<3, 852>:** 852 < 1100 ✔ → physical = 3200 + 852 = **4052**
-* **<0, 1222>:** 1222 ≥ 1000 → **trap** (segment-এর বাইরে — segmentation fault)
-* **<1, 400>:** 400 ≥ 400 → **trap** (valid offset 0 থেকে limit − 1)
+* **`<2, 53>`:** 53 < 400 ✔ → physical = 4300 + 53 = **4353**
+* **`<3, 852>`:** 852 < 1100 ✔ → physical = 3200 + 852 = **4052**
+* **`<0, 1222>`:** 1222 ≥ 1000 → **trap** (segment-এর বাইরে — segmentation fault)
+* **`<1, 400>`:** 400 ≥ 400 → **trap** (valid offset 0 থেকে limit − 1)
 
 Segment table-ও RAM-এ থাকে: **STBR (Segment-Table Base Register)** তার অবস্থান, **STLR (Segment-Table Length Register)** segment-এর সংখ্যা রাখে — segment number **s ≥ STLR** হলে trap।
 
