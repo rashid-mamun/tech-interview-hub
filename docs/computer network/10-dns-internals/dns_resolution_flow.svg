@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" width="100%" role="img" font-family="'Noto Sans Bengali','Segoe UI',Arial,sans-serif">
+  <title>DNS resolution flow</title>
+  <desc>Stub resolver checks browser cache, OS cache and hosts file, then sends a recursive query to the recursive resolver. The resolver sends iterative queries to the root, the TLD and the authoritative server, caches the answer for its TTL and returns it.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="540" fill="#ffffff"/>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">DNS resolution: www.example.com</text>
+
+  <!-- Left column -->
+  <rect x="20" y="60" width="210" height="60" rx="8" fill="#eeedfe" stroke="#534ab7"/>
+  <text x="125" y="85" text-anchor="middle" font-size="14" font-weight="bold" fill="#3c3489">Browser / App</text>
+  <text x="125" y="105" text-anchor="middle" font-size="12" fill="#3c3489">1. Browser cache check</text>
+
+  <line x1="125" y1="120" x2="125" y2="188" stroke="#444" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="133" y="158" font-size="11" fill="#333">cache miss</text>
+
+  <rect x="20" y="190" width="210" height="110" rx="8" fill="#e1f5ee" stroke="#0f6e56"/>
+  <text x="125" y="214" text-anchor="middle" font-size="14" font-weight="bold" fill="#085041">Stub resolver (OS)</text>
+  <text x="125" y="238" text-anchor="middle" font-size="12" fill="#085041">2. OS DNS cache</text>
+  <text x="125" y="258" text-anchor="middle" font-size="12" fill="#085041">hosts file (/etc/hosts)</text>
+  <text x="125" y="282" text-anchor="middle" font-size="11" fill="#085041">নিজে iteration করে না</text>
+
+  <!-- Stub <-> resolver -->
+  <line x1="230" y1="225" x2="338" y2="225" stroke="#444" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="284" y="217" text-anchor="middle" font-size="11" fill="#333">3. recursive query</text>
+  <line x1="340" y1="272" x2="232" y2="272" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+  <text x="286" y="292" text-anchor="middle" font-size="11" fill="#0f6e56">7. final answer</text>
+
+  <!-- Middle column: recursive resolver -->
+  <rect x="340" y="60" width="200" height="380" rx="8" fill="#e6f1fb" stroke="#185fa5"/>
+  <text x="440" y="90" text-anchor="middle" font-size="14" font-weight="bold" fill="#0c447c">Recursive resolver</text>
+  <text x="440" y="112" text-anchor="middle" font-size="12" fill="#0c447c">ISP resolver, 8.8.8.8,</text>
+  <text x="440" y="128" text-anchor="middle" font-size="12" fill="#0c447c">1.1.1.1</text>
+  <text x="440" y="190" text-anchor="middle" font-size="12" fill="#0c447c">আগে নিজের cache দেখে</text>
+  <text x="440" y="250" text-anchor="middle" font-size="12" fill="#0c447c">Miss হলে নিজেই</text>
+  <text x="440" y="268" text-anchor="middle" font-size="12" fill="#0c447c">iterative query করে</text>
+  <text x="440" y="330" text-anchor="middle" font-size="12" fill="#0c447c">প্রতিটি record</text>
+  <text x="440" y="348" text-anchor="middle" font-size="12" fill="#0c447c">TTL পর্যন্ত cache করে</text>
+  <text x="440" y="410" text-anchor="middle" font-size="11" fill="#0c447c">root hints file থেকে</text>
+  <text x="440" y="426" text-anchor="middle" font-size="11" fill="#0c447c">root-এর IP জানে</text>
+
+  <!-- Right column -->
+  <rect x="690" y="60" width="190" height="100" rx="8" fill="#faece7" stroke="#993c1d"/>
+  <text x="785" y="85" text-anchor="middle" font-size="14" font-weight="bold" fill="#712b13">Root server</text>
+  <text x="785" y="107" text-anchor="middle" font-size="12" fill="#712b13">13 identities (a–m)</text>
+  <text x="785" y="125" text-anchor="middle" font-size="12" fill="#712b13">~1,900+ anycast instances</text>
+  <text x="785" y="145" text-anchor="middle" font-size="11" fill="#712b13">IP জানে না, referral দেয়</text>
+
+  <rect x="690" y="200" width="190" height="100" rx="8" fill="#faeeda" stroke="#854f0b"/>
+  <text x="785" y="228" text-anchor="middle" font-size="14" font-weight="bold" fill="#633806">TLD server (.com)</text>
+  <text x="785" y="250" text-anchor="middle" font-size="12" fill="#633806">operator: Verisign</text>
+  <text x="785" y="272" text-anchor="middle" font-size="11" fill="#633806">IP জানে না, referral দেয়</text>
+
+  <rect x="690" y="340" width="190" height="100" rx="8" fill="#eaf3de" stroke="#3b6d11"/>
+  <text x="785" y="368" text-anchor="middle" font-size="14" font-weight="bold" fill="#27500a">Authoritative server</text>
+  <text x="785" y="390" text-anchor="middle" font-size="12" fill="#27500a">example.com zone</text>
+  <text x="785" y="412" text-anchor="middle" font-size="11" fill="#27500a">final answer (AA flag)</text>
+
+  <!-- Resolver <-> root -->
+  <line x1="540" y1="92" x2="688" y2="92" stroke="#444" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="614" y="84" text-anchor="middle" font-size="11" fill="#333">4. www.example.com?</text>
+  <line x1="690" y1="130" x2="542" y2="130" stroke="#993c1d" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+  <text x="614" y="148" text-anchor="middle" font-size="11" fill="#993c1d">referral: .com NS</text>
+
+  <!-- Resolver <-> TLD -->
+  <line x1="540" y1="232" x2="688" y2="232" stroke="#444" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="614" y="224" text-anchor="middle" font-size="11" fill="#333">5. www.example.com?</text>
+  <line x1="690" y1="270" x2="542" y2="270" stroke="#854f0b" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+  <text x="614" y="288" text-anchor="middle" font-size="11" fill="#854f0b">referral: example.com NS</text>
+
+  <!-- Resolver <-> authoritative -->
+  <line x1="540" y1="372" x2="688" y2="372" stroke="#444" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="614" y="364" text-anchor="middle" font-size="11" fill="#333">6. www.example.com A?</text>
+  <line x1="690" y1="410" x2="542" y2="410" stroke="#3b6d11" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+  <text x="614" y="428" text-anchor="middle" font-size="11" fill="#3b6d11">A 203.0.113.10</text>
+
+  <!-- Footer notes -->
+  <text x="450" y="478" text-anchor="middle" font-size="12" fill="#333">Solid arrow = query, dashed arrow = response. Stub → resolver: recursive; resolver → root/TLD/authoritative: iterative.</text>
+  <text x="450" y="502" text-anchor="middle" font-size="12" fill="#333">Root, TLD ও authoritative server একে অপরকে query করে না; resolver নিজে প্রত্যেককে query করে।</text>
+  <text x="450" y="526" text-anchor="middle" font-size="12" fill="#333">7-এর পর browser পাওয়া IP-তে TCP/TLS connection খোলে।</text>
+</svg>
