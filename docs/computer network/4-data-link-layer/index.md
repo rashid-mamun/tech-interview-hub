@@ -1,6 +1,8 @@
 ---
 sidebar_position: 1
 title: 'Data Link Layer'
+---
+
 ## 28. What does the Data Link Layer do, and what are its sublayers?
 
 Data Link Layer (DLL, OSI Layer 2) একই link-এ যুক্ত দুইটি adjacent node-এর মধ্যে **hop-to-hop** reliable delivery দেয়। Network Layer থেকে আসা packet-কে **frame**-এ encapsulate করে physical layer-এ পাঠায়। PDU = **frame**।
