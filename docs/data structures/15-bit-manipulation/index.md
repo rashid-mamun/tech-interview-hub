@@ -3,7 +3,6 @@ sidebar_position: 16
 title: 'Bit Manipulation'
 ---
 
-
 ## 102. What are the common bitwise operators, and what are typical use cases for each?
 
 **Bit Manipulation** হলো integer এর binary representation এর উপর সরাসরি operation করা। Interview problem এ এটা খুব useful, কারণ অনেক কাজ `O(1)` বা খুব কম memory দিয়ে করা যায়।
@@ -175,8 +174,50 @@ int main() {
 }
 ```
 
+### How are negative numbers stored using two's complement?
 
-## 2️⃣ 103. How do you check if a number is a power of two using bit manipulation?
+প্রায় সব modern computer signed integer **two's complement** এ store করে। কোনো positive number `x` এর negative পেতে: সব bit flip করুন (one's complement), তারপর `1` যোগ করুন।
+
+**8-bit এ -5:**
+
+```text
+ 5          = 00000101
+ flip bits  = 11111010   (one's complement)
+ + 1        = 11111011   = -5
+```
+
+MSB (leftmost bit) হলো sign bit: `0` হলে non-negative, `1` হলে negative।
+
+| n-bit signed range | Formula | 8-bit | 32-bit |
+|---|---|---|---|
+| Minimum | `-2^(n-1)` | `-128` | `-2147483648` |
+| Maximum | `2^(n-1) - 1` | `127` | `2147483647` |
+
+Useful identities:
+- `~n = -(n + 1)`, যেমন `~5 = -6`, `~(-1) = 0`
+- `-n = ~n + 1`
+
+**Arithmetic vs logical right shift:**
+
+| Shift | কী বসে বাম পাশে | Example (`-16`, 32-bit) |
+|---|---|---|
+| Arithmetic (`>>` signed) | sign bit copy হয় | `-16 >> 2 = -4` |
+| Logical (Java `>>>`, C++ `unsigned >>`) | সবসময় `0` | `-16 >>> 2 = 1073741820` |
+
+C++ এ signed negative `>>` C++20 থেকে arithmetic guaranteed; আগে implementation-defined ছিল। Logical shift চাইলে `unsigned` এ cast করুন।
+
+**Overflow example (8-bit):**
+
+```text
+ 127      = 01111111
+ 127 + 1  = 10000000 = -128   (wrap around)
+```
+
+C++ এ `int` signed overflow (যেমন `INT_MAX + 1`) undefined behavior; unsigned overflow modulo `2^n` এ wrap করে, যা well-defined।
+
+**Exam trap:** n-bit two's complement এ negative side এ একটি বেশি value থাকে (8-bit: `-128` থেকে `127`), তাই `-(-128)` 8-bit এ represent করা যায় না; আর `~5` এর মান `-6`, `-5` নয়।
+
+## 103. How do you check if a number is a power of two using bit manipulation?
 
 যে number power of two, তার binary representation এ exactly একটা `1` bit থাকে।
 
@@ -270,7 +311,6 @@ bool isPowerOfTwoLong(long long n) {
 
 **Time Complexity**: `O(1)`
 **Space Complexity**: `O(1)`
-
 
 ## 104. How do you count the number of set bits (1s) in an integer's binary representation?
 
@@ -387,7 +427,6 @@ int main() {
     return 0;
 }
 ```
-
 
 ## 105. How is XOR used to solve problems like "find the unique element in an array where every other element appears twice"?
 
@@ -531,6 +570,7 @@ vector<int> twoSingleNumbers(vector<int>& nums) {
 
 Idea: unique দুইটা number এর মধ্যে যেই bit আলাদা, সেই bit দিয়ে array কে দুই group এ ভাগ করা হয়।
 
+Note: `xorAll == INT_MIN` হলে `-xorAll` signed overflow, যা C++ এ undefined behavior। Safe রাখতে `unsigned` বা `long long` ব্যবহার করুন (যেমন `unsigned diffBit = (unsigned)xorAll & -(unsigned)xorAll;`)। একই কথা `n & -n` এর ক্ষেত্রেও প্রযোজ্য।
 
 ## 106. How do bitmasks help in solving subset-related problems?
 

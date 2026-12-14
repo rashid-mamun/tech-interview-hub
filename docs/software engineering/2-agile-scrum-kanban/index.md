@@ -39,7 +39,7 @@ flowchart LR
 
 (লক্ষ্য করুন — ডান পাশের বিষয়গুলোও গুরুত্বপূর্ণ, কিন্তু বাম পাশেরগুলোকে বেশি priority দেওয়া হয়)
 
-**১২টি Principles এর মধ্যে গুরুত্বপূর্ণ কিছু:**
+**12টি Principles এর মধ্যে গুরুত্বপূর্ণ কিছু:**
 - Customer satisfaction কে সর্বোচ্চ অগ্রাধিকার দেওয়া, **early এবং continuous delivery** এর মাধ্যমে
 - Development এর যেকোনো পর্যায়ে **requirement change কে স্বাগত জানানো**, এমনকি late stage এও
 - **Frequent delivery** — কয়েক সপ্তাহ থেকে কয়েক মাস পর পর working software দেওয়া (ছোট timeframe কে preference)
@@ -90,7 +90,7 @@ flowchart LR
 **Developers:**
 - Self-organizing এবং cross-functional group, যারা actual product তৈরি করেন (design, code, test)
 - Sprint Backlog এ থাকা item গুলো কীভাবে সম্পন্ন করবেন, সেই সিদ্ধান্ত **নিজেরাই** নেন
-- Scrum Team সাধারণত ১০ বা কম মানুষ; Developers cross-functionalভাবে usable increment তৈরি করেন
+- Scrum Team সাধারণত 10 বা কম মানুষ; Developers cross-functionalভাবে usable increment তৈরি করেন
 
 ### Key Artifacts
 
@@ -105,13 +105,34 @@ flowchart LR
 এই meeting এ team ঠিক করে সেই sprint এ কোন কোন Product Backlog item নিয়ে কাজ করবে (**Sprint Backlog** তৈরি হয়), এবং প্রতিটি item কীভাবে সম্পন্ন করা হবে তার task breakdown করা হয়। সাধারণত sprint শুরুর দিন এই meeting হয়।
 
 **Daily Standup (Daily Scrum):**
-এটি Developers-এর ১৫ মিনিটের event। Sprint Goal-এর দিকে progress inspect করে পরবর্তী দিনের plan adapt করা হয়। “গতকাল/আজ/blocker” তিন প্রশ্ন একটি জনপ্রিয় format, Scrum-এর বাধ্যতামূলক script নয়।
+এটি Developers-এর 15 মিনিটের event। Sprint Goal-এর দিকে progress inspect করে পরবর্তী দিনের plan adapt করা হয়। “গতকাল/আজ/blocker” তিন প্রশ্ন একটি জনপ্রিয় format, Scrum-এর বাধ্যতামূলক script নয়।
 
 **Sprint Review:**
 Sprint শেষে অনুষ্ঠিত হয়, যেখানে team তাদের তৈরি করা **increment** stakeholder দের সামনে **demo** করে এবং feedback নেয়। এটি informal এবং collaborative হয়।
 
 **Sprint Retrospective:**
 Sprint Review এর পর অনুষ্ঠিত হয়, যেখানে team নিজেদের **process** নিয়ে reflect করে — কী ভালো হয়েছে, কী খারাপ হয়েছে, এবং পরবর্তী sprint এ কী improve করা যায়। এটি team এর **continuous improvement** এর জন্য অত্যন্ত গুরুত্বপূর্ণ।
+
+### What are the Scrum event timeboxes?
+
+Scrum Guide (2020) অনুযায়ী Scrum-এ **5টি event**। **Sprint** নিজেই একটি event — এটি বাকি 4টি event (Planning, Daily Scrum, Review, Retrospective) এবং সব development কাজের **container**। Sprint-এর length fixed, এক মাস বা কম, এবং একটি Sprint শেষ হওয়া মাত্র পরেরটি শুরু হয়।
+
+Timebox মানে **maximum** সময় — উদ্দেশ্য পূরণ হলে event আগেই শেষ করা যায়। Timebox থাকার কারণ: inspection ও adaptation একটি নিয়মিত, predictable cadence-এ হয়, meeting অনির্দিষ্টভাবে লম্বা হয় না, এবং team focus বজায় থাকে।
+
+| Event | Timebox (1-month Sprint) | কারা অংশ নেন | Purpose |
+|---|---|---|---|
+| **Sprint** | ≤ 1 month (fixed length) | পুরো Scrum Team | Sprint Goal অর্জন; বাকি সব event-এর container |
+| **Sprint Planning** | ≤ 8 hours | পুরো Scrum Team (প্রয়োজনে অন্যদের invite করা যায়) | Why (Sprint Goal), What (কোন PBI), How (plan) ঠিক করা → Sprint Backlog |
+| **Daily Scrum** | 15 minutes (Sprint length যাই হোক) | Developers (PO/SM backlog item-এ কাজ করলে Developer হিসেবে অংশ নেন) | Sprint Goal-এর দিকে progress inspect করে পরের 24 ঘণ্টার plan adapt |
+| **Sprint Review** | ≤ 4 hours | Scrum Team + key stakeholders | Increment inspect করে feedback নেওয়া ও Product Backlog adapt — শুধু demo নয়, working session |
+| **Sprint Retrospective** | ≤ 3 hours | Scrum Team | People, interaction, process, tools ও Definition of Done inspect করে improvement plan |
+
+- ছোট Sprint-এ timebox সাধারণত proportionally ছোট হয় — যেমন 2-week Sprint-এ Planning ≤ 4 h, Review ≤ 2 h, Retrospective ≤ 1.5 h; কিন্তু Daily Scrum সবসময় 15 মিনিট
+- Order: Sprint Planning → প্রতিদিন Daily Scrum → Sprint Review → Sprint Retrospective; Retrospective দিয়েই Sprint শেষ হয়
+- **Product Backlog Refinement** কোনো event নয়; এটি একটি **ongoing activity**, যেখানে PBI-কে ছোট, স্পষ্ট ও estimate-যোগ্য করা হয়, যাতে Sprint Planning-এর জন্য item ready থাকে
+- Sprint Goal obsolete হয়ে গেলে শুধু **Product Owner** Sprint cancel করতে পারেন
+
+**Exam trap:** "Scrum-এ কয়টি event?" — উত্তর 5 (Sprint সহ), 4 নয়; Backlog Refinement event নয়, আর Daily Scrum-এর timebox Sprint length-এর সাথে বদলায় না (সবসময় 15 মিনিট)।
 
 ---
 
@@ -143,7 +164,7 @@ flowchart LR
 
 ### What is a WIP (Work In Progress) limit, and why is it important in Kanban?
 
-**WIP Limit** হলো Kanban board এর প্রতিটি column (stage) এ **একই সময়ে সর্বোচ্চ কতগুলো task** থাকতে পারবে তার একটি নির্দিষ্ট সংখ্যা। উদাহরণস্বরূপ, "In Progress" column এ যদি WIP limit ৩ সেট করা থাকে, তাহলে একসাথে সর্বোচ্চ ৩টি task-ই সেই column এ থাকতে পারবে — নতুন task যোগ করতে হলে আগে থেকে থাকা কোনো task সম্পূর্ণ করে সরাতে হবে।
+**WIP Limit** হলো Kanban board এর প্রতিটি column (stage) এ **একই সময়ে সর্বোচ্চ কতগুলো task** থাকতে পারবে তার একটি নির্দিষ্ট সংখ্যা। উদাহরণস্বরূপ, "In Progress" column এ যদি WIP limit 3 সেট করা থাকে, তাহলে একসাথে সর্বোচ্চ 3টি task-ই সেই column এ থাকতে পারবে — নতুন task যোগ করতে হলে আগে থেকে থাকা কোনো task সম্পূর্ণ করে সরাতে হবে।
 
 **WIP Limit কেন গুরুত্বপূর্ণ:**
 
@@ -153,6 +174,35 @@ flowchart LR
 - **Quality বৃদ্ধি পায়** — কম কাজে বেশি মনোযোগ দেওয়ার কারণে ভুল হওয়ার সম্ভাবনা কমে
 - **Team এর Overload প্রতিরোধ করে** — অতিরিক্ত কাজের চাপ এড়ানো যায়, যা burnout প্রতিরোধে সাহায্য করে
 - Continuous flow বজায় রাখতে সাহায্য করে, যা Kanban এর মূল লক্ষ্য — **Lean principle** অনুযায়ী "waste" (এক্ষেত্রে অতিরিক্ত WIP) কমানো
+
+### What metrics do Scrum and Kanban use, and what is Little's Law?
+
+Scrum time-boxed, তাই এর metric উত্তর দেয় "প্রতি Sprint-এ কতটুকু কাজ হয়?"; Kanban flow-based, তাই এর metric উত্তর দেয় "একটি item কত দ্রুত system-এর মধ্য দিয়ে flow করে?"।
+
+| Metric | Framework | কী মাপে | ব্যবহার |
+|---|---|---|---|
+| **Velocity** | Scrum | প্রতি Sprint-এ complete হওয়া story point (গড়) | পরের Sprint/release forecast; অন্য team-এর সাথে তুলনার জন্য নয় |
+| **Burndown chart** | Scrum | বাকি কাজ vs সময় (নিম্নমুখী line) | Sprint Goal অর্জনের পথে আছে কি না |
+| **Burnup chart** | Scrum | Completed কাজ এবং total scope আলাদা line-এ (ঊর্ধ্বমুখী) | Scope change দৃশ্যমান হয়, যা burndown-এ লুকিয়ে যায় |
+| **Lead time** | Kanban | Request আসা (board-এ ঢোকা) থেকে delivery পর্যন্ত সময় | Customer-এর দৃষ্টিতে মোট অপেক্ষা |
+| **Cycle time** | Kanban | কাজ আসলে **শুরু** হওয়া (In Progress) থেকে Done পর্যন্ত সময় | Team-এর process efficiency |
+| **Throughput** | Kanban | প্রতি unit সময়ে complete হওয়া item সংখ্যা | Capacity ও delivery forecast |
+| **Cumulative Flow Diagram (CFD)** | Kanban | সময়ের সাথে প্রতিটি column-এর item সংখ্যা, stacked band আকারে | কোনো band চওড়া হতে থাকলে সেখানে WIP জমছে বা bottleneck; band-এর horizontal দূরত্ব আনুমানিক lead time |
+
+- Lead time সবসময় cycle time-এর সমান বা বেশি, কারণ lead time-এ backlog-এ অপেক্ষার সময়ও ধরা থাকে
+
+**Little's Law** (queueing theory, John Little):
+
+```text
+Average WIP = Throughput x Average Lead Time
+Average Lead Time = Average WIP / Throughput
+```
+
+**Numerical:** Board-এ গড়ে 12টি item WIP, throughput 4 item/day → Lead time = 12 / 4 = **3 days**। Throughput একই রেখে WIP limit 8 করলে lead time = 8 / 4 = **2 days**।
+
+**কেন WIP কমালে lead time কমে:** স্বল্পমেয়াদে throughput team capacity দিয়ে সীমাবদ্ধ, তাই হঠাৎ বাড়ানো যায় না; কিন্তু WIP সরাসরি নিয়ন্ত্রণযোগ্য। একসাথে বেশি কাজ শুরু করলে প্রতিটি item queue-তে বেশি সময় অপেক্ষা করে, আর context switching-এর কারণে throughput উল্টো কমে যায় — দুই দিক থেকেই lead time বাড়ে। তাই WIP limit হলো lead time কমানোর সবচেয়ে সরাসরি lever: "stop starting, start finishing"। মনে রাখবেন, law টি long-run average-এর জন্য এবং stable system ধরে নেয় (arrival rate ≈ completion rate); একটি নির্দিষ্ট item-এর exact সময় এটি predict করে না।
+
+**Exam trap:** Lead time শুরু হয় request আসার সময় থেকে, cycle time শুরু হয় কাজ শুরু করার সময় থেকে; Little's Law-এ Lead time = WIP ÷ Throughput (Throughput ÷ WIP নয়), আর velocity দিয়ে দুই team-এর productivity তুলনা করা ভুল।
 
 ---
 
@@ -203,7 +253,7 @@ flowchart TD
 |---|---|---|---|
 | **Size** | সবচেয়ে বড়, high-level | মাঝারি | সবচেয়ে ছোট |
 | **Definition** | একটি বড় feature বা goal, যা একাধিক story নিয়ে গঠিত | একটি নির্দিষ্ট, deliverable feature/requirement, user perspective থেকে লেখা | Story সম্পন্ন করতে যে technical কাজ করতে হয় তার breakdown |
-| **Timeframe** | কয়েক sprint বা এমনকি পুরো release জুড়ে বিস্তৃত হতে পারে | সাধারণত একটি sprint এর মধ্যে সম্পন্ন করা যায় | কয়েক ঘণ্টা থেকে ১-২ দিনের কাজ |
+| **Timeframe** | কয়েক sprint বা এমনকি পুরো release জুড়ে বিস্তৃত হতে পারে | সাধারণত একটি sprint এর মধ্যে সম্পন্ন করা যায় | কয়েক ঘণ্টা থেকে 1-2 দিনের কাজ |
 | **উদাহরণ** | "User Account Management" | "As a user, I want to reset my password" | "Design password-reset email template", "Write API endpoint for token generation", "Write unit tests" |
 | **কে লেখে** | Product Owner/Business stakeholder | Product Owner (team এর সাহায্যে) | Development Team |
 
@@ -279,7 +329,7 @@ flowchart LR
 | বিষয় | **Sprint** | **Release** |
 |---|---|---|
 | **Definition** | এক মাস বা কম fixed-length time-box, যেখানে Sprint Goal-এর দিকে usable increment তৈরি হয় | নির্দিষ্ট audience/environment-এ product capability available করার business/technical event |
-| **Duration** | ছোট, fixed (যেমন ২ সপ্তাহ) | বড়, variable — একাধিক sprint নিয়ে গঠিত হতে পারে |
+| **Duration** | ছোট, fixed (যেমন 2 সপ্তাহ) | বড়, variable — একাধিক sprint নিয়ে গঠিত হতে পারে |
 | **Output** | একটি **potentially shippable increment** (যা shipped নাও হতে পারে) | Actual, end-user দের কাছে **deployed/live** product version |
 | **Frequency** | নিয়মিত, নির্দিষ্ট interval এ | Business need অনুযায়ী — সাপ্তাহিক, মাসিক, বা quarterly হতে পারে |
 | **উদ্দেশ্য** | Development এবং internal progress measurement | Market/customer এর কাছে value delivery |

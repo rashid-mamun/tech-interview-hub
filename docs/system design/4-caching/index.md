@@ -83,7 +83,7 @@ graph LR
 - **CDN (Content Delivery Network)**: geographically distributed edge server-এ static/dynamic content cache করা হয়, user-এর কাছাকাছি server থেকে দ্রুত content পাওয়া যায়।
 - **Application-level (In-memory/Local Cache)**: application process-এর মধ্যেই একটা local cache (যেমন in-process hashmap, Guava Cache, Caffeine) রাখা যায় — দ্রুততম কিন্তু server-নির্দিষ্ট (server restart হলে হারিয়ে যায়)।
 - **Distributed Cache (Redis/Memcached)**: একটা centralized, shared cache layer, যা একাধিক application server ব্যবহার করতে পারে।
-- **Database-level Cache**: database নিজেই query result বা frequently-accessed page cache করে রাখে (buffer pool, query cache)।
+- **Database-level Cache**: database নিজেই query result বা frequently-accessed page cache করে রাখে (buffer pool, query cache — তবে MySQL 8.0 থেকে query cache সরিয়ে ফেলা হয়েছে)।
 - **API Gateway/Reverse Proxy Cache**: Nginx বা Varnish-এর মতো reverse proxy-তে response cache করা যায়।
 
 ---
@@ -109,7 +109,7 @@ def get_user(user_id):
         return user  # Cache Hit
 
     # Step 2: Cache Miss -> fetch from DB
-    user = db.query(f"SELECT * FROM users WHERE id = {user_id}")
+    user = db.query("SELECT * FROM users WHERE id = %s", (user_id,))  # parameterized (SQL injection safe)
 
     # Step 3: Populate cache for next time
     cache.set(f"user:{user_id}", user, ttl=300)  # 5 minutes TTL
@@ -125,12 +125,13 @@ def get_user(user_id):
 
 ### What is write-through caching and what are its trade-offs?
 
-**Write-Through Caching**-এ, যখনই কোনো data write/update করা হয়, সেটা **একসাথে cache এবং database উভয় জায়গাতেই** লেখা হয় (synchronously) — write operation তখনই সম্পূর্ণ ধরা হয় যখন দুই জায়গাতেই সফলভাবে লেখা শেষ হয়।
+**Write-Through Caching**-এ, যখনই কোনো data write/update করা হয়, সেটা **একসাথে cache এবং database উভয় জায়গাতেই** লেখা হয় (synchronously) — write operation তখনই সম্পূর্ণ ধরা হয় যখন দুই জায়গাতেই সফলভাবে লেখা শেষ হয়। Classic write-through এ application শুধু cache layer এ লেখে, আর cache layer নিজেই synchronously database এ লেখে; নিচের code ও diagram এ application নিজে দুই জায়গায় লিখছে — এটা একটা app-managed variant, যার ফলাফল একই।
 
 ```python
 def update_user(user_id, data):
     # Write to database first
-    db.update(f"UPDATE users SET ... WHERE id = {user_id}", data)
+    db.update("UPDATE users SET name = %s, email = %s WHERE id = %s",
+              (data["name"], data["email"], user_id))  # parameterized query
     # Then write to cache (synchronously)
     cache.set(f"user:{user_id}", data, ttl=300)
 ```
@@ -148,7 +149,7 @@ sequenceDiagram
 ```
 
 **সুবিধা:**
-- Cache সবসময় database-এর সাথে **consistent/fresh** থাকে — stale data-র সমস্যা কম হয়।
+- Cache সাধারণত database-এর সাথে **consistent/fresh** থাকে — stale data-র সমস্যা কম হয় (তবে DB আর cache write একটা atomic operation না, তাই concurrent writer বা মাঝপথে failure হলে সাময়িক mismatch হতে পারে)।
 - Read operation সবসময় দ্রুত হয়, কারণ cache-এ সবসময় up-to-date data থাকে।
 
 **Trade-off:**
@@ -194,6 +195,23 @@ graph LR
 
 **সুবিধা**: application code সহজ থাকে, caching logic centralized হয়ে যায়। অনেক caching library/framework (যেমন Ehcache, Spring Cache abstraction) এই pattern support করে।
 
+### What is write-around caching and how does it compare with the other write strategies?
+
+**Write-Around Caching**-এ write সরাসরি শুধু **database**-এ যায়, cache-কে পাশ কাটিয়ে (around)। Cache-এ সেই key থাকলে সেটা invalidate/delete করে দেওয়া হয়। পরে কেউ সেই data read করলে cache miss হয়, তখন cache-aside/read-through এর মতো database থেকে এনে cache-এ বসানো হয়।
+
+- **সুবিধা**: যেসব data লেখা হয় কিন্তু খুব কম বা কখনোই read হয় না (যেমন log, bulk import, audit record), সেগুলো দিয়ে cache ভরে যায় না — cache-এ শুধু actually read হওয়া data থাকে।
+- **অসুবিধা**: সদ্য লেখা data-র প্রথম read সবসময় cache miss (বেশি latency)।
+
+| Strategy | Write কোথায় যায় | Write latency | সদ্য লেখা data-র read | Data loss ঝুঁকি | উপযুক্ত |
+|---|---|---|---|---|---|
+| Write-through | Cache + DB (sync) | বেশি | Cache hit | কম | Write এর পরপরই read হয় এমন data |
+| Write-back | শুধু cache, পরে DB (async) | সবচেয়ে কম | Cache hit | বেশি (flush এর আগে crash) | View count, analytics |
+| Write-around | শুধু DB, cache invalidate | DB-এর সমান | প্রথমবার cache miss | কম | Write-heavy, কম re-read হয় এমন data |
+
+উদাহরণ: একটা logging service প্রতিদিন 10 million event লেখে কিন্তু তার মাত্র 1% (100,000) পরে কখনো read হয়। Write-through ব্যবহার করলে 10 million entry cache-এ ঢুকে আসল hot data-কে evict করে দেবে; write-around এ cache-এ শুধু ওই 100,000 read হওয়া entry আসবে।
+
+**Exam trap:** Write-around মানে "cache-এ কিছুই করা হয় না" না — পুরনো value stale না রাখার জন্য cache-এর key অবশ্যই delete/invalidate করতে হয়। আর write-around একা কোনো read strategy না; read path-এ সাধারণত cache-aside ব্যবহার হয়।
+
 ---
 
 ## 24. What are cache eviction policies (LRU, LFU, TTL)?
@@ -237,7 +255,7 @@ class LRUCache:
             self.cache.popitem(last=False)  # evict least recently used
 ```
 
-এই approach-এ `get` এবং `put` উভয় operation-ই **O(1) time complexity**-তে সম্পন্ন হয়। Redis-এর `maxmemory-policy allkeys-lru` setting এই policy ব্যবহার করে।
+এই approach-এ `get` এবং `put` উভয় operation-ই **O(1) time complexity**-তে সম্পন্ন হয়। Redis-এর `maxmemory-policy allkeys-lru` setting এই policy ব্যবহার করে (তবে Redis exact LRU না, কয়েকটা key sample করে approximate LRU চালায় — `maxmemory-samples` দিয়ে accuracy নিয়ন্ত্রণ করা যায়)।
 
 ### When would you prefer LFU (Least Frequently Used) over LRU?
 
@@ -245,10 +263,10 @@ class LRUCache:
 
 **LFU কখন LRU-এর চেয়ে ভালো:**
 - যখন কিছু data দীর্ঘমেয়াদে **consistently এবং বারবার** ব্যবহার হয় (যেমন একটা খুব জনপ্রিয় product-এর তথ্য), কিন্তু মাঝে মাঝে অন্য কিছু data হঠাৎ একবার/দুইবার access হয়ে যায়। এমন ক্ষেত্রে LRU ভুলবশত সেই জনপ্রিয় (কিন্তু সাময়িকভাবে access না হওয়া) data-কে evict করে ফেলতে পারে, কারণ LRU শুধু "সর্বশেষ কবে ব্যবহার হয়েছে" সেটা দেখে, "কতবার" ব্যবহার হয়েছে তা দেখে না।
-- **উদাহরণ**: একটা e-commerce site-এ একটা বেস্টসেলার প্রোডাক্ট প্রতিদিন হাজারবার view হয়, কিন্তু গত ৫ মিনিটে হয়তো access হয়নি। LRU হয়তো সেটাকে evict করে ফেলতে পারে, কিন্তু LFU সেটা রেখে দেবে কারণ overall access frequency অনেক বেশি।
+- **উদাহরণ**: একটা e-commerce site-এ একটা বেস্টসেলার প্রোডাক্ট প্রতিদিন হাজারবার view হয়, কিন্তু গত 5 মিনিটে হয়তো access হয়নি। LRU হয়তো সেটাকে evict করে ফেলতে পারে, কিন্তু LFU সেটা রেখে দেবে কারণ overall access frequency অনেক বেশি।
 
 **LFU-এর সীমাবদ্ধতা**:
-- নতুন যোগ হওয়া data, যদিও ভবিষ্যতে জনপ্রিয় হতে পারে, শুরুতে কম count থাকায় দ্রুত evict হয়ে যেতে পারে (এটাকে বলে "cache pollution" বা "new item problem")।
+- নতুন যোগ হওয়া data, যদিও ভবিষ্যতে জনপ্রিয় হতে পারে, শুরুতে কম count থাকায় দ্রুত evict হয়ে যেতে পারে (এটাকে বলে "new item problem")। উল্টো দিকে, আগে খুব জনপ্রিয় ছিল কিন্তু এখন আর ব্যবহার হয় না এমন item বিশাল count নিয়ে cache দখল করে রাখে — LFU-তে একেই বলে **"cache pollution"**।
 - এই সমস্যা সমাধানে **Window-LFU** বা **LFU with aging** (পুরনো count ধীরে ধীরে কমিয়ে দেওয়া) ব্যবহার করা হয়।
 
 সাধারণভাবে, বাস্তব-জগতের access pattern-এ **LRU বেশি ব্যবহৃত হয়** কারণ এটা simpler এবং বেশিরভাগ workload-এ ভালো কাজ করে (temporal locality থাকে), কিন্তু যেসব ক্ষেত্রে "popularity" pattern স্থিতিশীল, সেখানে LFU ভালো ফলাফল দেয়।
@@ -281,19 +299,29 @@ sequenceDiagram
 **Mutex/Lock-based approach**-এ, যখন কোনো key-তে cache miss হয়, তখন শুধুমাত্র **প্রথম request**-কে database query করার permission দেওয়া হয় (একটা lock acquire করে)। বাকি সব request সেই সময় **wait** করে অথবা সাময়িকভাবে **stale/পুরনো data** দেখে, যতক্ষণ না প্রথম request database থেকে fresh data এনে cache আপডেট করে।
 
 ```python
-import threading
+import time
+import uuid
 
-lock = threading.Lock()
+# Distributed lock (Redis SET NX PX) - works across ALL app servers,
+# unlike threading.Lock() which only protects one process
+RELEASE_LOCK = """
+if redis.call('get', KEYS[1]) == ARGV[1] then
+    return redis.call('del', KEYS[1])
+end
+return 0
+"""
 
-def get_data(key):
+def get_data(key, max_wait_retries=20):
     data = cache.get(key)
     if data is not None:
         return data
 
-    # Cache miss - try to acquire lock
-    if lock.acquire(blocking=False):
+    # Cache miss - try to acquire lock (auto-expires after 5s if holder crashes)
+    lock_key = f"lock:{key}"
+    token = str(uuid.uuid4())
+    if redis.set(lock_key, token, nx=True, px=5000):
         try:
-            # Double-check: maybe another thread already refreshed it
+            # Double-check: maybe another request already refreshed it
             data = cache.get(key)
             if data is not None:
                 return data
@@ -301,12 +329,17 @@ def get_data(key):
             cache.set(key, data, ttl=300)
             return data
         finally:
-            lock.release()
+            # release only if we still own the lock (atomic check-and-delete)
+            redis.eval(RELEASE_LOCK, 1, lock_key, token)
     else:
-        # Someone else is already refreshing; wait briefly and retry,
-        # or return slightly stale data if available
-        time.sleep(0.05)
-        return cache.get(key) or db.query(key)
+        # Someone else is already refreshing; wait briefly and re-check the cache.
+        # Do NOT fall back to db.query() here - that would bring the stampede back.
+        for _ in range(max_wait_retries):
+            time.sleep(0.05)
+            data = cache.get(key)
+            if data is not None:
+                return data
+        return None  # or return slightly stale data / a fallback response
 ```
 
 এভাবে একই সময়ে একাধিক request database-এ একই query একসাথে না পাঠিয়ে, শুধু একটা request-ই database-এ যায় — বাকিরা সেই ফলাফলের জন্য অপেক্ষা করে বা পুরনো data ব্যবহার করে।
@@ -315,7 +348,7 @@ def get_data(key):
 
 **Probabilistic Early Recomputation (XFetch/Early Expiration)** পদ্ধতিতে, cache key পুরোপুরি expire হওয়ার **আগেই**, একটা নির্দিষ্ট probability অনুযায়ী কিছু request-কে "ধরে নিতে" দেওয়া হয় যে key-টা expire হয়ে গেছে, এবং সেই request early background-এ data recompute/refresh করে। এতে সব request একসাথে "cliff edge"-এ গিয়ে expire হয় না, বরং refresh টা কিছুটা randomly, expire time-এর কাছাকাছি সময়ে ছড়িয়ে যায়।
 
-**মূল ধারণা**: expiry time যত কাছে আসে, key refresh করার probability তত বাড়তে থাকে (একটা formula ব্যবহার করে, যেমন Facebook-এর ব্যবহৃত **XFetch algorithm**)।
+**মূল ধারণা**: expiry time যত কাছে আসে, key refresh করার probability তত বাড়তে থাকে (একটা formula ব্যবহার করে, যেমন Vattani et al. (VLDB 2015)-এর **XFetch algorithm**; Facebook-এর memcache অবশ্য stampede আটকাতে আলাদা কৌশল — **lease** — ব্যবহার করে)।
 
 ```python
 import math, random, time
@@ -323,7 +356,9 @@ import math, random, time
 def should_recompute_early(delta, expiry, beta=1.0):
     # delta = time it took to compute the value last time
     # expiry = time remaining until actual expiration
-    return (delta * beta * math.log(random.random())) >= -expiry
+    # log(random) is negative, so -delta*beta*log(r) is a positive random "head start";
+    # recompute when that head start reaches the remaining time
+    return -delta * beta * math.log(1 - random.random()) >= expiry  # 1 - r avoids log(0)
 
 def get_data(key):
     entry = cache.get_with_metadata(key)  # value, delta, expiry_time
@@ -347,6 +382,9 @@ def get_data(key):
 এটা mutex locking-এর সাথে conceptually কাছাকাছি, কিন্তু implementation-এ পার্থক্য হলো — request coalescing-এ সাধারণত একটা **in-flight request tracker** (map) রাখা হয়, যেখানে বলা থাকে কোন key-এর জন্য এখন কোনো request চলমান আছে কিনা।
 
 ```python
+import threading
+from concurrent.futures import Future
+
 in_flight = {}  # key -> Future/Promise
 in_flight_lock = threading.Lock()
 
@@ -363,18 +401,51 @@ def get_data(key):
             in_flight[key] = future
             threading.Thread(target=fetch_and_resolve, args=(key, future)).start()
 
-    result = future.result()  # all callers wait on the SAME future
+    result = future.result()  # all callers wait on the SAME future (re-raises if fetch failed)
     return result
 
 def fetch_and_resolve(key, future):
-    data = db.query(key)
-    cache.set(key, data, ttl=300)
-    future.set_result(data)
-    with in_flight_lock:
-        del in_flight[key]
+    try:
+        data = db.query(key)
+        cache.set(key, data, ttl=300)
+        future.set_result(data)
+    except Exception as e:
+        future.set_exception(e)  # wake up all waiters with the error instead of hanging forever
+    finally:
+        with in_flight_lock:
+            del in_flight[key]   # always clean up, so the next request can retry
 ```
 
-এভাবে একই key-এর জন্য ১০০টা simultaneous request এলেও, database-এ মাত্র **১টা** query যায় — বাকি ৯৯টা request সেই একই in-flight call-এর ফলাফলের জন্য অপেক্ষা করে। GraphQL-এর **DataLoader**-ও এই ধরনের batching/coalescing ব্যবহার করে।
+এভাবে একই key-এর জন্য 100টা simultaneous request এলেও, database-এ মাত্র **1টা** query যায় — বাকি 99টা request সেই একই in-flight call-এর ফলাফলের জন্য অপেক্ষা করে। GraphQL-এর **DataLoader**-ও এই ধরনের batching/coalescing ব্যবহার করে।
+
+### What are cache penetration and cache avalanche, and how do they differ from a stampede?
+
+তিনটা সমস্যাতেই অনেক request cache পার হয়ে database-এ চলে যায়, কিন্তু কারণ ও সমাধান আলাদা:
+
+| সমস্যা | কারণ | মূল সমাধান |
+|---|---|---|
+| **Cache stampede / breakdown** | একটা **hot key** expire হলো, একসাথে অনেক request সেই key-এর জন্য miss পেল | Mutex lock, request coalescing, early recomputation |
+| **Cache penetration** | এমন key-এর request যা **database-এও নেই** (যেমন `user_id = -1` বা random ID দিয়ে attack), তাই কখনো cache হয় না — প্রতিটা request DB-তে যায় | Bloom filter, negative caching, input validation |
+| **Cache avalanche** | **অনেক key একসাথে** expire হলো (একই TTL দিয়ে একসাথে load করা), অথবা পুরো cache cluster down হয়ে গেল | TTL jitter, staggered warmup, cache HA, circuit breaker/rate limit |
+
+**Cache penetration এর সমাধান:**
+
+- **Negative caching**: DB-তে না পাওয়া key-এর জন্যও একটা "null/empty" marker ছোট TTL (যেমন 30-60 সেকেন্ড) দিয়ে cache করা, যাতে একই non-existent key বারবার DB-তে না যায়। অসুবিধা: random key দিয়ে attack হলে প্রচুর null entry cache memory নষ্ট করে।
+- **Bloom filter**: সব valid key একটা Bloom filter-এ রাখা হয়; request আসলে আগে filter check করা হয় — filter "নেই" বললে key নিশ্চিতভাবে নেই, DB-তে যাওয়ার দরকারই নেই। Bloom filter-এ false negative হয় না, কিন্তু সামান্য false positive হতে পারে (তখন শুধু একটা অতিরিক্ত DB query হয়)।
+- **Input validation / rate limiting**: স্পষ্টভাবে invalid ID (negative, ভুল format) API layer-এই reject করা।
+
+উদাহরণ (Bloom filter sizing): 1 million valid key এবং 1% false positive rate চাইলে প্রয়োজনীয় bit = `-n × ln(p) / (ln 2)^2` ≈ 9.59 million bit ≈ 1.2 MB, আর hash function সংখ্যা `k = (m/n) × ln 2` ≈ 7 — মাত্র ~1.2 MB memory দিয়েই প্রায় সব invalid request DB-তে পৌঁছানোর আগে আটকে যায়।
+
+**Cache avalanche এর সমাধান:**
+
+- **TTL jitter**: প্রতিটা key-এর TTL-এ random অংশ যোগ করা (যেমন `TTL = 3600 + random(0, 360)` সেকেন্ড), যাতে সব key একই মুহূর্তে expire না হয়।
+- **Staggered warmup**: Deploy বা restart এর পর সব key একসাথে load না করে ধাপে ধাপে (batch এ) cache warm করা।
+- **Cache high availability**: Redis replica/Sentinel/Cluster, যাতে একটা node down হলে পুরো cache হারিয়ে না যায়।
+- **Fallback protection**: Cache down থাকলে DB-কে বাঁচাতে circuit breaker, rate limiting, বা local in-process cache।
+
+উদাহরণ (jitter): 100,000 key একসাথে 3600 সেকেন্ড TTL দিয়ে load হলে ঠিক এক ঘণ্টা পর একই সেকেন্ডে 100,000 miss DB-তে যাবে। 0-360 সেকেন্ডের jitter দিলে expiry 360 সেকেন্ডে ছড়িয়ে যায় — গড়ে প্রতি সেকেন্ডে মাত্র ~278 miss।
+
+**Exam trap:** Penetration এ key টা database-এও নেই — তাই TTL বাড়ানো বা mutex lock কোনো কাজে আসে না; Bloom filter/negative caching লাগে। Stampede হলো একটা hot key, avalanche হলো অনেক key একসাথে।
 
 ---
 
@@ -425,14 +496,14 @@ ZREVRANGE leaderboard 0 2 WITHSCORES   # Top 3 players
 - **সুবিধা**: file আকারে ছোট (compact), restore করা দ্রুত, backup নেওয়া সহজ।
 - **সমস্যা**: শেষ snapshot নেওয়ার পর থেকে crash পর্যন্ত সময়ের মধ্যে হওয়া সব write **হারিয়ে যেতে পারে** (data loss window থাকে)।
 
-```
-save 900 1      # 900 সেকেন্ডে অন্তত ১টা key change হলে snapshot নাও
-save 300 10     # 300 সেকেন্ডে অন্তত ১০টা key change হলে snapshot নাও
+```text
+save 900 1      # 900 সেকেন্ডে অন্তত ১টা key change হলে snapshot নিন
+save 300 10     # 300 সেকেন্ডে অন্তত ১০টা key change হলে snapshot নিন
 ```
 
 **2. AOF (Append Only File):**
 - প্রতিটা **write operation**-কে একটা log file-এ ধারাবাহিকভাবে (sequentially) append করা হয় — অনেকটা database-এর write-ahead log-এর মতো।
-- **সুবিধা**: RDB-এর তুলনায় অনেক বেশি **durable** — `fsync` policy অনুযায়ী (`always`, `everysec`, `no`) data loss window অনেক কম (সাধারণত সর্বোচ্চ ১ সেকেন্ড) হতে পারে।
+- **সুবিধা**: RDB-এর তুলনায় অনেক বেশি **durable** — `fsync` policy অনুযায়ী (`always`, `everysec`, `no`) data loss window অনেক কম (সাধারণত সর্বোচ্চ 1 সেকেন্ড) হতে পারে।
 - **সমস্যা**: file size RDB-এর তুলনায় বড় হয়, এবং restore/replay করতে বেশি সময় লাগে। এই সমস্যা কমাতে Redis periodically AOF file **rewrite/compact** করে (`BGREWRITEAOF`)।
 
 **ব্যবহারিকভাবে**, Redis-এ RDB এবং AOF **একসাথে** ব্যবহার করা যায় — RDB দ্রুত backup/restore-এর জন্য, আর AOF বেশি durability-এর জন্য। কিছু ক্ষেত্রে persistence সম্পূর্ণ বন্ধও রাখা যায়, যদি Redis শুধুমাত্র pure caching layer হিসেবে ব্যবহৃত হয় এবং data loss গ্রহণযোগ্য হয় (কারণ original source of truth database-এই আছে)।
@@ -499,7 +570,7 @@ sequenceDiagram
 
 ### How does consistent hashing apply to distributing cache keys across nodes?
 
-Distributed cache-এ multiple cache node থাকলে, কোন key কোন node-এ store হবে তা নির্ধারণ করার জন্য **consistent hashing** ব্যবহার করা হয় (যা ১১ নম্বর প্রশ্নে বিস্তারিত আলোচনা করা হয়েছে)।
+Distributed cache-এ multiple cache node থাকলে, কোন key কোন node-এ store হবে তা নির্ধারণ করার জন্য **consistent hashing** ব্যবহার করা হয় (যা 11 নম্বর প্রশ্নে বিস্তারিত আলোচনা করা হয়েছে)।
 
 - প্রতিটা cache node-কে একটা hash ring-এ position করা হয় (সাধারণত multiple virtual node সহ, uniform distribution-এর জন্য)।
 - প্রতিটা cache key hash করে ring-এ position পাওয়া যায়, এবং clockwise দিকে প্রথম যে node পাওয়া যায়, সেই node-ই সেই key store/retrieve করার দায়িত্ব পায়।
@@ -547,7 +618,7 @@ Cache-Control: public, max-age=3600, s-maxage=86400
 - **`private`**: শুধুমাত্র end-user-এর browser cache করতে পারবে, কিন্তু shared cache (CDN)-এ cache করা যাবে না — সাধারণত user-specific data-র জন্য ব্যবহৃত হয়।
 - **`no-cache`**: response cache করা যাবে, কিন্তু প্রতিবার ব্যবহার করার আগে origin server-এর সাথে validate (revalidation) করতে হবে (`If-None-Match`/ETag ব্যবহার করে) — নাম বিভ্রান্তিকর, আসলে cache "না-হয়" এমন না, বরং "validate না করে ব্যবহার না করা"।
 - **`no-store`**: response একেবারেই cache করা যাবে না, কোথাও না — sensitive data (যেমন banking info)-র জন্য।
-- **`max-age=<seconds>`**: browser cache-এর জন্য কতক্ষণ response fresh (valid) থাকবে তা নির্দেশ করে।
+- **`max-age=<seconds>`**: সব cache-এর (browser এবং CDN/proxy উভয়) জন্য কতক্ষণ response fresh (valid) থাকবে তা নির্দেশ করে — যদি না shared cache-এর জন্য আলাদা করে `s-maxage` দেওয়া থাকে।
 - **`s-maxage=<seconds>`**: শুধুমাত্র shared cache (CDN/proxy)-এর জন্য freshness duration নির্দিষ্ট করে — এটা `max-age`-কে override করে shared cache-এর ক্ষেত্রে, ফলে CDN এবং browser-এর জন্য আলাদা caching duration সেট করা যায়।
 - **`immutable`**: বলে দেয় যে এই resource কখনো পরিবর্তন হবে না (যেমন versioned static file, `app.a1b2c3.js`), তাই revalidation-এর দরকার নেই।
 
@@ -556,7 +627,7 @@ Cache-Control: public, max-age=3600, s-maxage=86400
 Cache-Control: public, max-age=31536000, immutable
 
 # Example: API response - cache at CDN for 1 day, browser doesn't cache
-Cache-Control: private, s-maxage=86400, max-age=0
+Cache-Control: public, s-maxage=86400, max-age=0
 ```
 
 ### How do you invalidate a CDN cache for a specific resource?
@@ -574,7 +645,7 @@ aws cloudfront create-invalidation \
 
 2. **Cache Busting (Versioned URL/Filename)**: এটা সবচেয়ে বেশি ব্যবহৃত এবং সবচেয়ে নির্ভরযোগ্য কৌশল — file-এর নামে একটা version/hash যোগ করে দেওয়া হয় (যেমন `style.css?v=2` বা `style.a1b2c3.css`)। যখন content পরিবর্তন হয়, তখন নতুন version/hash-সহ একটা **সম্পূর্ণ নতুন URL** তৈরি হয়, ফলে CDN সেটাকে "নতুন resource" হিসেবে treat করে এবং পুরনো cache-এর সাথে কোনো conflict হয় না (পুরনো cache নিজে থেকেই TTL শেষ হলে expire হয়ে যায়, কিন্তু নতুন request নতুন URL-এই যায়)।
 
-3. **Short TTL + Background Revalidation**: gুরুত্বপূর্ণ/ঘন ঘন পরিবর্তনশীল content-এর জন্য ইচ্ছাকৃতভাবে ছোট TTL সেট করা, যাতে বেশি সময় stale data serve না হয়।
+3. **Short TTL + Background Revalidation**: গুরুত্বপূর্ণ/ঘন ঘন পরিবর্তনশীল content-এর জন্য ইচ্ছাকৃতভাবে ছোট TTL সেট করা, যাতে বেশি সময় stale data serve না হয়।
 
 4. **Tag-based/Surrogate Key Invalidation**: কিছু আধুনিক CDN (Fastly-এর Surrogate Keys, Cloudflare Cache Tags) একাধিক resource-কে একটা "tag" দিয়ে group করার সুবিধা দেয়, যাতে একবারে সেই tag-যুক্ত সব resource invalidate করা যায় (যেমন একটা product আপডেট হলে, সেই product-সম্পর্কিত সব cached page/API response একসাথে purge করা)।
 

@@ -20,30 +20,30 @@ flowchart LR
 
 ## Core learning path
 
-1. [Fundamentals and Interview Approach](./fundamentals-and-approach/)
-2. [Scalability](./scalability/)
-3. [Databases](./databases/)
-4. [Caching](./caching/)
-5. [Messaging and Queues](./messaging-queues/)
-6. [API Design](./api-design/)
+1. [Fundamentals and Interview Approach](./1-fundamentals-and-approach/index.md)
+2. [Scalability](./2-scalability/index.md)
+3. [Databases](./3-databases/index.md)
+4. [Caching](./4-caching/index.md)
+5. [Messaging and Queues](./5-messaging-queues/index.md)
+6. [API Design](./6-api-design/index.md)
 
 এখানে requirements, capacity estimation, stateless scaling, data model, cache strategy, asynchronous processing এবং external contract-এর ভিত্তি তৈরি হবে।
 
 ## Distributed architecture
 
-1. [Distributed Systems](./distributed-systems/)
-2. [Microservices](./microservices/)
-3. [Storage Systems](./storage-systems/)
-4. [Real-World System Designs](./real-world-systems/)
+1. [Distributed Systems](./7-distributed-systems/index.md)
+2. [Microservices](./8-microservices/index.md)
+3. [Storage Systems](./9-storage-systems/index.md)
+4. [Real-World System Designs](./10-real-world-systems/index.md)
 
 এই অংশে consistency, partitioning, replication, coordination, service boundary এবং workload-specific architecture নিয়ে practice করুন।
 
 ## Production readiness
 
-1. [Reliability and Fault Tolerance](./reliability-fault-tolerance/)
-2. [Security](./security/)
-3. [Observability and Monitoring](./observability/)
-4. [Cloud Infrastructure](./cloud-infrastructure/)
+1. [Reliability and Fault Tolerance](./11-reliability-fault-tolerance/index.md)
+2. [Security](./12-security/index.md)
+3. [Observability and Monitoring](./13-observability/index.md)
+4. [Cloud Infrastructure](./14-cloud-infrastructure/index.md)
 
 একটি design production-ready তখনই, যখন dependency failure, overload, data loss, unauthorized access এবং incident diagnosis-এর পরিকল্পনা থাকে।
 

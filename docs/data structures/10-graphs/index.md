@@ -150,6 +150,35 @@ adj[0].push_back({1, 10});
 adj[0].push_back({2, 5});
 ```
 
+### What counting facts about graphs are commonly asked (handshaking, max edges, Cayley, matrix sizes)?
+
+উপরের example graph (edges: 0-1, 0-2, 1-2, 1-3, 2-3; `V = 4`, `E = 5`) দিয়ে যাচাই:
+
+| Fact | Formula | Example-এ যাচাই |
+|---|---|---|
+| **Handshaking lemma** | `Σ deg(v) = 2E` (প্রতিটি edge দুই endpoint-এ 1 করে degree দেয়) | deg = 2, 3, 3, 2 → sum 10 = `2 × 5` |
+| Odd-degree vertex সংখ্যা | সবসময় **even** (কারণ মোট sum even) | odd-degree vertex = 1, 2 → 2টি |
+| Directed graph-এ | `Σ in-deg = Σ out-deg = E` | — |
+| Max edge (simple undirected) | `V(V-1)/2` (complete graph `K_V`) | `V = 4` → 6; `V = 5` → 10 |
+| Max edge (simple directed) | `V(V-1)` | `V = 5` → 20 |
+| Spanning tree-এ edge | `V - 1` | `V = 4` → 3 |
+| **Cayley's formula** | `K_n`-এর labelled spanning tree = `n^(n-2)` | `n = 3` → 3; `n = 4` → 16 |
+| Adjacency matrix size | `V × V` | `4 × 4` = 16 cell |
+| Incidence matrix size | `V × E` (প্রতিটি column-এ ঠিক দুটি 1, undirected-এ) | `4 × 5` = 20 cell |
+| Simple undirected graph সংখ্যা (labelled `V` vertex) | `2^(V(V-1)/2)` | `V = 3` → `2^3 = 8` |
+
+```text
+Incidence matrix (rows = vertex, columns = edge):
+        e1(0-1) e2(0-2) e3(1-2) e4(1-3) e5(2-3)
+  0:      1       1       0       0       0
+  1:      1       0       1       1       0
+  2:      0       1       1       0       1
+  3:      0       0       0       1       1
+Row sum = degree (2, 3, 3, 2), column sum = 2
+```
+
+**Exam trap:** Self-loop একটি vertex-এর degree-তে **2** যোগ করে; আর Cayley-এর `n^(n-2)` শুধু **labelled** complete graph `K_n`-এর জন্য — unlabelled tree বা অন্য graph-এর spanning tree count এতে আসে না।
+
 
 ## 61. What is the difference between a directed graph and an undirected graph?
 
@@ -163,7 +192,9 @@ Meaning:
 0 -> 1
 1 -> 0
 ```
-##### বাস্তব উদাহরণ:
+
+#### বাস্তব উদাহরণ:
+
 - **Facebook Friendship**: A, B-এর friend হলে B-ও A-এর friend
 - **Road Network** (two-way road-এর ক্ষেত্রে): দুই দিকেই যাতায়াত সম্ভব
 - **Computer Network**: দুইটি device-এর মধ্যে direct connection
@@ -177,7 +208,9 @@ Directed:
 Meaning:
 0 -> 1 only
 ```
-##### বাস্তব উদাহরণ:
+
+#### বাস্তব উদাহরণ:
+
 - **Twitter/Instagram Follow System**: A, B-কে follow করলেও B, A-কে follow নাও করতে পারে
 - **Web Page Links**: Page A-তে Page B-এর link থাকলেই B-তে A-এর link থাকা বাধ্যতামূলক নয়
 - **Task Dependency (DAG)**: Task A সম্পন্ন হওয়ার পর Task B শুরু হবে
@@ -228,6 +261,7 @@ vector<vector<pair<int, int>>> adj(n);
 adj[0].push_back({1, 5}); // 0 -> 1, weight 5
 adj[0].push_back({2, 2}); // 0 -> 2, weight 2
 ```
+
 #### কীভাবে এটি Traversal Algorithm পাল্টায়:
 
 | বিষয় | Unweighted Graph | Weighted Graph |
@@ -240,9 +274,10 @@ adj[0].push_back({2, 2}); // 0 -> 2, weight 2
 > **MST precision:** Unweighted graph-কেও সব edge-এর weight `1` ধরে MST define করা যায়। তখন connected graph-এর যেকোনো spanning tree-এর total weight `V-1`, তাই optimizationটি trivial হলেও MST “প্রযোজ্য নয়” নয়।
 
 ### What is a multigraph, and where might it appear in real systems?
+
 **Multigraph** হলো এমন একটি graph, যেখানে **দুইটি নির্দিষ্ট vertex-এর মধ্যে একাধিক (multiple) edge** থাকতে পারে। সাধারণ (simple) graph-এ দুই vertex-এর মধ্যে সর্বোচ্চ **একটি** edge থাকে, কিন্তু multigraph-এ এই নিয়ম শিথিল।
 
-```
+```text
 A ═══ B     (A ও B-এর মধ্যে ৩টি আলাদা edge)
   ╲╱
   ╱╲
@@ -283,6 +318,7 @@ flowchart TB
 
 **DFS** হলো একটি graph traversal algorithm, যা একটি path ধরে যতদূর সম্ভব **গভীরে (depth-wise)** চলে যায়, তারপর **backtrack** করে অন্য path explore করে।
 **Data Structure: Stack (recursive call stack অথবা explicit stack)**
+
 ```cpp
 
 // Recursive DFS
@@ -310,14 +346,14 @@ void dfs(int curr, vector<list<int>>& adjList, vector<bool>& visited) {
 | **Topological Sort** | **DFS** | Post-order finish time ব্যবহার করে ordering পাওয়া যায় |
 | **Maze/Puzzle Solving** (একটি path খুঁজে বের করা) | **DFS** | কম memory লাগে, deep path দ্রুত explore করে |
 | **Level-order প্রয়োজন হলে** (যেমন social network-এ "k-degree connection") | **BFS** | স্বাভাবিকভাবেই level ধরে ধরে কাজ করে |
-| **Minimum Spanning Tree, Network Flow-related Problem** | **DFS/BFS উভয়ই ব্যবহৃত হয়** | Algorithm-ভেদে ভিন্ন (Prim's-এ BFS-এর মতো priority queue, Kruskal's-এ Union-Find) |
+| **Minimum Spanning Tree, Network Flow-related Problem** | **Plain BFS/DFS নয়** (Network Flow-এ BFS/DFS augmenting path খোঁজে) | MST-এ Prim (priority queue) বা Kruskal (Union-Find); Ford-Fulkerson-এ DFS, Edmonds-Karp-এ BFS |
 
 
 ### What is the time and space complexity of BFS and DFS?
 
 | বিষয় | BFS | DFS |
 |---|---|---|
-| **Time Complexity** | **O(V + E)** | **O(V + E)** |
+| **Time Complexity** | **O(V + E)** (adjacency list); matrix-এ **O(V^2)** | **O(V + E)** (adjacency list); matrix-এ **O(V^2)** |
 | **Space Complexity (Adjacency List)** | **O(V)** — queue-তে worst case সব vertex থাকতে পারে | **O(V)** — recursion stack (বা explicit stack) worst case সব vertex ধারণ করতে পারে |
 | **Space Complexity (Adjacency Matrix)** | **O(V)** | **O(V)** |
 
@@ -359,7 +395,7 @@ vector<int> bfsShortestPath(int source, vector<list<int>>& adjList, int n) {
 
 #### কেন এটি সঠিক Shortest Path দেয়:
 
-```
+```text
        A
       / \
      B   C
@@ -375,6 +411,7 @@ vector<int> bfsShortestPath(int source, vector<list<int>>& adjList, int n) {
 যেহেতু BFS একটি **queue (FIFO)** ব্যবহার করে সব node একই level-এ **একসাথে** process করে, তাই কোনো node-এ **আগে যে distance দিয়ে পৌঁছানো হয়, সেটিই সবসময় ন্যূনতম (shortest)** — এরপর যদি সেই node-এ আবার পৌঁছানোর চেষ্টা করা হয় (longer path দিয়ে), তা simply **ignore** করা হয় (`dist[neighbor] == -1` check-এর মাধ্যমে)।
 
 #### Path Reconstruction (actual path বের করতে চাইলে):
+
 ```cpp
 vector<int> parent(n, -1);
 
@@ -404,6 +441,7 @@ vector<int> getPath(int target, vector<int>& parent) {
 **Connected Component** হলো একটি graph-এর এমন একটি **subgraph**, যেখানে যেকোনো দুইটি vertex-এর মধ্যে একটি **path** আছে, কিন্তু সেই subgraph-এর বাইরের কোনো vertex-এর সাথে সংযোগ নেই।
 
 #### মূল Logic:
+
 প্রতিটি **unvisited** vertex থেকে একটি নতুন DFS **শুরু** করা হয়। একটি সম্পূর্ণ DFS call, একটি সম্পূর্ণ **connected component**-কে cover করে (যেহেতু DFS তার reachable সব vertex visit করে ফেলে)। যতবার নতুন DFS শুরু করতে হয়, ততগুলোই connected component।
 
 ```cpp
@@ -436,9 +474,9 @@ vector<vector<int>> findConnectedComponents(vector<list<int>>& adjList, int n) {
 
 এই implementation undirected graph-এর connected components-এর জন্য। Directed graph-এ direction ignore করে weak components, অথবা Tarjan/Kosaraju দিয়ে strongly connected components আলাদাভাবে বের করতে হয়।
 
-```
+```text
 Component 1:  0 - 1     Component 2:  3 - 4     Component 3: 5
-              |
+              | /
               2
 ```
 
@@ -453,6 +491,7 @@ Component 1:  0 - 1     Component 2:  3 - 4     Component 3: 5
 ```
 
 #### কীভাবে কাজ করে ধাপে ধাপে:
+
 1. `visited = [false, false, false, false, false, false]` দিয়ে শুরু
 2. `i = 0` থেকে unvisited পাওয়ায়, DFS শুরু হয় → `0, 1, 2` সব visit হয়ে যায় (Component 1 তৈরি)
 3. `i = 1, 2` — already visited, skip
@@ -461,12 +500,43 @@ Component 1:  0 - 1     Component 2:  3 - 4     Component 3: 5
 6. `i = 5` unvisited, নতুন DFS শুরু → শুধু `5` (Component 3, কারণ এর কোনো edge নেই)
 
 #### Complexity:
+
 | Complexity | মান |
 |---|---|
 | **Time** | **O(V + E)** — প্রতিটি vertex ও edge ঠিক একবার visit হয়, outer loop-সহ |
 | **Space** | **O(V)** — visited array এবং recursion stack-এর জন্য |
 
 > 🎯 **সারকথা:** **BFS** ব্যবহার করা হয় যখন **shortest path (unweighted)** বা **level-wise processing** প্রয়োজন, এবং এটি **Queue** ব্যবহার করে; **DFS** ব্যবহার করা হয় যখন **path existence, connectivity, cycle detection** ইত্যাদি "গভীরে গিয়ে সম্পূর্ণ explore করা" ধরনের সমস্যা সমাধান করতে হয়, এবং এটি **Stack (recursion)** ব্যবহার করে। উভয়েরই Time complexity **O(V+E)**, কিন্তু ব্যবহারের ধরন এবং internal data structure ভিন্ন — এই পার্থক্যটাই নির্ধারণ করে কোন সমস্যায় কোনটি বেছে নেওয়া উচিত।
+
+### What is the cost of BFS/DFS when the graph is stored as an adjacency matrix?
+
+Adjacency matrix-এ কোনো vertex `u`-এর neighbor খুঁজতে পুরো row `matrix[u][0..V-1]` scan করতে হয় — neighbor কম হোক বা বেশি, প্রতি vertex-এ `O(V)` কাজ। প্রতিটি vertex একবার করে process হয়, তাই:
+
+| Representation | Neighbor খোঁজা (প্রতি vertex) | BFS/DFS মোট time | Extra space (visited + queue/stack) |
+|---|---|---|---|
+| Adjacency list | `O(deg(u))` | `O(V + E)` | `O(V)` |
+| Adjacency matrix | `O(V)` | `O(V^2)` | `O(V)` (matrix নিজেই `O(V^2)`) |
+
+**Numerical:** `V = 1000`, `E = 2000` (sparse graph)
+
+| | Operation (প্রায়) |
+|---|---|
+| List-based BFS | `V + 2E = 1000 + 4000 = 5000` (undirected-এ প্রতিটি edge দুইবার) |
+| Matrix-based BFS | `V^2 = 1,000,000` |
+
+```cpp
+// Matrix-based BFS: প্রতিটি u-এর জন্য পুরো row scan → O(V^2)
+for (int v = 0; v < n; v++) {
+    if (matrix[u][v] && !visited[v]) {
+        visited[v] = true;
+        q.push(v);
+    }
+}
+```
+
+Dense graph-এ (`E ≈ V^2`) দুটোই `O(V^2)`, তাই সেখানে matrix খারাপ নয়।
+
+**Exam trap:** MCQ-তে "BFS-এর time complexity" প্রশ্নে representation উল্লেখ থাকলে উত্তর বদলায় — list হলে `O(V + E)`, matrix হলে `O(V^2)`; DFS-এর জন্যও একই।
 
 ## 63. How do you detect a cycle in a graph?
 
@@ -727,10 +797,10 @@ Shortest path problem graph type অনুযায়ী solve করা হয
 
 ```text
 0 --(4)-- 1
-|         |
-(1)      (2)
-|         |
-2 --(1)-- 1
+ \       /
+ (1)   (1)
+   \   /
+     2
 
 Shortest 0 -> 1:
 0 -> 2 -> 1 cost = 2
@@ -870,6 +940,49 @@ Floyd-Warshall শেষে যদি dist[i][i] < 0 হয়,
 তাহলে negative cycle আছে।
 ```
 
+### How does a Dijkstra dry run look step by step, and how does the array version compare with the heap version?
+
+Undirected graph, source `A`:
+
+```text
+        A
+      /   \
+   (4)     (1)
+    /       \
+   B --(2)-- C
+   |         |
+  (1)       (5)
+   |         |
+   D --------+
+   |
+  (3)
+   |
+   E
+
+Edges: A-B 4, A-C 1, C-B 2, B-D 1, C-D 5, D-E 3
+```
+
+প্রতি step-এ সবচেয়ে ছোট `dist`-এর unvisited vertex pick করে তার neighbor relax করা হয় (`∞` = এখনো পৌঁছানো যায়নি):
+
+| Step | Pick (finalize) | A | B | C | D | E | কী update হলো |
+|---|---|---|---|---|---|---|---|
+| 0 | — | 0 | ∞ | ∞ | ∞ | ∞ | initial |
+| 1 | A | 0 | 4 | 1 | ∞ | ∞ | B = 4, C = 1 |
+| 2 | C | 0 | **3** | 1 | 6 | ∞ | B: `1+2 = 3 < 4`, D = `1+5 = 6` |
+| 3 | B | 0 | 3 | 1 | **4** | ∞ | D: `3+1 = 4 < 6` |
+| 4 | D | 0 | 3 | 1 | 4 | 7 | E = `4+3 = 7` |
+| 5 | E | 0 | 3 | 1 | 4 | 7 | done |
+
+Final shortest path: `A→C` 1, `A→C→B` 3, `A→C→B→D` 4, `A→C→B→D→E` 7 (parent: B←C, C←A, D←B, E←D)।
+
+| Version | Min খোঁজা | Relax | মোট time | কখন ভালো |
+|---|---|---|---|---|
+| Array (linear scan) | প্রতি step `O(V)`, মোট `O(V^2)` | `O(1)` each, মোট `O(E)` | `O(V^2 + E) = O(V^2)` | **Dense** graph (`E ≈ V^2`), adjacency matrix |
+| Binary heap | `O(log V)` pop | `O(log V)` push | `O((V + E) log V)` | **Sparse** graph, adjacency list |
+| Fibonacci heap (theory) | `O(log V)` amortized | `O(1)` amortized decrease-key | `O(E + V log V)` | theoretical bound |
+
+**Exam trap:** Dense graph-এ heap version `O(V^2 log V)` হয়ে array version (`O(V^2)`)-এর চেয়ে ধীর হতে পারে; আর dry run-এ একবার finalize হওয়া vertex (যেমন step 2-এর পর C) আর কখনো update হয় না।
+
 
 ## 66. What is a minimum spanning tree (MST), and how do Prim's and Kruskal's algorithms differ?
 
@@ -903,7 +1016,7 @@ Total cost = 19
 |---|---|---|
 | Approach | vertex/tree grow করে | edge sort করে নেয় |
 | Data structure | min-heap | DSU/Union-Find |
-| Good for | dense graph | sparse graph |
+| Good for | dense graph (array-based `O(V^2)` version) | sparse graph |
 | Graph input | adjacency list/matrix | edge list |
 
 Prim using min-heap:
@@ -1040,7 +1153,7 @@ DSU optimization:
 - graph sparse
 - edge list already আছে
 - edges sort করে process করা সহজ
-- MST forest দরকার disconnected graph এর জন্য
+- MST forest দরকার disconnected graph এর জন্য (তখন code-এর `edgesUsed != n - 1` check বাদ দিতে হবে)
 
 Complexity:
 
@@ -1048,6 +1161,37 @@ Complexity:
 Prim with heap: O(E log V)
 Kruskal: O(E log E), usually O(E log V)
 ```
+
+### How does a Prim's algorithm dry run look step by step?
+
+Dijkstra dry run-এর একই graph (A-B 4, A-C 1, C-B 2, B-D 1, C-D 5, D-E 3), start `A`। পার্থক্য: Prim-এ `key[v]` = tree থেকে `v`-তে আসার **একটি edge-এর** ন্যূনতম weight (Dijkstra-এর মতো মোট path cost নয়)।
+
+| Step | Pick (tree-তে যোগ) | Edge যোগ হলো | key A | key B | key C | key D | key E |
+|---|---|---|---|---|---|---|---|
+| 0 | — | — | 0 | ∞ | ∞ | ∞ | ∞ |
+| 1 | A | — (start) | 0 | 4 | 1 | ∞ | ∞ |
+| 2 | C | A-C (1) | 0 | **2** | 1 | 5 | ∞ |
+| 3 | B | C-B (2) | 0 | 2 | 1 | **1** | ∞ |
+| 4 | D | B-D (1) | 0 | 2 | 1 | 1 | 3 |
+| 5 | E | D-E (3) | 0 | 2 | 1 | 1 | 3 |
+
+```text
+MST:
+   A
+    \ (1)
+     C --(2)-- B --(1)-- D --(3)-- E
+
+Total weight = 1 + 2 + 1 + 3 = 7   (V - 1 = 4 edges)
+```
+
+Kruskal একই graph-এ edge sort করে (1, 1, 2, 3, 4, 5) নিলে A-C, B-D, C-B, D-E নেয় এবং A-B (4), C-D (5) cycle তৈরি করায় বাদ দেয় — একই total 7।
+
+| Version | Time |
+|---|---|
+| Array/matrix (min key linear scan) | `O(V^2)` — dense graph-এ ভালো |
+| Binary heap + adjacency list | `O(E log V)` — sparse graph-এ ভালো |
+
+**Exam trap:** Prim-এর step 2-এ D-এর key 5 (শুধু C-D edge), Dijkstra-এর মতো 6 নয় — MST-এর key আর shortest-path distance গুলিয়ে ফেলবেন না; আর MST unique হয় যদি সব edge weight আলাদা হয়।
 
 
 ## 67. What are strongly connected components (SCCs), and how are they found?
@@ -1160,7 +1304,7 @@ vector<vector<int>> kosarajuSCC(vector<vector<int>>& adj) {
 **Tarjan's algorithm** এক DFS traversal এ SCC বের করে। এটা `disc` এবং `low` value maintain করে।
 
 - `disc[u]`: node `u` first visit time
-- `low[u]`: `u` থেকে reachable smallest discovery time
+- `low[u]`: `u`-এর DFS subtree থেকে (stack-এ থাকা কোনো node-এ সর্বোচ্চ একটি back edge সহ) reachable smallest discovery time
 - যদি `low[u] == disc[u]`, তাহলে `u` একটা SCC এর root
 
 ```cpp

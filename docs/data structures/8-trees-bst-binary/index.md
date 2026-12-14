@@ -15,7 +15,7 @@ title: 'Binary Search Tree'
 - তার **right subtree**-এর সব node-এর value, **N**-এর value থেকে **বড়** (`> N`) হতে হবে
 - এই একই rule তার **left subtree** এবং **right subtree**-এর প্রতিটি node-এর জন্যও **recursively** সত্য হতে হবে (শুধু immediate children-এর জন্য নয়, পুরো subtree-এর জন্য)
 
-```
+```text
         8
        / \
       3   10
@@ -90,13 +90,11 @@ BST শুধু ordering property maintain করে। Balanced BST ordering �
 | বিষয় | সাধারণ BST | Balanced BST |
 |---|---|---|
 | **সংজ্ঞা** | শুধু **ordering property** (left < node < right) মেনে চলে | Ordering property + প্রতিটি node-এর left ও right subtree-এর **height পার্থক্য সীমিত** (সাধারণত সর্বোচ্চ 1) রাখে |
-| **Structure** | যেকোনো shape-এ থাকতে পারে, এমনকি একদম **skewed** (linked-list-এর মতো) হতে পারে | সবসময় tুলনামূলকভাবে **সুষম (symmetric)** shape বজায় রাখে |
+| **Structure** | যেকোনো shape-এ থাকতে পারে, এমনকি একদম **skewed** (linked-list-এর মতো) হতে পারে | সবসময় তুলনামূলকভাবে **সুষম (height-balanced)** shape বজায় রাখে |
 | **Worst Case Height** | **O(n)** — যদি sorted order-এ data insert করা হয়, তাহলে tree একদিকে skewed হয়ে যায় | **O(log n)** — balance বজায় রাখার কারণে height সবসময় নিয়ন্ত্রিত থাকে |
 | **Search/Insert/Delete Time (Worst Case)** | **O(n)** | **O(log n)** |
 | **অতিরিক্ত কাজ প্রয়োজন কিনা** | না, শুধু normal insert/delete করলেই হয় | হ্যাঁ, insert/delete-এর পর **rotation**-এর মাধ্যমে balance বজায় রাখতে হয় |
 | **উদাহরণ** | সাধারণ, unbalanced BST | **AVL Tree**, **Red-Black Tree** |
-
-
 
 ## 49. How do you search, insert, and delete a node in a BST?
 
@@ -113,7 +111,7 @@ flowchart TD
     Del --> Two[Two children: replace with successor or predecessor]
 ```
 
-BST-এর তিনটি মূল operation-ই তার **ordering property** (`left < node < right`) ব্যবহার করে কাজ করে, যার কারণে প্রতিটি ধাপে **half of the tree** ignore করা যায় (অনেকটা Binary Search-এর মতো)।
+BST-এর তিনটি মূল operation-ই তার **ordering property** (`left < node < right`) ব্যবহার করে কাজ করে, যার কারণে (balanced tree-তে) প্রতিটি ধাপে **half of the tree** ignore করা যায় (অনেকটা Binary Search-এর মতো)।
 
 
 **1️⃣ Search Operation**: Root থেকে শুরু করে, target value-এর সাথে current node-এর value compare করা হয়:
@@ -155,7 +153,7 @@ Node* insertBST(Node* root, int key) {
 
 **3️⃣ Delete Operation**
 
-Delete করা সবচেয়ে **জটিল (tricky)** operation, কারণ node মুছে ফেলার পরেও BST-এর **ordering property** বজায় রাখতে হয়। এখানে **৩টি case** হতে পারে:
+Delete করা সবচেয়ে **জটিল (tricky)** operation, কারণ node মুছে ফেলার পরেও BST-এর **ordering property** বজায় রাখতে হয়। এখানে **3টি case** হতে পারে:
 
 ```cpp
 Node* findMin(Node* root) {
@@ -206,24 +204,26 @@ Node* deleteBST(Node* root, int key) {
 1. **In-order Successor** অথবা **In-order Predecessor** খুঁজে বের করা:
    - **In-order Successor** = right subtree-এর মধ্যে সবচেয়ে **ছোট (leftmost)** value
    - **In-order Predecessor** = left subtree-এর মধ্যে সবচেয়ে **বড় (rightmost)** value
-   
+
 2. Delete করতে চাওয়া node-এর value-কে সেই **successor** (বা predecessor)-এর value দিয়ে **replace** করা
 
 3. এরপর সেই successor node-টিকে তার **আসল অবস্থান** থেকে delete করা (যেহেতু successor সবসময় leftmost হয়, তার **কোনো left child থাকে না**, তাই এটি delete করা সহজ — এটি হয় Case 1 নয়তো Case 2-তে পড়ে যায়)
 
 #### কেন এটি কাজ করে:
+
 **In-order Successor** (right subtree-এর সবচেয়ে ছোট value) সবসময় deleted node-এর জায়গায় বসালে BST-এর property বজায় থাকে, কারণ:
 - এটি deleted node-এর **left subtree**-এর সব value থেকে **বড়** (যেহেতু right subtree-এর অংশ)
 - এটি deleted node-এর **right subtree**-এর বাকি সব value থেকে **ছোট বা সমান** (যেহেতু এটি right subtree-এর মধ্যে সবচেয়ে ছোট)
 
-```
+```text
 Delete করার আগে:              Delete করার পরে (10 delete):
         10                              12
        /  \                            /  \
       5    15                         5    15
-          /  \                            /
-        12    20                        (12-এর জায়গায় বসলো,
-                                          তারপর 12 নিজে delete হলো)
+          /  \                               \
+        12    20                              20
+
+(12 root-এর জায়গায় বসলো, তারপর 15-এর left থেকে মূল 12 node delete হলো)
 ```
 
 এখানে `10`-কে delete করতে হলে, তার **right subtree** (`15, 12, 20`)-এর মধ্যে সবচেয়ে ছোট value `12`-কে খুঁজে বের করে root-এর জায়গায় বসানো হয়েছে, এবং তারপর মূল `12` node-টিকে তার আসল জায়গা থেকে মুছে ফেলা হয়েছে।
@@ -251,6 +251,7 @@ flowchart TD
     Check -->|yes| Right[Validate right with lower bound = value]
     Left & Right --> Valid[Valid only if both subtrees pass]
 ```
+
 একটি Binary Tree কে **valid BST** বলা যাবে তখনই, যখন তার **প্রতিটি node**-এর জন্য পুরো **left subtree**-এর সব value তার চেয়ে ছোট এবং পুরো **right subtree**-এর সব value তার চেয়ে বড় হয় — এই rule শুধু immediate children-এর জন্য নয়, বরং পুরো subtree-এর **প্রতিটি node**-এর জন্য সত্য হতে হবে।
 
 
@@ -269,7 +270,7 @@ bool isValidBST_Wrong(TreeNode* root) {
 }
 ```
 
-```
+```text
         10
        /  \
       5    15
@@ -295,7 +296,7 @@ bool isValidBST_Wrong(TreeNode* root) {
 #include <bits/stdc++.h>
 using namespace std;
 
-bool isValidBST(TreeNode* root, long minVal = LONG_MIN, long maxVal = LONG_MAX) {
+bool isValidBST(TreeNode* root, long long minVal = LLONG_MIN, long long maxVal = LLONG_MAX) {
     // Base case: empty tree সবসময় valid
     if (root == nullptr) return true;
     
@@ -322,7 +323,7 @@ bool isValidBST(TreeNode* root, long minVal = LONG_MIN, long maxVal = LONG_MAX) 
 
 **উপরের ভুল উদাহরণ এই পদ্ধতিতে কীভাবে সঠিকভাবে ধরা পড়ে:**
 
-```
+```text
         10   range: (-∞, +∞)
        /  \
       5    15   range: (10, +∞)
@@ -369,7 +370,7 @@ tree.insert(5);
 
 তাহলে tree-টি এমন দেখাবে:
 
-```
+```text
 1
  \
   2
@@ -415,7 +416,7 @@ tree.insert(5);
 |---|---|---|
 | **AVL Tree** | প্রতিটি node-এর balance factor **strictly** `-1, 0, +1`-এর মধ্যে রাখে (strict balancing) | **O(log n)**, সবচেয়ে কড়া balance |
 | **Red-Black Tree** | প্রতিটি node-কে **Red** বা **Black** হিসেবে **color** করে এবং কিছু **coloring rules** মেনে চলে (কিছুটা relaxed balancing) | **O(log n)**, তবে AVL-এর চেয়ে rotation কম লাগে |
-| **B-Tree / B+ Tree** | একাধিক child ও key রাখার মাধ্যমে tree-কে **wide এবং shallow** রাখে | **O(log n)**, বিশেষভাবে disk-based storage-এর জন্য উপযোগী |
+| **B-Tree / B+ Tree** | একাধিক child ও key রাখার মাধ্যমে tree-কে **wide এবং shallow** রাখে (এটি BST নয়, multi-way search tree) | **O(log n)** (আরও নির্দিষ্টভাবে `O(log_m n)`), বিশেষভাবে disk-based storage-এর জন্য উপযোগী |
 
 #### Time Complexity Guarantee:
 
@@ -426,6 +427,51 @@ tree.insert(5);
 | Delete | O(n) | **O(log n)** |
 
 > 🎯 **সারকথা:** সাধারণ BST-এর performance সম্পূর্ণভাবে **insertion order**-এর উপর নির্ভরশীল — sorted বা প্রায়-sorted data দিলে এটি skewed হয়ে **O(n)** performance-এ নেমে যায়। এই সমস্যার সমাধান হলো **Self-Balancing Tree**, যা প্রতিটি insert/delete-এর পর **rotation** ব্যবহার করে tree-এর height সবসময় **O(log n)**-এ বজায় রাখে, ফলে input pattern যাই হোক না কেন, performance সবসময় **guaranteed এবং predictable** থাকে।
+
+### What are B-trees and B+ trees of order m, and why do databases use B+ trees?
+
+**B-tree** হলো self-balancing **multi-way search tree** — প্রতিটি node-এ একাধিক key ও child থাকে এবং সব leaf একই level-এ থাকে। Order `m` (Knuth definition: একটি node-এর সর্বোচ্চ child সংখ্যা) হলে:
+
+| Node | Children | Keys |
+|---|---|---|
+| Root (leaf না হলে) | কমপক্ষে 2, সর্বোচ্চ `m` | কমপক্ষে 1, সর্বোচ্চ `m - 1` |
+| Internal (non-root) | কমপক্ষে `⌈m/2⌉`, সর্বোচ্চ `m` | কমপক্ষে `⌈m/2⌉ - 1`, সর্বোচ্চ `m - 1` |
+| Leaf | 0 | কমপক্ষে `⌈m/2⌉ - 1`, সর্বোচ্চ `m - 1` |
+
+Order 5 হলে: internal node-এ 3 থেকে 5 child এবং 2 থেকে 4 key।
+
+**Insertion with split (order 3, অর্থাৎ max 2 key):** key leaf-এ বসানো হয়; key সংখ্যা `m` হয়ে overflow হলে **median key parent-এ উঠে যায়** এবং node দুই ভাগ হয়। Root split হলে height 1 বাড়ে।
+
+| Insert | Tree (`[keys]`, children বন্ধনীতে) | কী ঘটলো |
+|---|---|---|
+| 10, 20 | `[10,20]` | leaf-এ জায়গা আছে |
+| 30 | `[20]` → (`[10]` `[30]`) | `[10,20,30]` overflow, 20 উপরে |
+| 40 | `[20]` → (`[10]` `[30,40]`) | — |
+| 50 | `[20,40]` → (`[10]` `[30]` `[50]`) | `[30,40,50]` split, 40 উপরে |
+| 60 | `[20,40]` → (`[10]` `[30]` `[50,60]`) | — |
+| 70 | `[40]` → (`[20]` `[60]`) | `[50,60,70]` split → 60 উপরে → root `[20,40,60]` split → 40 নতুন root |
+
+```text
+Final B-tree (order 3):
+                [40]
+              /      \
+          [20]        [60]
+          /  \        /  \
+       [10]  [30]  [50]  [70]
+```
+
+| বিষয় | B-tree | B+ tree |
+|---|---|---|
+| Data/record pointer | সব node-এ (internal + leaf) | শুধু **leaf**-এ |
+| Internal node | key + data | শুধু routing key (copy) |
+| Leaf link | নেই | leaf-গুলো **linked list** দিয়ে যুক্ত |
+| Range query | in-order traversal লাগে, ধীর | প্রথম leaf খুঁজে linked list ধরে scan, দ্রুত |
+| Search শেষ হয় | যেকোনো level-এ হতে পারে | সবসময় leaf-এ (uniform cost) |
+| Fan-out | কম (internal node-এ data থাকে) | বেশি → height কম |
+
+**Database কেন B+ tree ব্যবহার করে:** একটি node = একটি disk page; internal node-এ data না থাকায় fan-out বেশি (ধরুন 100) — height 3 হলেই প্রায় `100^3 = 10^6` leaf page পর্যন্ত পৌঁছানো যায়, অর্থাৎ 3-4টি disk I/O-তে lookup হয়। আর linked leaf দিয়ে `BETWEEN`, `ORDER BY` ধরনের range scan sequential I/O-তে হয়।
+
+**Exam trap:** "Order" এর definition বই ভেদে আলাদা — Knuth-এ order = max children (`m`), Cormen-এ **minimum degree** `t` (key `t-1` থেকে `2t-1`, child `t` থেকে `2t`)। প্রশ্নে কোন definition তা দেখে নিন।
 
 ## 52. What are self-balancing BSTs, such as AVL trees and Red-Black trees?
 
@@ -528,10 +574,83 @@ Height: 3
 
 | Property | AVL Tree | Red-Black Tree |
 |---|---|---|
-| Balance | stricter (`|balance factor| ≤ 1`) | relaxed color/black-height rules |
+| Balance | stricter (`\|balance factor\| ≤ 1`) | relaxed color/black-height rules |
 | Search | often slightly faster | guaranteed `O(log n)` |
 | Updates | rotations বেশি হতে পারে | সাধারণত rotations কম |
 | Common use | lookup-heavy indexes | ordered maps/sets, kernels, runtimes |
+
+### How does AVL insertion handle all four rotation cases (LL, RR, LR, RL), step by step?
+
+Sequence `10, 20, 30, 25, 28, 5, 4, 27, 26` insert করলে চারটি case-ই একবার করে ঘটে (উপরের `insertAvl` code-এর মতো logic দিয়ে node-এ যাচাই করা)। Balance factor (BF) = height(left) − height(right); প্রথম যে ancestor-এ `|BF| > 1` হয় সেখানেই rotation হয়।
+
+| Insert | Unbalanced node (BF) | Case | Rotation | Tree after (preorder-like form) |
+|---|---|---|---|---|
+| 10, 20 | — | — | — | `10(-, 20)` |
+| 30 | 10 (−2) | **RR** | 10-এ left rotate | `20(10, 30)` |
+| 25 | — | — | — | `20(10, 30(25, -))` |
+| 28 | 30 (+2) | **LR** | 25-এ left, তারপর 30-এ right rotate | `20(10, 28(25, 30))` |
+| 5 | — | — | — | `20(10(5, -), 28(25, 30))` |
+| 4 | 10 (+2) | **LL** | 10-এ right rotate | `20(5(4, 10), 28(25, 30))` |
+| 27 | — | — | — | `20(5(4, 10), 28(25(-, 27), 30))` |
+| 26 | 25 (−2) | **RL** | 27-এ right, তারপর 25-এ left rotate | `20(5(4, 10), 28(26(25, 27), 30))` |
+
+```text
+Final AVL tree:
+            20
+          /    \
+         5      28
+        / \    /  \
+       4  10  26   30
+             /  \
+            25   27
+```
+
+**AVL minimum-node recurrence:** height `h` (edge convention)-এর AVL tree-এ ন্যূনতম node সংখ্যা
+
+```text
+N(h) = N(h-1) + N(h-2) + 1,   N(0) = 1, N(1) = 2
+
+h    : 0  1  2  3  4   5   6
+N(h) : 1  2  4  7  12  20  33
+```
+
+অর্থাৎ 12টি node দিয়ে AVL tree-এর সর্বোচ্চ height 4; সাধারণভাবে AVL height ≤ প্রায় `1.44 log2 n`।
+
+**Exam trap:** কোন ancestor-এ rotation হবে তা root থেকে নয়, **inserted node থেকে উপরে উঠে প্রথম unbalanced node** থেকে ঠিক হয় (যেমন 26 insert করলে 20 বা 28 নয়, 25-এ RL হয়); আর node-count convention-এ base case `N(1) = 1, N(2) = 2`।
+
+### What are the five Red-Black tree properties, and how does it compare with AVL?
+
+Red-Black Tree হলো self-balancing BST যেখানে প্রতিটি node-এ একটি color bit থাকে:
+
+1. প্রতিটি node **red** অথবা **black**
+2. **Root** সবসময় black
+3. সব **leaf (NIL)** node black
+4. কোনো **red node-এর child red হতে পারে না** (পরপর দুটি red নেই)
+5. যেকোনো node থেকে তার descendant NIL leaf পর্যন্ত প্রতিটি path-এ **black node সংখ্যা (black-height) সমান**
+
+```text
+Valid RB tree (B = black, R = red):
+          13B
+         /    \
+       8R      17R
+      /  \     /  \
+    1B   11B 15B  25B
+
+13 থেকে যেকোনো NIL পর্যন্ত black node (13 বাদে, NIL সহ) = 2 → black-height সমান
+```
+
+এই নিয়মের ফলে সবচেয়ে লম্বা path, সবচেয়ে ছোট path-এর সর্বোচ্চ 2 গুণ হয়, তাই height ≤ `2 log2(n+1)`।
+
+| বিষয় | AVL Tree | Red-Black Tree |
+|---|---|---|
+| Balance rule | `abs(BF) ≤ 1` (strict) | 5টি color rule (relaxed) |
+| Max height | প্রায় `1.44 log2 n` | `2 log2(n+1)` |
+| Search | দ্রুততর (height কম) | একটু ধীর |
+| Insert rotation | সর্বোচ্চ 1টি (single/double) | সর্বোচ্চ 2টি + recoloring |
+| Delete rotation | `O(log n)` পর্যন্ত | সর্বোচ্চ 3টি |
+| ব্যবহার | read-heavy lookup | `std::map`, Java `TreeMap`, Linux kernel |
+
+**Exam trap:** NIL leaf black ধরা হয় এবং black-height গোনার সময় শুরুর node নিজে বাদ যায়; "RB tree-তে red node-এর parent red হতে পারে" — ভুল statement।
 
 ## 53. How do you find the kth smallest or kth largest element in a BST?
 
@@ -578,6 +697,7 @@ int kthSmallest(TreeNode* root, int k) {
 ```
 
 #### kth Largest:
+
 **kth Largest** বের করতে হলে, শুধু traversal-এর ক্রম **Right → Root → Left** (reverse in-order) করে দিলেই হয়ে যায় — তাহলে data **descending order**-এ পাওয়া যাবে।
 
 ```cpp
@@ -832,6 +952,6 @@ Balanced BST             Skewed BST
     2     6                2
    / \   / \                \
   1   3 5   7                3
-                                \
-height = O(log n)                4   height = O(n)
+                              \
+height = O(log n)              4     height = O(n)
 ```

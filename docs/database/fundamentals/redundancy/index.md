@@ -3,18 +3,17 @@ sidebar_position: 6
 title: 'Redundancy'
 ---
 
-
 # Data Redundancy
 
 **Data Redundancy** হলো database-এ একই তথ্য multiple জায়গায় unnecessarily store করা, যা:
 
-- Storage waste করে  
-- Data inconsistency তৈরি করে  
-- Maintenance কঠিন করে তোলে  
+- Storage waste করে
+- Data inconsistency তৈরি করে
+- Maintenance কঠিন করে তোলে
 
 Proper database design না হলে redundancy সহজেই তৈরি হয়।
 
-## ৬. What is data redundancy?
+## 7. What is data redundancy?
 
 ```mermaid
 flowchart LR
@@ -27,7 +26,7 @@ Database-এ একই data যদি একাধিক table বা row-এ st
 
 #### Redundancy এর ধরন:
 
-##### ❌ ১. Unnecessary Duplication (Bad Design)
+#### 1. Unnecessary Duplication (Bad Design)
 
 ```sql
 CREATE TABLE orders_bad (
@@ -41,16 +40,15 @@ CREATE TABLE orders_bad (
     quantity INT,
     order_date DATE
 );
-````
+```
 
 এখানে:
 
-* Customer info বারবার repeat হবে
-* Product info বারবার repeat হবে
-* Data change হলে multiple row update করতে হবে
+- Customer info বারবার repeat হবে
+- Product info বারবার repeat হবে
+- Data change হলে multiple row update করতে হবে
 
-
-##### ✅ Normalized Approach (Better Design)
+#### Normalized Approach (Better Design)
 
 ```sql
 CREATE TABLE customers (
@@ -87,11 +85,9 @@ CREATE TABLE order_items (
 
 এখন:
 
-* Customer info একবারই store হচ্ছে
-* Product info একবারই store হচ্ছে
-* Relationship foreign key দিয়ে maintain হচ্ছে
-
-
+- Customer info একবারই store হচ্ছে
+- Product info একবারই store হচ্ছে
+- Relationship foreign key দিয়ে maintain হচ্ছে
 
 #### Redundancy-এর ধরন
 
@@ -102,12 +98,12 @@ CREATE TABLE order_items (
 | Attribute Redundancy  | Calculated field store করা  | total_amount stored instead of calculated |
 | Functional Redundancy | Same info different format  | birth_date & age দুটোই store              |
 
-
 ### Why is redundancy bad?
 
 Data redundancy database system এ multiple serious problem create করে:
 
-#### ১. **Storage Wastage**:
+#### 1. Storage Wastage:
+
 ```sql
 -- Example: 1 million orders with redundant customer data
 -- Instead of storing customer info once, it's stored 1 million times
@@ -121,10 +117,11 @@ Data redundancy database system এ multiple serious problem create করে:
 -- Storage saved: 450 MB (90% reduction)
 ```
 
-#### ২. **Data Inconsistency**:
+#### 2. Data Inconsistency:
+
 ```sql
 -- ❌ Problem: Customer phone number needs to be updated
-UPDATE orders_bad SET customer_phone = '123-456-7890' 
+UPDATE orders_bad SET customer_phone = '123-456-7890'
 WHERE customer_name = 'John Doe';
 
 -- Risk: What if some records are missed?
@@ -132,23 +129,25 @@ WHERE customer_name = 'John Doe';
 -- Data becomes inconsistent across the system
 ```
 
-#### ৩. **Update Anomalies**:
+#### 3. Update Anomalies:
+
 ```sql
 -- ❌ Update anomaly example
 -- Customer changes address - must update in multiple places
-UPDATE orders_bad SET customer_address = 'New Address' 
+UPDATE orders_bad SET customer_address = 'New Address'
 WHERE customer_name = 'John Doe';
 
-UPDATE payments_bad SET customer_address = 'New Address' 
+UPDATE payments_bad SET customer_address = 'New Address'
 WHERE customer_name = 'John Doe';
 
-UPDATE shipping_bad SET customer_address = 'New Address' 
+UPDATE shipping_bad SET customer_address = 'New Address'
 WHERE customer_name = 'John Doe';
 
 -- If any update fails, data becomes inconsistent
 ```
 
-#### ৪. **Insert Anomalies**:
+#### 4. Insert Anomalies:
+
 ```sql
 -- ❌ Cannot add new customer without placing an order
 -- In redundant design, customer data is in orders table
@@ -158,7 +157,8 @@ WHERE customer_name = 'John Doe';
 -- But can't do it because orders table requires order data
 ```
 
-#### ৫. **Delete Anomalies**:
+#### 5. Delete Anomalies:
+
 ```sql
 -- ❌ Deleting last order of a customer removes customer info
 DELETE FROM orders_bad WHERE order_id = 1001;
@@ -168,18 +168,19 @@ DELETE FROM orders_bad WHERE order_id = 1001;
 -- No way to contact him for future marketing
 ```
 
-#### ৬. **Maintenance Overhead**:
+#### 6. Maintenance Overhead:
+
 ```sql
 -- ❌ Complex maintenance queries
 -- To update customer email everywhere it appears:
 
-UPDATE orders_bad SET customer_email = 'new@email.com' 
+UPDATE orders_bad SET customer_email = 'new@email.com'
 WHERE customer_email = 'old@email.com';
 
-UPDATE payments_bad SET customer_email = 'new@email.com' 
+UPDATE payments_bad SET customer_email = 'new@email.com'
 WHERE customer_email = 'old@email.com';
 
-UPDATE reviews_bad SET customer_email = 'new@email.com' 
+UPDATE reviews_bad SET customer_email = 'new@email.com'
 WHERE customer_email = 'old@email.com';
 
 -- Multiple queries needed, high chance of errors
@@ -198,9 +199,10 @@ WHERE customer_email = 'old@email.com';
 
 Database normalization এবং proper design techniques দিয়ে redundancy significantly reduce করা যায়:
 
-#### ১. **Database Normalization**:
+#### 1. Database Normalization:
 
-#### **First Normal Form (1NF)**:
+#### First Normal Form (1NF):
+
 ```sql
 -- ❌ Not in 1NF (repeating groups)
 CREATE TABLE orders_unnormalized (
@@ -223,7 +225,8 @@ CREATE TABLE orders_1nf (
 );
 ```
 
-#### **Second Normal Form (2NF)**:
+#### Second Normal Form (2NF):
+
 ```sql
 -- ❌ Not in 2NF (partial dependency)
 CREATE TABLE order_items_bad (
@@ -256,7 +259,8 @@ CREATE TABLE order_items (
 );
 ```
 
-#### **Third Normal Form (3NF)**:
+#### Third Normal Form (3NF):
+
 ```sql
 -- ❌ Not in 3NF (transitive dependency)
 CREATE TABLE employees_bad (
@@ -282,9 +286,10 @@ CREATE TABLE employees (
 );
 ```
 
-#### ২. **Proper Table Design**:
+#### 2. Proper Table Design:
 
-#### **Entity Separation**:
+#### Entity Separation:
+
 ```sql
 -- ✅ Separate entities for separate concerns
 CREATE TABLE users (
@@ -313,7 +318,8 @@ CREATE TABLE user_preferences (
 );
 ```
 
-#### ৩. **Reference Tables**:
+#### 3. Reference Tables:
+
 ```sql
 -- ✅ Use reference tables for common data
 CREATE TABLE countries (
@@ -338,11 +344,12 @@ CREATE TABLE addresses (
 );
 ```
 
-#### ৪. **Views for Complex Queries**:
+#### 4. Views for Complex Queries:
+
 ```sql
 -- ✅ Create views to simplify complex joins
 CREATE VIEW customer_order_summary AS
-SELECT 
+SELECT
     c.customer_id,
     c.name AS customer_name,
     c.email,
@@ -365,9 +372,10 @@ SELECT * FROM customer_order_summary WHERE customer_name = 'John Doe';
 
 কিছু specific scenario তে controlled redundancy performance এবং usability improve করতে পারে:
 
-#### ১. **Performance Optimization**:
+#### 1. Performance Optimization:
 
-#### **Denormalization for Read Performance**:
+#### Denormalization for Read Performance:
+
 ```sql
 -- ✅ Controlled redundancy for reporting
 CREATE TABLE order_summary (
@@ -386,7 +394,8 @@ CREATE TABLE order_summary (
 -- This eliminates need for complex joins in reporting queries
 ```
 
-#### ২. **Data Warehousing**:
+#### 2. Data Warehousing:
+
 ```sql
 -- ✅ Star schema with controlled redundancy
 CREATE TABLE fact_sales (
@@ -406,7 +415,8 @@ CREATE TABLE fact_sales (
 );
 ```
 
-#### ৩. **Caching Strategy**:
+#### 3. Caching Strategy:
+
 ```sql
 -- ✅ Cache frequently accessed computed data
 CREATE TABLE user_statistics (
@@ -434,7 +444,8 @@ END //
 DELIMITER ;
 ```
 
-#### ৪. **Snapshot Tables**:
+#### 4. Snapshot Tables:
+
 ```sql
 -- ✅ Historical data snapshots
 CREATE TABLE monthly_sales_snapshot (
@@ -451,7 +462,8 @@ CREATE TABLE monthly_sales_snapshot (
 -- This preserves data even if product names/categories change
 ```
 
-#### ৫. **Microservices Architecture**:
+#### 5. Microservices Architecture:
+
 ```sql
 -- ✅ Service-specific data duplication
 -- User Service Database
@@ -462,7 +474,7 @@ CREATE TABLE users (
     status VARCHAR(20)
 );
 
--- Order Service Database  
+-- Order Service Database
 CREATE TABLE orders (
     order_id INT PRIMARY KEY,
     user_id INT,
@@ -473,7 +485,7 @@ CREATE TABLE orders (
 );
 ```
 
-#### **Controlled Redundancy Best Practices**:
+#### Controlled Redundancy Best Practices:
 
 | Practice | Description | Example |
 |----------|-------------|---------|
@@ -483,7 +495,8 @@ CREATE TABLE orders (
 | **Regular Review** | Periodic review যে redundancy এখনো necessary কিনা | Quarterly architecture review |
 | **Clear Ownership** | কে responsible redundant data maintain করার জন্য | Team assignment and responsibility matrix |
 
-#### **Guidelines for Controlled Redundancy**:
+#### Guidelines for Controlled Redundancy:
+
 1. **Justify the need** - Clear performance বা business requirement
 2. **Implement safeguards** - Consistency maintenance mechanism
 3. **Monitor impact** - Regular performance এবং data quality check

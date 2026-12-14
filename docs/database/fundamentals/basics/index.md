@@ -3,10 +3,9 @@ sidebar_position: 1
 title: 'Basics'
 ---
 
-
 # Database Fundamentals
 
-## ১. What is a database?
+## 1. What is a database?
 
 ```mermaid
 flowchart LR
@@ -18,12 +17,14 @@ flowchart LR
 **Database** হলো একটি structured collection of data যেটা systematically store, manage এবং retrieve করা যায়। অর্থাৎ, data যাতে সহজে **insert, update, delete, query** করা যায়, সেজন্য database ব্যবহৃত হয়।
 
 #### মূল বৈশিষ্ট্য:
+
 - **Structured collection**: Data একটি specific format এ organized থাকে (যেমন tables with rows and columns)
 - **Systematic management**: Data manipulation এবং retrieval এর জন্য mechanism প্রদান করে
 - **DBMS integration**: সাধারণত Database Management System দিয়ে manage করা হয়
 
 #### উদাহরণ:
-ধরুন আপনার company তে ১০০০ employee এর data আছে। Employee data কে Excel file এ store করতে পারেন, কিন্তু **MySQL** বা **PostgreSQL** এর মতো database ব্যবহার করলে অনেক সুবিধা পাবেন:
+
+ধরুন আপনার company তে 1000 employee এর data আছে। Employee data কে Excel file এ store করতে পারেন, কিন্তু **MySQL** বা **PostgreSQL** এর মতো database ব্যবহার করলে অনেক সুবিধা পাবেন:
 
 ```sql
 SELECT name, salary FROM employees WHERE department='IT';
@@ -36,6 +37,7 @@ SELECT name, salary FROM employees WHERE department='IT';
 সঠিক data storage solution বেছে নেওয়ার জন্য database এবং file system এর মধ্যে পার্থক্য বোঝা জরুরি।
 
 #### File System এর সীমাবদ্ধতা:
+
 - **File system** শুধুমাত্র individual files আকারে data store করে (text files, CSV files, ইত্যাদি)
 - **Limited search capabilities**: Files এর মধ্যে searching করা slow এবং inefficient
 - **No built-in relationships**: বিভিন্ন data set এর মধ্যে connection establish করা কঠিন
@@ -43,6 +45,7 @@ SELECT name, salary FROM employees WHERE department='IT';
 - **No data integrity**: Built-in validation বা consistency check নেই
 
 #### Database এর সুবিধা:
+
 - **Structured storage**: Data tables, rows, columns এ organized, indexes এবং relationships সহ
 - **Optimized querying**: SQL এবং অন্যান্য query language দিয়ে fast, complex search করা যায়
 - **Built-in concurrency control**: একাধিক user একসাথে safely data access করতে পারে
@@ -67,6 +70,7 @@ SELECT name, salary FROM employees WHERE department='IT';
 Modern application গুলো তাদের specific requirement অনুযায়ী বিভিন্ন ধরনের database ব্যবহার করে:
 
 #### Relational Database (RDBMS)
+
 - **Structure**: Data predefined schema সহ tables এ store করা হয়
 - **Query Language**: SQL (Structured Query Language)
 - **Use Cases**: Traditional business application, financial system, e-commerce
@@ -83,6 +87,7 @@ CREATE TABLE users (
 ```
 
 #### NoSQL Database
+
 - **Structure**: Flexible schema, unstructured/semi-structured data support করে
 - **Types**: Document, Key-Value, Column-Family, Graph
 - **Use Cases**: Big data, real-time web application, content management
@@ -103,22 +108,24 @@ CREATE TABLE users (
 ```
 
 #### Graph Database
+
 - **Structure**: Data কে nodes এবং edges (relationships) আকারে represent করা হয়
 - **Use Cases**: Social network, recommendation engine, fraud detection
 - **Examples**: Neo4j, ArangoDB, Amazon Neptune
 
 ```cypher
--- Example: Neo4j এর জন্য Cypher query
+// Example: Neo4j এর জন্য Cypher query
 MATCH (user:User)-[:FRIENDS_WITH]->(friend:User)
 WHERE user.name = "John"
 RETURN friend.name, friend.age
 ```
 
-## ২. What is DBMS?
+## 2. What is DBMS?
 
 **DBMS (Database Management System)** হলো একটি software system যা database তৈরি, maintain, এবং manage করার জন্য design করা হয়েছে। এটি user/application এবং database এর মধ্যে interface হিসেবে কাজ করে, data management এর জন্য tool এবং service প্রদান করে।
 
 #### DBMS এর মূল বৈশিষ্ট্য:
+
 - **Data Storage & Retrieval**: Efficient storage mechanism এবং query processing
 - **Security & Integrity**: Access control, authentication, এবং data validation
 - **Concurrency Control**: একাধিক user একসাথে data access করতে পারে
@@ -126,7 +133,7 @@ RETURN friend.name, friend.age
 - **Consistency Maintenance**: Data যেন accurate থাকে system জুড়ে তা নিশ্চিত করে
 - **Backup & Recovery**: Automated backup system এবং disaster recovery
 
-###  Difference between DBMS and RDBMS?
+### Difference between DBMS and RDBMS?
 
 | **বিষয়** | **DBMS** | **RDBMS** |
 |-----------|----------|------------|
@@ -146,6 +153,7 @@ RETURN friend.name, friend.age
 #### জনপ্রিয় Database Management System
 
 #### Relational DBMS (RDBMS):
+
 | Database | Use Case | Key Feature |
 |----------|----------|-------------|
 | **MySQL** | Web application, e-commerce | Open-source, high performance, easy to use |
@@ -155,6 +163,7 @@ RETURN friend.name, friend.age
 | **SQLite** | Mobile app, embedded system | Lightweight, serverless, self-contained |
 
 #### NoSQL DBMS:
+
 | Database | Type | Use Case |
 |----------|------|----------|
 | **MongoDB** | Document | Social media, content management, web application |
@@ -178,58 +187,67 @@ Database কার্যত প্রতিটি modern application এবং b
 | **Gaming** | Player data, leaderboard, session | NoSQL | Mobile game, online multiplayer |
 | **IoT & Analytics** | Sensor data, real-time monitoring | Time-series DB | Smart city, industrial monitoring |
 
-## ৩.What is the role of database administrator (DBA)?
+## 3. What is the role of database administrator (DBA)?
 
 **DBA** হলো একজন professional যিনি database system এর overall management এর জন্য দায়ী।
 
 #### DBA এর প্রধান দায়িত্ব:
 
-#### ১. Database Design ও Planning:
+#### 1. Database Design ও Planning:
+
 - Database architecture design করা
 - Data modeling এবং schema design
 - Capacity planning এবং resource allocation
 
-#### ২. Installation ও Configuration:
+#### 2. Installation ও Configuration:
+
 - DBMS software install এবং configure করা
 - Database instance তৈরি করা
 - System parameter tuning করা
 
-#### ৩. Security Management:
+#### 3. Security Management:
+
 - User access control এবং permission
 - Data encryption এবং security policy
 - Authentication এবং authorization setup
 
-#### ৪. Performance Monitoring:
+#### 4. Performance Monitoring:
+
 - Database performance monitoring
 - Query optimization
 - Index management
 - Resource utilization tracking
 
-#### ৫. Backup ও Recovery:
+#### 5. Backup ও Recovery:
+
 - Regular backup schedule তৈরি করা
 - Disaster recovery planning
 - Data restoration procedure
 - High availability setup
 
-#### ৬. Maintenance Task:
+#### 6. Maintenance Task:
+
 - Database update এবং patch
 - Data archiving এবং cleanup
 - Storage management
 - Log file management
 
-#### ৭. Troubleshooting:
+#### 7. Troubleshooting:
+
 - Database issue diagnose করা
 - Performance problem solve করা
 - Data corruption recovery
 - System failure handle করা
 
 #### DBA এর প্রকারভেদ:
+
 - **System DBA** - Infrastructure এবং installation focus
 - **Development DBA** - Application development support
 - **Data DBA** - Data modeling এবং design focus
 - **Cloud DBA** - Cloud-based database management
 
 #### প্রয়োজনীয় দক্ষতা:
+
 - SQL এবং database technology তে expert knowledge
 - Operating system (Linux/Windows) knowledge
 - Scripting language (Python, Shell scripting)

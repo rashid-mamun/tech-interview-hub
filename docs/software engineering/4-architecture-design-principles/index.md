@@ -14,7 +14,7 @@ flowchart TB
 
 **Software Architecture** হলো একটি system এর **high-level structure** — অর্থাৎ system টি কোন কোন major component/module নিয়ে গঠিত, সেগুলো একে অপরের সাথে কীভাবে **interact** করে, এবং overall system কীভাবে সংগঠিত। এটি মূলত **"big picture" decisions** নিয়ে কাজ করে, যা পরবর্তীতে পরিবর্তন করা কঠিন এবং costly।
 
-**Software Design** এর তুলনায় Architecture বেশি abstract এবং **strategic**, যেখানে Design বেশি concrete এবং **tactical**। 
+**Software Design** এর তুলনায় Architecture বেশি abstract এবং **strategic**, যেখানে Design বেশি concrete এবং **tactical**।
 
 | বিষয় | **Architecture** | **Design** |
 |---|---|---|
@@ -178,7 +178,7 @@ flowchart TD
 - **Database Layer**
 - **Caching Layer**
 
-**মূল পার্থক্য:** 3-Tier একটি **নির্দিষ্ট, fixed সংখ্যক (৩টি) layer** এর architecture বোঝায়, যেখানে N-Tier একটি **flexible, generic term**, যেখানে system এর complexity অনুযায়ী প্রয়োজনমতো যত খুশি layer যোগ করা যায় (৪, ৫, বা তার বেশি)। বড়, complex enterprise system এ প্রায়ই আরও বেশি layer (N-Tier) ব্যবহার করা হয়, যাতে প্রতিটি concern (যেমন caching, security, external integration) এর জন্য আলাদা, dedicated layer থাকে — যা better separation of concerns এবং maintainability প্রদান করে।
+**মূল পার্থক্য:** 3-Tier একটি **নির্দিষ্ট, fixed সংখ্যক (3টি) layer** এর architecture বোঝায়, যেখানে N-Tier একটি **flexible, generic term**, যেখানে system এর complexity অনুযায়ী প্রয়োজনমতো যত খুশি layer যোগ করা যায় (4, 5, বা তার বেশি)। বড়, complex enterprise system এ প্রায়ই আরও বেশি layer (N-Tier) ব্যবহার করা হয়, যাতে প্রতিটি concern (যেমন caching, security, external integration) এর জন্য আলাদা, dedicated layer থাকে — যা better separation of concerns এবং maintainability প্রদান করে।
 
 ---
 
@@ -294,6 +294,7 @@ flowchart TB
 - **Single Responsibility** বজায় থাকে — একটি class শুধু তার নিজের কাজে মনোযোগ দেয়, dependency তৈরি বা manage করার দায়িত্ব তার উপর থাকে না
 
 **উদাহরণ:**
+
 ```java
 // Tightly Coupled (Dependency নিজে তৈরি করছে)
 class OrderService {
@@ -308,6 +309,7 @@ class OrderService {
     }
 }
 ```
+
 দ্বিতীয় ক্ষেত্রে, `OrderService` কে `StripeGateway`, `PayPalGateway`, বা testing এর জন্য `MockGateway` — যেকোনো কিছু দিয়েই কাজ করানো যাবে, কোনো code change ছাড়াই।
 
 ---
@@ -345,17 +347,17 @@ class UserController {
         if (email == null || !email.contains("@")) {
             throw new IllegalArgumentException("Invalid email");
         }
-        
+
         // Database connection এবং SQL query সরাসরি এখানে (এটা Data Access এর concern)
         Connection conn = DriverManager.getConnection("jdbc:mysql://localhost/db");
-        String sql = "INSERT INTO users (name, email, password) VALUES ('" 
+        String sql = "INSERT INTO users (name, email, password) VALUES ('"
                      + name + "', '" + email + "', '" + password + "')";
         conn.createStatement().execute(sql);
-        
+
         // Email পাঠানোর logic সরাসরি এখানে (এটা Notification Service এর concern)
         SMTPClient client = new SMTPClient("smtp.gmail.com");
         client.send(email, "Welcome!", "Thanks for signing up, " + name);
-        
+
         // HTML response তৈরি করা সরাসরি এখানে (এটা Presentation এর concern)
         System.out.println("<html><body>User created successfully!</body></html>");
     }
@@ -384,6 +386,7 @@ flowchart LR
 **DRY (Don't Repeat Yourself)** হলো একটি software design principle, যা বলে — **"প্রতিটি knowledge বা logic এর একটি single, unambiguous, authoritative representation থাকা উচিত"** একটি system এর মধ্যে। অর্থাৎ একই business logic, algorithm, বা information কে একাধিক জায়গায় copy-paste না করে, একটি **single, reusable জায়গায়** রাখা উচিত এবং প্রয়োজনে সেখান থেকে reference করা উচিত।
 
 **উদাহরণ (DRY Violation):**
+
 ```java
 // একই discount calculation logic তিন জায়গায় duplicate করা
 class OrderService {
@@ -407,19 +410,19 @@ class CartService {
 
 ### DRY Violate করলে যেসব সমস্যা হতে পারে
 
-**১. Maintenance Nightmare**
-যদি business rule পরিবর্তন হয় (যেমন discount ১০% থেকে ১৫% হলো), তাহলে duplicate করা প্রতিটি জায়গায় গিয়ে আলাদা করে change করতে হবে। যদি কোনো একটি জায়গা **miss** হয়ে যায়, তাহলে system এ **inconsistent behavior** দেখা দেবে — যা খুঁজে বের করা কঠিন একটি bug হয়ে দাঁড়ায়।
+**1. Maintenance Nightmare**
+যদি business rule পরিবর্তন হয় (যেমন discount 10% থেকে 15% হলো), তাহলে duplicate করা প্রতিটি জায়গায় গিয়ে আলাদা করে change করতে হবে। যদি কোনো একটি জায়গা **miss** হয়ে যায়, তাহলে system এ **inconsistent behavior** দেখা দেবে — যা খুঁজে বের করা কঠিন একটি bug হয়ে দাঁড়ায়।
 
-**২. Increased Bug Risk**
+**2. Increased Bug Risk**
 একই logic এ bug থাকলে, সেটা প্রতিটি duplicate জায়গাতেই থাকবে। Fix করার সময় যদি সব জায়গায় consistently fix না করা হয়, তাহলে system এর বিভিন্ন অংশে **ভিন্ন ভিন্ন behavior** দেখা যাবে।
 
-**৩. Code Bloat**
+**3. Code Bloat**
 Codebase অপ্রয়োজনীয়ভাবে বড় হয়ে যায়, যা পড়া, বোঝা, এবং navigate করা কঠিন করে তোলে।
 
-**৪. Testing Overhead বৃদ্ধি**
+**4. Testing Overhead বৃদ্ধি**
 একই logic কে একাধিক জায়গায় আলাদাভাবে test করতে হয়, যা testing effort বাড়িয়ে দেয় এবং কোনো একটি জায়গা miss হয়ে গেলে সেই অংশ untested থেকে যেতে পারে।
 
-**৫. Team Coordination সমস্যা**
+**5. Team Coordination সমস্যা**
 বড় team এ, একজন developer একটি জায়গায় logic change করলেন, কিন্তু অন্য developer জানেন না যে একই logic আরও কোথাও duplicate আছে — ফলে **inconsistency** তৈরি হয়।
 
 ---
@@ -428,19 +431,19 @@ Codebase অপ্রয়োজনীয়ভাবে বড় হয়ে
 
 না, সব duplication সবসময় খারাপ নয়। এই বিষয়ে একটি জনপ্রিয় নীতি আছে — **"Duplication is far cheaper than the wrong abstraction"** (Sandi Metz)। কিছু ক্ষেত্রে duplication মেনে নেওয়াই বরং বেশি বুদ্ধিমানের কাজ:
 
-**১. Coincidental (Accidental) Duplication**
+**1. Coincidental (Accidental) Duplication**
 যদি দুটি code block বর্তমানে একইরকম দেখতে হয়, কিন্তু আসলে তারা **ভিন্ন ভিন্ন business concept বা reason for change** represent করে, তাহলে সেগুলোকে জোর করে একসাথে merge করা উচিত নয়। উদাহরণস্বরূপ, `User` এবং `Product` উভয়ের validation logic যদি বর্তমানে একইরকম দেখায় (both need a non-empty name check), কিন্তু ভবিষ্যতে তারা আলাদাভাবে evolve করবে — তাহলে এগুলোকে একসাথে merge করলে ভবিষ্যতে একটি **wrong, over-generalized abstraction** তৈরি হবে, যা duplication এর চেয়েও বেশি ক্ষতিকর।
 
-**২. Premature Abstraction এড়ানোর জন্য**
+**2. Premature Abstraction এড়ানোর জন্য**
 মাত্র দুইবার একই কোড দেখা গেলেই সাথে সাথে abstract করার প্রয়োজন নেই। অনেক অভিজ্ঞ developer **"Rule of Three"** অনুসরণ করেন — অর্থাৎ একই logic যদি **তিনবার** repeat হয়, তখনই সেটা abstract করার কথা ভাবা উচিত, কারণ এতক্ষণে বোঝা যায় pattern টা সত্যিই stable এবং reusable কিনা।
 
-**৩. Performance-Critical Code**
+**3. Performance-Critical Code**
 কখনো কখনো abstraction layer (যেমন extra function call, generic interface) performance overhead তৈরি করতে পারে। Performance-critical অংশে সামান্য duplication মেনে নিয়ে সরাসরি, optimized code লেখা বেশি practical হতে পারে।
 
-**৪. Different Contexts/Domains**
+**4. Different Contexts/Domains**
 দুটি module ভিন্ন business domain এ থাকলে, এমনকি তাদের code সাদৃশ্যপূর্ণ হলেও, তাদের একসাথে merge করলে **unnecessary coupling** তৈরি হতে পারে — একটি domain এর change অন্য domain কে প্রভাবিত করা শুরু করবে, যা আসলে সম্পূর্ণ ভিন্ন concern।
 
-**৫. Test Code এ কিছুটা Duplication**
+**5. Test Code এ কিছুটা Duplication**
 Unit test এ প্রায়ই কিছুটা duplication (setup code, similar assertion) থাকে, যা test কে **readable এবং independent** রাখতে সাহায্য করে — অতিরিক্ত abstraction test কে বরং বোঝা কঠিন করে তুলতে পারে।
 
 **সংক্ষেপে:** DRY এর আসল উদ্দেশ্য হলো **"knowledge" বা "single source of truth"** duplicate না করা, শুধু **code এর surface-level similarity** এড়ানো নয়। দুটি জিনিস দেখতে একইরকম হলেও, তারা যদি ভিন্ন কারণে change হয় (different "reason to change"), তাহলে তাদের আলাদা রাখাই বরং ভালো design।
@@ -466,7 +469,7 @@ flowchart TD
 - Simple solution সাধারণত কম bug produce করে, কারণ complexity যত বাড়ে, ভুল হওয়ার সম্ভাবনাও তত বাড়ে
 
 **KISS Violate করার উদাহরণ:**
-একটি simple "user এর বয়স ১৮ এর বেশি কিনা check করা" কাজের জন্য যদি কেউ একটি সম্পূর্ণ **Strategy Pattern**, **Factory**, এবং **configurable rule engine** তৈরি করে ফেলে (যেখানে ভবিষ্যতে হয়তো কখনো দরকার হতে পারে এমন hypothetical flexibility এর জন্য), তাহলে সেটা KISS নীতি লঙ্ঘন করে — কারণ একটি সাধারণ `if (age >= 18)` statement দিয়েই কাজ সহজে সম্পন্ন হতো।
+একটি simple "user এর বয়স 18 এর বেশি কিনা check করা" কাজের জন্য যদি কেউ একটি সম্পূর্ণ **Strategy Pattern**, **Factory**, এবং **configurable rule engine** তৈরি করে ফেলে (যেখানে ভবিষ্যতে হয়তো কখনো দরকার হতে পারে এমন hypothetical flexibility এর জন্য), তাহলে সেটা KISS নীতি লঙ্ঘন করে — কারণ একটি সাধারণ `if (age >= 18)` statement দিয়েই কাজ সহজে সম্পন্ন হতো।
 
 ---
 
@@ -474,26 +477,25 @@ flowchart TD
 
 এই দুটি বিষয়ের মধ্যে balance রাখা software design এর অন্যতম **সবচেয়ে challenging** দিক। কিছু practical approach:
 
-**১. YAGNI (You Aren't Gonna Need It) Principle অনুসরণ করা**
+**1. YAGNI (You Aren't Gonna Need It) Principle অনুসরণ করা**
 শুধুমাত্র **বর্তমান, actual requirement** এর জন্য design করা, ভবিষ্যতে "হয়তো লাগতে পারে" এমন hypothetical need এর জন্য আগে থেকে জটিল, flexible architecture তৈরি না করা। বাস্তব প্রয়োজন আসলে তখনই সেই flexibility যোগ করা।
 
-**২. Evolutionary Design/Refactoring এর উপর নির্ভর করা**
+**2. Evolutionary Design/Refactoring এর উপর নির্ভর করা**
 শুরুতে simple সমাধান দিয়ে শুরু করা, এবং প্রয়োজন অনুযায়ী **ধীরে ধীরে refactor করে extensibility যোগ করা**, যখন actual প্রয়োজন দেখা দেয় — একবারে শুরুতেই সব সম্ভাব্য future scenario এর জন্য design না করে।
 
-**৩. Well-Established, Known Extension Point এ Focus করা**
+**3. Well-Established, Known Extension Point এ Focus করা**
 যদি কোনো অংশ সম্পর্কে business দিক থেকে **নিশ্চিতভাবে জানা যায়** যে সেটা ভবিষ্যতে পরিবর্তন হবে (যেমন "আমরা শীঘ্রই দ্বিতীয় payment gateway যোগ করবো"), তাহলে সেখানে সুনির্দিষ্টভাবে **extensibility (যেমন interface ব্যবহার করে)** রাখা যুক্তিসঙ্গত। কিন্তু speculative, অনিশ্চিত future need এর জন্য complexity যোগ করা উচিত নয়।
 
-**৪. SOLID Principles ব্যবহার করা (বিশেষত Open/Closed Principle)**
+**4. SOLID Principles ব্যবহার করা (বিশেষত Open/Closed Principle)**
 Code এমনভাবে design করা, যাতে নতুন functionality **যোগ করা যায় (extension)** existing code **পরিবর্তন না করেই (modification)**। এটি simple কিন্তু কিছুটা extensible design অর্জনে সাহায্য করে, অতিরিক্ত complexity ছাড়াই।
 
-**৫. "Simple" এবং "Easy" এর মধ্যে পার্থক্য বোঝা**
+**5. "Simple" এবং "Easy" এর মধ্যে পার্থক্য বোঝা**
 কখনো কখনো একটি সহজ (simple, few moving parts) design আসলে দীর্ঘমেয়াদে maintain করা কঠিন (hard) হতে পারে, যদি সেটা extensibility একেবারেই বিবেচনা না করে। তাই লক্ষ্য থাকা উচিত এমন design, যা **conceptually simple** কিন্তু **well-structured**, যাতে প্রয়োজন হলে extend করা কঠিন না হয়ে যায়।
 
-**৬. Team এবং Stakeholder দের সাথে আলোচনা করে Trade-off বোঝা**
+**6. Team এবং Stakeholder দের সাথে আলোচনা করে Trade-off বোঝা**
 Extensibility যোগ করার একটি cost আছে (development time, complexity)। Product roadmap এবং business direction সম্পর্কে ভালো ধারণা থাকলে, কোথায় flexibility সত্যিই দরকার এবং কোথায় unnecessary, তা ভালোভাবে বোঝা যায়।
 
 **সংক্ষেপে:** সবচেয়ে ভালো approach হলো — **"as simple as possible, but not simpler"** (Einstein এর একটি বিখ্যাত উক্তির অনুপ্রেরণায়)। অর্থাৎ simplicity কে default হিসেবে ধরে নেওয়া, এবং extensibility শুধুমাত্র তখনই যোগ করা, যখন এর জন্য **concrete, justified প্রয়োজন** থাকে — speculative future-proofing না করে।
-
 
 ## 32. SOLID Principles কী এবং প্রতিটি Letter কী বোঝায়
 
@@ -684,8 +686,6 @@ SOLID এর পাঁচটি principle আলাদা হলেও, এর�
 
 **সংক্ষেপে:** SOLID মূলত একটি সম্মিলিত framework, যার লক্ষ্য হলো code কে **flexible, maintainable, এবং testable** রাখা — প্রতিটি principle একা কার্যকর, কিন্তু একসাথে প্রয়োগ করলে সেটা একটি সুসংগত, robust design এ পরিণত হয়। এটি সরাসরি আগে আলোচনা করা **Separation of Concerns, Loose Coupling, এবং Dependency Injection** এর ধারণাগুলোকে concrete, প্রয়োগযোগ্য rule এ রূপ দেয়।
 
-
-
 ## Supplemental: What does YAGNI (You Aren't Gonna Need It) mean?
 
 **YAGNI (You Aren't Gonna Need It)** হলো একটি software design principle, যা **Extreme Programming (XP)** থেকে উদ্ভূত। এর মূল কথা হলো — **"শুধুমাত্র সেই functionality/feature implement করা উচিত, যা বর্তমানে actually প্রয়োজন, ভবিষ্যতে হয়তো লাগতে পারে এমন কিছু আগে থেকে তৈরি করা উচিত নয়"**।
@@ -716,8 +716,6 @@ SOLID এর পাঁচটি principle আলাদা হলেও, এর�
 - Premature optimization প্রায়ই code কে **কম readable এবং কম maintainable** করে তোলে, কারণ optimized code সাধারণত সহজ, straightforward code এর চেয়ে জটিল হয়
 
 ---
-
-
 
 তিনটি concept একই মূল সমস্যার বিভিন্ন রূপ — **"বর্তমানে যা প্রয়োজন নেই, তার জন্য আগে থেকে সময়, effort, এবং complexity ব্যয় করা"**:
 

@@ -3,8 +3,7 @@ sidebar_position: 1
 title: 'SQL Basics'
 ---
 
-
-## **11. What is SQL?**
+## 12. What is SQL?
 
 ```mermaid
 flowchart LR
@@ -21,7 +20,7 @@ SQL (Structured Query Language) হল একটি standard programming languag
 
 ### Difference between SQL, MySQL, PostgreSQL, Oracle?
 
-#### **SQL vs Database Systems:**
+#### SQL vs Database Systems:
 
 | বিষয় | SQL | MySQL | PostgreSQL | Oracle |
 |-------|-----|-------|------------|---------|
@@ -31,7 +30,7 @@ SQL (Structured Query Language) হল একটি standard programming languag
 
 **বিস্তারিত:**
 
-**SQL:** 
+**SQL:**
 - এটি একটি **standard language** (ANSI/ISO standard)
 - সব relational databases এ SQL ব্যবহার হয়
 - Basic syntax সব database এ একই
@@ -44,7 +43,7 @@ SQL (Structured Query Language) হল একটি standard programming languag
 
 **PostgreSQL:**
 - Advanced open-source object-relational database
-- ACID compliance এ strongest  
+- ACID compliance এ strongest
 - Advanced features: JSON support, arrays, custom data types
 - Enterprise-level features
 
@@ -58,18 +57,21 @@ SQL (Structured Query Language) হল একটি standard programming languag
 
 SQL case-sensitivity নির্ভর করে database system এবং configuration এর উপর:
 
-#### **Keywords এবং Functions:**
+#### Keywords এবং Functions:
+
 ```sql
 -- এই সব একই
 SELECT * FROM users;
 select * from users;
 Select * From Users;
 ```
+
 SQL keywords (SELECT, FROM, WHERE) সাধারণত case-insensitive।
 
-#### **Database এবং Table Names:**
+#### Database এবং Table Names:
 
 **MySQL (Windows):**
+
 ```sql
 -- একই table reference করে
 SELECT * FROM Users;
@@ -78,14 +80,16 @@ SELECT * FROM USERS;
 ```
 
 **MySQL (Linux) এবং PostgreSQL:**
+
 ```sql
 -- Different tables!
 SELECT * FROM Users;   -- 'Users' table
-SELECT * FROM users;   -- 'users' table  
+SELECT * FROM users;   -- 'users' table
 SELECT * FROM USERS;   -- 'USERS' table
 ```
 
-#### **Column Names:**
+#### Column Names:
+
 ```sql
 -- সাধারণত case-insensitive
 SELECT first_name FROM users;
@@ -93,9 +97,10 @@ SELECT First_Name FROM users;
 SELECT FIRST_NAME FROM users;
 ```
 
-#### **String Values:**
+#### String Values:
+
 ```sql
--- Case-sensitive
+-- Collation-dependent: PostgreSQL এ case-sensitive; MySQL/SQL Server এর default collation এ case-insensitive
 SELECT * FROM users WHERE name = 'John';     -- ✓
 SELECT * FROM users WHERE name = 'john';     -- ✗ (different)
 SELECT * FROM users WHERE name = 'JOHN';     -- ✗ (different)
@@ -105,16 +110,15 @@ SELECT * FROM users WHERE name = 'JOHN';     -- ✗ (different)
 
 ANSI SQL হল American National Standards Institute (ANSI) এবং ISO (International Organization for Standardization) দ্বারা defined SQL standards।
 
-#### **Major SQL Standards:**
+#### Major SQL Standards:
 
 **SQL-86 (SQL1):**
 - First major standard
 - Basic SELECT, INSERT, UPDATE, DELETE
-- Primary and foreign keys
 
 **SQL-89 (SQL1 Revised):**
 - Minor revision
-- Referential integrity
+- Primary and foreign keys, Referential integrity
 
 **SQL-92 (SQL2):**
 - Major expansion
@@ -138,7 +142,7 @@ ANSI SQL হল American National Standards Institute (ANSI) এবং ISO (Inte
 - More XML features
 
 **SQL:2008:**
-- MERGE statement
+- TRUNCATE TABLE statement
 - INSTEAD OF triggers
 - Enhanced window functions
 
@@ -146,9 +150,10 @@ ANSI SQL হল American National Standards Institute (ANSI) এবং ISO (Inte
 - Temporal data (time-based data)
 - Enhanced window functions
 
-#### **Why Standards Matter:**
+#### Why Standards Matter:
 
 **Portability:**
+
 ```sql
 -- Standard SQL - works across databases
 SELECT customer_id, COUNT(*) as order_count
@@ -158,11 +163,12 @@ HAVING COUNT(*) > 5;
 ```
 
 **Database-Specific Extensions:**
+
 ```sql
 -- MySQL specific
 SELECT * FROM users LIMIT 10;
 
--- SQL Server specific  
+-- SQL Server specific
 SELECT TOP 10 * FROM users;
 
 -- Oracle specific
@@ -171,15 +177,16 @@ SELECT * FROM users WHERE ROWNUM <= 10;
 
 ---
 
-## **12. Types of SQL Commands**
+## 13. Types of SQL Commands
 
-SQL commands গুলোকে ৪টি main categories এ ভাগ করা হয়:
+SQL commands গুলোকে 4টি main categories এ ভাগ করা হয়:
 
-### 1.DDL (Data Definition Language)
+### 1. DDL (Data Definition Language)
+
 Database structure define এবং modify করার জন্য ব্যবহৃত হয়।
 
 - **CREATE** - Database, table, index তৈরি করা
-- **ALTER** - Existing structure modify করা  
+- **ALTER** - Existing structure modify করা
 - **DROP** - Database objects delete করা
 - **TRUNCATE** - Table data remove করা (structure রেখে)
 
@@ -204,7 +211,8 @@ DROP DATABASE company;
 TRUNCATE TABLE employees;  -- All data removed, structure remains
 ```
 
-### 2.DML (Data Manipulation Language)
+### 2. DML (Data Manipulation Language)
+
 Table এর data এর সাথে কাজ করার জন্য।
 
 - **SELECT** - Data retrieve করা
@@ -214,7 +222,7 @@ Table এর data এর সাথে কাজ করার জন্য।
 
 ```sql
 -- INSERT
-INSERT INTO employees (id, name, salary) 
+INSERT INTO employees (id, name, salary)
 VALUES (1, 'রহিম', 50000);
 
 -- SELECT
@@ -227,7 +235,8 @@ UPDATE employees SET salary = 55000 WHERE id = 1;
 DELETE FROM employees WHERE id = 1;
 ```
 
-### 3.DCL (Data Control Language)
+### 3. DCL (Data Control Language)
+
 Database access এবং permissions control করার জন্য।
 
 - **GRANT** - User permissions দেওয়া
@@ -243,7 +252,8 @@ REVOKE INSERT ON employees FROM user1;
 REVOKE ALL PRIVILEGES ON company.* FROM admin_user;
 ```
 
-### 4.TCL (Transaction Control Language)
+### 4. TCL (Transaction Control Language)
+
 Database transactions manage করার জন্য।
 
 - **COMMIT** - Transaction confirm করা
@@ -277,10 +287,12 @@ COMMIT;  -- INSERT টা confirm হবে
 
 ### Which commands require COMMIT?
 
-#### **Auto-commit Mode:**
+#### Auto-commit Mode:
+
 বেশিরভাগ database systems এ **auto-commit mode** enable থাকে by default।
 
 **DDL Commands (dialect-dependent):**
+
 ```sql
 -- MySQL/Oracle-এ অনেক DDL implicit commit করে।
 -- PostgreSQL/SQL Server-এ অনেক DDL explicit transaction-এ rollback করা যায়।
@@ -290,6 +302,7 @@ ALTER TABLE users ADD age INT; -- Immediate commit
 ```
 
 **DML Commands in Auto-commit:**
+
 ```sql
 -- Auto-commit mode এ এগুলো immediate commit হয়
 INSERT INTO users VALUES (1, 'জন');  -- Auto-committed
@@ -297,7 +310,8 @@ UPDATE users SET name = 'জেন' WHERE id = 1;  -- Auto-committed
 DELETE FROM users WHERE id = 1;  -- Auto-committed
 ```
 
-#### **Manual Transaction Control:**
+#### Manual Transaction Control:
+
 ```sql
 -- Auto-commit disable করে manual control
 SET AUTOCOMMIT = 0;  -- MySQL
@@ -310,11 +324,11 @@ UPDATE users SET age = 25 WHERE id = 1;
 -- এখন manual commit প্রয়োজন
 COMMIT;  -- Changes saved
 
--- অথবা 
+-- অথবা
 ROLLBACK;  -- Changes cancelled
 ```
 
-#### **যেসব Commands সবসময় COMMIT প্রয়োজন:**
+#### যেসব Commands সবসময় COMMIT প্রয়োজন:
 
 **Explicit Transaction এর মধ্যে:**
 - All DML commands (INSERT, UPDATE, DELETE, SELECT for modification)
@@ -326,7 +340,7 @@ ROLLBACK;  -- Changes cancelled
 
 ---
 
-## **13. What is SELECT Statement?**
+## 14. What is SELECT Statement?
 
 SELECT statement হল SQL এর সবচেয়ে গুরুত্বপূর্ণ এবং frequently used command। এটি database থেকে data retrieve করার জন্য ব্যবহৃত হয়।
 
@@ -338,19 +352,19 @@ SELECT * FROM employees;
 SELECT name, salary FROM employees;
 
 -- Condition সহ
-SELECT name, salary 
-FROM employees 
+SELECT name, salary
+FROM employees
 WHERE salary > 50000;
 
 -- Sorting সহ
-SELECT name, salary 
-FROM employees 
+SELECT name, salary
+FROM employees
 ORDER BY salary DESC;
 ```
 
 ### Difference between SELECT * and SELECT column_name?
 
-#### **SELECT * (Select All):**
+#### SELECT * (Select All):
 
 **Advantages:**
 - দ্রুত লেখা যায়
@@ -368,7 +382,7 @@ SELECT * FROM employees;
 - Memory consumption বেশি
 - Application break হতে পারে নতুন columns এর কারণে
 
-#### **SELECT column_name (Specific Columns):**
+#### SELECT column_name (Specific Columns):
 
 **Advantages:**
 - শুধু required data আসে
@@ -382,7 +396,8 @@ SELECT name, salary FROM employees;
 -- Returns: শুধু name এবং salary columns
 ```
 
-#### **Performance Comparison:**
+#### Performance Comparison:
+
 ```sql
 CREATE TABLE employees (
     id INT,
@@ -397,6 +412,7 @@ CREATE TABLE employees (
 ```
 
 **SELECT * Impact:**
+
 ```sql
 -- 1 million records থেকে সব columns
 SELECT * FROM employees;
@@ -406,31 +422,33 @@ SELECT * FROM employees;
 ```
 
 **Specific Columns:**
+
 ```sql
 -- শুধু প্রয়োজনীয় columns
 SELECT id, name, salary FROM employees;
 -- Network transfer: ~50MB
--- Memory usage: ~50MB  
+-- Memory usage: ~50MB
 -- Time: 2 seconds
 ```
 
 ### Why is SELECT * considered bad practice?
 
-#### **1. Performance Issues:**
+#### 1. Performance Issues:
 
 **Example scenario:** E-commerce product table
+
 ```sql
 -- Bad practice
 SELECT * FROM products WHERE category = 'electronics';
--- Returns: id, name, price, description (TEXT), image (BLOB), 
+-- Returns: id, name, price, description (TEXT), image (BLOB),
 --          specifications (JSON), reviews (TEXT)
 
--- Good practice  
+-- Good practice
 SELECT id, name, price FROM products WHERE category = 'electronics';
 -- শুধু display এর জন্য প্রয়োজনীয় data
 ```
 
-#### **2. Application Brittleness:**
+#### 2. Application Brittleness:
 
 ```sql
 -- Original table
@@ -446,7 +464,7 @@ ALTER TABLE users ADD COLUMN phone VARCHAR(20) AFTER name;
 -- Application breaks! Column order changed
 ```
 
-#### **3. Security Concerns:**
+#### 3. Security Concerns:
 
 ```sql
 -- Table with sensitive data
@@ -466,7 +484,7 @@ SELECT * FROM users;
 SELECT id, name, email FROM users;
 ```
 
-#### **4. Network and Memory Waste:**
+#### 4. Network and Memory Waste:
 
 ```sql
 -- Bad: Mobile app loading user list
@@ -476,7 +494,7 @@ SELECT * FROM users;  -- Gets unnecessary data
 SELECT id, name, avatar_thumbnail FROM users;
 ```
 
-#### **5. Index Usage Problems:**
+#### 5. Index Usage Problems:
 
 ```sql
 -- Table with covering index
@@ -489,21 +507,24 @@ SELECT * FROM users WHERE name = 'রহিম';
 SELECT name, email, active_status FROM users WHERE name = 'রহিম';
 ```
 
-#### **When is SELECT * acceptable?**
+#### When is SELECT * acceptable?
 
 **1. Development/Testing:**
+
 ```sql
 -- Quick data exploration
 SELECT * FROM new_table LIMIT 10;
 ```
 
 **2. Small lookup tables:**
+
 ```sql
 -- Country codes table (only 3-4 columns)
 SELECT * FROM country_codes;
 ```
 
 **3. Stored procedures with specific use:**
+
 ```sql
 -- When you actually need all columns
 CREATE PROCEDURE backup_user_data(user_id INT)
@@ -514,14 +535,13 @@ END
 
 ---
 
-## **14. Difference between DELETE, TRUNCATE, DROP?**
+## 15. Difference between DELETE, TRUNCATE, DROP?
 
 এই তিনটি command database থেকে data remove করার জন্য ব্যবহৃত হয়, কিন্তু তাদের behavior এবং impact ভিন্ন।
 
 ### DELETE Command
 
 DELETE command table থেকে specific rows বা সব rows remove করে, কিন্তু table structure intact রাখে।
-
 
 ```sql
 -- Specific rows delete
@@ -531,8 +551,8 @@ DELETE FROM employees WHERE salary < 30000;
 DELETE FROM employees;
 
 -- Condition সহ complex delete
-DELETE FROM orders 
-WHERE order_date < '2020-01-01' 
+DELETE FROM orders
+WHERE order_date < '2020-01-01'
 AND status = 'cancelled';
 ```
 
@@ -550,6 +570,7 @@ TRUNCATE command table এর সব data remove করে দেয় কি�
 ```sql
 TRUNCATE TABLE employees;
 ```
+
 - সব rows একসাথে remove
 - WHERE clause support করে না
 - Minimal transaction logging
@@ -592,9 +613,10 @@ DROP INDEX idx_employee_name ON employees;
 
 ### Which is faster and why?
 
-#### **Performance Ranking:** TRUNCATE > DROP > DELETE
+#### Performance Ranking: TRUNCATE > DROP > DELETE
 
-#### **TRUNCATE (Fastest):**
+#### TRUNCATE (Fastest):
+
 ```sql
 -- 1 million records table
 TRUNCATE TABLE large_table;
@@ -607,7 +629,8 @@ TRUNCATE TABLE large_table;
 - No individual row locks
 - Simply deallocates data pages
 
-#### **DROP (Fast):**
+#### DROP (Fast):
+
 ```sql
 DROP TABLE large_table;
 -- Time: ~0.5 seconds
@@ -618,7 +641,8 @@ DROP TABLE large_table;
 - Storage space immediately released
 - No row-by-row processing
 
-#### **DELETE (Slowest):**
+#### DELETE (Slowest):
+
 ```sql
 DELETE FROM large_table;  -- 1 million records
 -- Time: ~30 seconds to 5 minutes
@@ -633,7 +657,8 @@ DELETE FROM large_table;  -- 1 million records
 
 ### Which operations can be rolled back?
 
-#### **DELETE - Can be Rolled Back:**
+#### DELETE - Can be Rolled Back:
+
 ```sql
 BEGIN TRANSACTION;
 
@@ -647,15 +672,17 @@ ROLLBACK;  -- ✓ Data restored
 SELECT COUNT(*) FROM employees;  -- Original count restored
 ```
 
-#### **TRUNCATE - Database Dependent:**
+#### TRUNCATE - Database Dependent:
 
 **MySQL:**
+
 ```sql
 START TRANSACTION;
-TRUNCATE TABLE employees;  -- Error! Can't use in transaction
+TRUNCATE TABLE employees;  -- Implicit commit! ROLLBACK করা যায় না
 ```
 
 **SQL Server:**
+
 ```sql
 BEGIN TRANSACTION;
 TRUNCATE TABLE employees;
@@ -663,15 +690,17 @@ ROLLBACK;  -- ✓ Can be rolled back
 ```
 
 **PostgreSQL:**
+
 ```sql
 BEGIN;
 TRUNCATE TABLE employees;
 ROLLBACK;  -- ✓ Can be rolled back
 ```
 
-#### **DROP - Database Dependent:**
+#### DROP - Database Dependent:
 
 **MySQL/Oracle-এর অনেক DDL operation:**
+
 ```sql
 BEGIN TRANSACTION;
 DROP TABLE employees;
@@ -679,6 +708,7 @@ ROLLBACK;  -- ✗ Cannot rollback, table is gone
 ```
 
 **Advanced Databases (with versioning):**
+
 ```sql
 -- Oracle with Flashback
 DROP TABLE employees;
@@ -688,12 +718,13 @@ FLASHBACK TABLE employees TO BEFORE DROP;
 
 ### What happens to indexes when you TRUNCATE?
 
-#### **Index Structure:**
+#### Index Structure:
+
 যখন TRUNCATE করা হয়:
 
 **Indexes থেকে যায়:**
 - Index definitions remain
-- Index structure preserved  
+- Index structure preserved
 - But all index entries removed
 
 ```sql
@@ -709,7 +740,7 @@ CREATE INDEX idx_department ON employees (department);
 CREATE INDEX idx_name ON employees (name);
 
 -- Insert data
-INSERT INTO employees VALUES 
+INSERT INTO employees VALUES
 (1, 'রহিম', 'rahim@company.com', 'IT'),
 (2, 'করিম', 'karim@company.com', 'HR');
 
@@ -732,7 +763,8 @@ INSERT INTO employees VALUES (1, 'নতুন ইউজার', 'new@company.co
 -- Indexes automatically updated
 ```
 
-#### **Index Statistics Reset:**
+#### Index Statistics Reset:
+
 ```sql
 -- Before TRUNCATE - index statistics
 ANALYZE TABLE employees;
@@ -745,11 +777,12 @@ ANALYZE TABLE employees;
 -- Shows 0 rows, no cardinality data
 ```
 
-#### **Performance Benefit:**
+#### Performance Benefit:
+
 ```sql
 -- New data insert after TRUNCATE
-INSERT INTO employees (name, email, department) 
-VALUES ('আলী', 'ali@company.com', 'Finance');
+INSERT INTO employees (id, name, email, department)
+VALUES (2, 'আলী', 'ali@company.com', 'Finance');
 
 -- Index immediately available and efficient
 SELECT * FROM employees WHERE department = 'Finance';
@@ -760,13 +793,14 @@ SELECT * FROM employees WHERE department = 'Finance';
 
 ---
 
-## **15. What are Constraints in SQL?**
+## 16. What are Constraints in SQL?
 
 SQL constraints হল rules যা database table এর data এর integrity এবং accuracy maintain করার জন্য ব্যবহৃত হয়। এগুলো database level এ enforce হয় এবং invalid data entry prevent করে।
 
 ### Types of Constraints:
 
-#### **1. PRIMARY KEY Constraint**
+#### 1. PRIMARY KEY Constraint
+
 Table এর each row কে uniquely identify করে।
 
 ```sql
@@ -785,7 +819,8 @@ CREATE TABLE order_items (
 );
 ```
 
-#### **2. FOREIGN KEY Constraint**
+#### 2. FOREIGN KEY Constraint
+
 দুই table এর মধ্যে relationship establish করে।
 
 ```sql
@@ -802,7 +837,8 @@ CREATE TABLE employees (
 );
 ```
 
-#### **3. UNIQUE Constraint**
+#### 3. UNIQUE Constraint
+
 Column এর values unique রাখে (কিন্তু NULL allow করে)।
 
 ```sql
@@ -814,7 +850,8 @@ CREATE TABLE users (
 );
 ```
 
-#### **4. NOT NULL Constraint**
+#### 4. NOT NULL Constraint
+
 Column এ NULL values prevent করে।
 
 ```sql
@@ -826,7 +863,8 @@ CREATE TABLE products (
 );
 ```
 
-#### **5. CHECK Constraint**
+#### 5. CHECK Constraint
+
 Custom conditions enforce করে।
 
 ```sql
@@ -839,7 +877,8 @@ CREATE TABLE employees (
 );
 ```
 
-#### **6. DEFAULT Constraint**
+#### 6. DEFAULT Constraint
+
 Column এর default value set করে।
 
 ```sql
@@ -854,7 +893,7 @@ CREATE TABLE orders (
 
 ### NOT NULL vs CHECK Constraint?
 
-#### **NOT NULL Constraint:**
+#### NOT NULL Constraint:
 
 **Purpose:** Column এ NULL values prevent করা।
 
@@ -879,7 +918,7 @@ INSERT INTO users VALUES (3, 'করিম', NULL);  -- Error!
 - Cannot be conditional
 - Standard across all databases
 
-#### **CHECK Constraint:**
+#### CHECK Constraint:
 
 **Purpose:** Complex business rules enforce করা।
 
@@ -901,7 +940,7 @@ INSERT INTO employees VALUES (3, 'রহিম', 30, -5000, 'rahim@company.com')
 INSERT INTO employees VALUES (4, 'ফাতেমা', 28, 55000, 'invalid-email');  -- Invalid email
 ```
 
-#### **Comparison:**
+#### Comparison:
 
 | বিষয় | NOT NULL | CHECK |
 |-------|----------|-------|
@@ -911,27 +950,26 @@ INSERT INTO employees VALUES (4, 'ফাতেমা', 28, 55000, 'invalid-email
 | **Multiple conditions** | No | Yes |
 | **Business logic** | No | Yes |
 
-
 ### Can you have multiple CHECK constraints on same column?
 
 **হ্যাঁ, একই column এ multiple CHECK constraints থাকতে পারে।**
 
-#### **Multiple Named Constraints:**
+#### Multiple Named Constraints:
 
 ```sql
 CREATE TABLE employees (
     id INT PRIMARY KEY,
-    salary DECIMAL(10,2) 
+    salary DECIMAL(10,2)
         CONSTRAINT chk_salary_positive CHECK (salary > 0)
         CONSTRAINT chk_salary_reasonable CHECK (salary <= 1000000),
-    age INT 
+    age INT
         CONSTRAINT chk_age_minimum CHECK (age >= 18)
         CONSTRAINT chk_age_maximum CHECK (age <= 65)
         CONSTRAINT chk_age_valid CHECK (age IS NOT NULL)
 );
 ```
 
-#### **Single Constraint with Multiple Conditions:**
+#### Single Constraint with Multiple Conditions:
 
 ```sql
 CREATE TABLE products (
@@ -945,7 +983,7 @@ CREATE TABLE products (
 
 DEFAULT constraint একটি column এর জন্য default value specify করে যখন INSERT statement এ সেই column এর value provide করা হয় না।
 
-#### **Basic Syntax:**
+#### Basic Syntax:
 
 ```sql
 CREATE TABLE table_name (

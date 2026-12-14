@@ -3,8 +3,7 @@ sidebar_position: 2
 title: 'Joins'
 ---
 
-
-## **26. What are SQL joins?**
+## 27. What are SQL joins?
 
 ```mermaid
 flowchart LR
@@ -19,15 +18,14 @@ SQL joins হলো একটি পাওয়ারফুল technique যা
 - Common column বা key এর মাধ্যমে tables গুলো connect করা
 - Complex queries তৈরি করে comprehensive reports পাওয়া
 
-#### **SQL Joins এর প্রকারভেদ:**
+#### SQL Joins এর প্রকারভেদ:
+
 1. **INNER JOIN** - শুধুমাত্র matching records
 2. **LEFT JOIN (LEFT OUTER JOIN)** - বাম table এর সব records + matching records
-3. **RIGHT JOIN (RIGHT OUTER JOIN)** - ডান table এর সব records + matching records  
+3. **RIGHT JOIN (RIGHT OUTER JOIN)** - ডান table এর সব records + matching records
 4. **FULL JOIN (FULL OUTER JOIN)** - দুই table এর সব records
 5. **CROSS JOIN** - Cartesian product
 6. **SELF JOIN** - Same table এর সাথে join
-
-
 
 ### Explain INNER JOIN with example?
 
@@ -43,6 +41,7 @@ ON table1.column = table2.column;
 ধরি আমাদের দুইটি tables আছে:
 
 **Students Table:**
+
 ```sql
 CREATE TABLE Students (
     student_id INT,
@@ -59,6 +58,7 @@ INSERT INTO Students VALUES
 ```
 
 **Departments Table:**
+
 ```sql
 CREATE TABLE Departments (
     department_id INT,
@@ -72,13 +72,15 @@ INSERT INTO Departments VALUES
 (104, 'Chemistry');
 ```
 
-#### **INNER JOIN Query:**
+#### INNER JOIN Query:
+
 ```sql
 SELECT s.student_name, d.department_name
 FROM Students s
 INNER JOIN Departments d
 ON s.department_id = d.department_id;
 ```
+
 | student_name | department_name |
 |--------------|----------------|
 | রহিম         | Computer Science |
@@ -86,14 +88,13 @@ ON s.department_id = d.department_id;
 | ফাতেমা       | Computer Science |
 | আয়েশা        | Physics        |
 
-**লক্ষ্য করুন:** 
+**লক্ষ্য করুন:**
 - আলী এবং Chemistry department result এ নেই
 - কারণ আলীর department_id NULL এবং Chemistry এর কোনো matching student নেই
 
-
 ### Difference between LEFT JOIN and RIGHT JOIN?
 
-#### **LEFT JOIN (LEFT OUTER JOIN):**
+#### LEFT JOIN (LEFT OUTER JOIN):
 
 - বাম table (FROM clause এ যে table আছে) এর **সব records** return করে
 - ডান table থেকে শুধু matching records নেয়
@@ -105,6 +106,7 @@ FROM Students s
 LEFT JOIN Departments d
 ON s.department_id = d.department_id;
 ```
+
 | student_name | department_name |
 |--------------|----------------|
 | রহিম         | Computer Science |
@@ -113,7 +115,7 @@ ON s.department_id = d.department_id;
 | আয়েশা        | Physics        |
 | আলী          | NULL           |
 
-#### **RIGHT JOIN (RIGHT OUTER JOIN):**
+#### RIGHT JOIN (RIGHT OUTER JOIN):
 
 - ডান table (JOIN clause এর পরে যে table আছে) এর **সব records** return করে
 - বাম table থেকে শুধু matching records নেয়
@@ -134,7 +136,7 @@ ON s.department_id = d.department_id;
 | আয়েশা        | Physics        |
 | NULL         | Chemistry      |
 
-#### **মূল পার্থক্য:**
+#### মূল পার্থক্য:
 
 | বিষয় | LEFT JOIN | RIGHT JOIN |
 |-------|-----------|------------|
@@ -142,23 +144,24 @@ ON s.department_id = d.department_id;
 | **NULL values** | ডান table এর columns এ | বাম table এর columns এ |
 | **Use case** | Master table এর সব records চাই | Reference table এর সব records চাই |
 
-
 ### What happens when join condition returns NULL?
 
-SQL এ NULL values এর সাথে কোনো comparison operation **FALSE** return করে, এমনকি `NULL = NULL` ও FALSE।
+SQL এ NULL values এর সাথে কোনো comparison operation **UNKNOWN** return করে (ON/WHERE এ FALSE এর মতো treat হয়), এমনকি `NULL = NULL` ও UNKNOWN।
 
-#### **বিভিন্ন JOIN এ NULL এর প্রভাব:**
+#### বিভিন্ন JOIN এ NULL এর প্রভাব:
 
-#### **1. INNER JOIN এ NULL:**
+#### 1. INNER JOIN এ NULL:
+
 ```sql
--- এই query তে আলী আসবে না কারণ NULL = কোনো value FALSE
+-- এই query তে আলী আসবে না কারণ NULL = কোনো value UNKNOWN
 SELECT s.student_name, d.department_name
 FROM Students s
 INNER JOIN Departments d
 ON s.department_id = d.department_id;
 ```
 
-#### **2. LEFT JOIN এ NULL:**
+#### 2. LEFT JOIN এ NULL:
+
 ```sql
 -- আলী আসবে কিন্তু department_name NULL হবে
 SELECT s.student_name, d.department_name
@@ -167,11 +170,12 @@ LEFT JOIN Departments d
 ON s.department_id = d.department_id;
 ```
 
-#### **3. NULL Values Handle করার উপায়:**
+#### 3. NULL Values Handle করার উপায়:
 
 **COALESCE ব্যবহার:**
+
 ```sql
-SELECT s.student_name, 
+SELECT s.student_name,
        COALESCE(d.department_name, 'No Department') as department_name
 FROM Students s
 LEFT JOIN Departments d
@@ -179,18 +183,20 @@ ON s.department_id = d.department_id;
 ```
 
 **ISNULL/IFNULL ব্যবহার:**
+
 ```sql
 -- SQL Server এর জন্য
-SELECT s.student_name, 
+SELECT s.student_name,
        ISNULL(d.department_name, 'Unknown') as department_name
 FROM Students s
 LEFT JOIN Departments d
 ON s.department_id = d.department_id;
 ```
 
-#### **NULL এর সাথে Advanced Scenarios:**
+#### NULL এর সাথে Advanced Scenarios:
 
-#### **উভয় দিকে NULL:**
+#### উভয় দিকে NULL:
+
 ```sql
 -- যদি উভয় table এ NULL values থাকে
 INSERT INTO Students VALUES (6, 'নাদিয়া', NULL);
@@ -200,33 +206,35 @@ INSERT INTO Departments VALUES (NULL, 'Unknown Department');
 -- LEFT/RIGHT JOIN এ NULL values আলাদাভাবে show হবে
 ```
 
-#### **Multiple Columns এ NULL:**
+#### Multiple Columns এ NULL:
+
 ```sql
 SELECT s.student_name, d.department_name
 FROM Students s
 LEFT JOIN Departments d
-ON s.department_id = d.department_id 
+ON s.department_id = d.department_id
    AND s.student_name IS NOT NULL  -- Additional condition
    AND d.department_name IS NOT NULL;
 ```
 
-#### **Best Practices NULL Handle করার জন্য:**
+#### Best Practices NULL Handle করার জন্য:
 
 1. **Data Validation:** Insert/Update এর সময় NULL check করা
 2. **Default Values:** Table design এ default values set করা
 3. **COALESCE/ISNULL:** Query তে appropriate default values দেওয়া
 4. **WHERE Clauses:** NULL values filter করার জন্য `IS NULL` বা `IS NOT NULL` ব্যবহার
 
-#### **Performance Considerations:**
+#### Performance Considerations:
+
 - NULL values index এ special handling প্রয়োজন
 - Join operations এ NULL values extra processing time নিতে পারে
 - Query optimization এর সময় NULL values consider করা জরুরি
 
 এই সব concepts একসাথে ব্যবহার করে আপনি complex database queries efficiently handle করতে পারবেন।
 
-----
+---
 
-## **27. What is FULL OUTER JOIN?**
+## 28. What is FULL OUTER JOIN?
 
 ```mermaid
 flowchart LR
@@ -240,7 +248,7 @@ flowchart LR
 **FULL OUTER JOIN** হলো SQL এর একটি advanced join type যা দুইটি tables এর **সব records** return করে, regardless of whether they match or not। এটি LEFT JOIN এবং RIGHT JOIN এর combination এর মতো কাজ করে।
 
 - **বাম table** এর সব records return করে
-- **ডান table** এর সব records return করে  
+- **ডান table** এর সব records return করে
 - **Matching records** একবারই show করে
 - **Non-matching records** এর জন্য opposite side এ NULL values দেয়
 
@@ -258,11 +266,12 @@ ON table1.column = table2.column;
 আমাদের আগের **Students** এবং **Departments** tables ব্যবহার করি:
 
 **Students Table:**
+
 ```sql
 student_id | student_name | department_id
 -----------|-------------|---------------
 1          | রহিম         | 101
-2          | করিম         | 102  
+2          | করিম         | 102
 3          | ফাতেমা       | 101
 4          | আয়েশা        | 103
 5          | আলী          | NULL
@@ -270,6 +279,7 @@ student_id | student_name | department_id
 ```
 
 **Departments Table:**
+
 ```sql
 department_id | department_name
 --------------|------------------
@@ -301,26 +311,26 @@ ON s.department_id = d.department_id;
 - আলী, নাদিয়া → **Students without matching departments**
 - Chemistry → **Department without any students**
 
-
-
 ### How is it different from UNION?
 
 এটি একটি common confusion। অনেকে মনে করেন FULL OUTER JOIN এবং UNION same কাজ করে, কিন্তু এদের মধ্যে fundamental differences আছে।
 
-#### **FULL OUTER JOIN:**
+#### FULL OUTER JOIN:
+
 - **দুইটি tables** এর columns একসাথে রাখে
 - **Horizontal combination** (columns side by side)
 - Result এ both tables এর columns থাকে
 
-#### **UNION:**
-- **Same structure** এর tables এর rows একসাথে রাখে  
+#### UNION:
+
+- **Same structure** এর tables এর rows একসাথে রাখে
 - **Vertical combination** (rows উপর নিচে)
 - Result এ শুধু একটি table structure থাকে
 
+#### FULL OUTER JOIN Example:
 
-#### **FULL OUTER JOIN Example:**
 ```sql
-SELECT s.student_name, s.department_id as s_dept, 
+SELECT s.student_name, s.department_id as s_dept,
        d.department_id as d_dept, d.department_name
 FROM Students s
 FULL OUTER JOIN Departments d
@@ -331,13 +341,15 @@ ON s.department_id = d.department_id;
 |--------------|--------|--------|-----------------|
 | রহিম         | 101    | 101    | Computer Science |
 | করিম         | 102    | 102    | Mathematics     |
+| ...          | ...    | ...    | ...             |
 
-#### **UNION Example:**
+#### UNION Example:
+
 ```sql
 SELECT student_name as name, 'Student' as type
 FROM Students
 UNION
-SELECT department_name as name, 'Department' as type  
+SELECT department_name as name, 'Department' as type
 FROM Departments;
 ```
 
@@ -347,8 +359,9 @@ FROM Departments;
 | করিম             | Student    |
 | Computer Science | Department |
 | Mathematics      | Department |
+| ...              | ...        |
 
-#### **মূল পার্থক্য সারণি:**
+#### মূল পার্থক্য সারণি:
 
 | বিষয় | FULL OUTER JOIN | UNION |
 |-------|-----------------|-------|
@@ -359,31 +372,32 @@ FROM Departments;
 | **NULL Values** | Non-matching এর জন্য NULL | Column মিলতে হবে, NULL manually handle |
 | **Performance** | JOIN operations | Set operations |
 
-#### **কখন কোনটা ব্যবহার করবেন:**
+#### কখন কোনটা ব্যবহার করবেন:
 
-##### **FULL OUTER JOIN ব্যবহার করুন যখন:**
+#### FULL OUTER JOIN ব্যবহার করুন যখন:
+
 - **Related tables** এর complete picture চান
 - **Master-detail relationship** explore করতে চান
 - **Missing data analysis** করতে চান
 - **Data completeness report** তৈরি করতে চান
 
-##### **UNION ব্যবহার করুন যখন:**
+#### UNION ব্যবহার করুন যখন:
+
 - **Similar structure** এর multiple sources combine করতে চান
 - **Historical data** এবং **current data** একসাথে দেখতে চান
 - **Reporting** এর জন্য different tables এর similar data চান
 
-
 ### Which databases support FULL OUTER JOIN?
 
-#### **✅ FULL OUTER JOIN Support করে:**
+#### FULL OUTER JOIN Support করে:
 
 - SQL Server
 - PostgreSQL
 - Oracle Database
-- IBM DB2:
+- IBM DB2
 - SQLite (Version 3.39.0+)
 
-#### **❌ FULL OUTER JOIN Support করে না:**
+#### FULL OUTER JOIN Support করে না:
 
 MySQL এ FULL OUTER JOIN directly support করে না। Alternative approach:
 
@@ -395,14 +409,13 @@ LEFT JOIN Departments d ON s.department_id = d.department_id
 
 UNION
 
-SELECT s.student_name, d.department_name  
+SELECT s.student_name, d.department_name
 FROM Students s
 RIGHT JOIN Departments d ON s.department_id = d.department_id
 WHERE s.department_id IS NULL;
 ```
 
-
-## **28. What is CROSS JOIN?**
+## 29. What is CROSS JOIN?
 
 ```mermaid
 flowchart LR
@@ -418,7 +431,6 @@ flowchart LR
 - সব possible combinations return করে
 - Mathematical operation এর মতো কাজ করে
 
-
 ```sql
 -- Method 1: Explicit CROSS JOIN
 SELECT columns
@@ -426,16 +438,17 @@ FROM table1
 CROSS JOIN table2;
 
 -- Method 2: Implicit (comma-separated)
-SELECT columns  
+SELECT columns
 FROM table1, table2;
 
--- Method 3: JOIN without condition (same as CROSS JOIN)
+-- Method 3: JOIN without condition (MySQL এ CROSS JOIN; standard SQL/PostgreSQL এ syntax error)
 SELECT columns
 FROM table1
 JOIN table2;
 ```
 
 **Table:**
+
 ```sql
 student_id | student_name
 -----------|-------------
@@ -447,7 +460,7 @@ student_id | student_name
 subject_id | subject_name
 -----------|-------------
 101        | Math
-102        | Physics  
+102        | Physics
 103        | Chemistry
 ```
 
@@ -469,29 +482,30 @@ ORDER BY s.student_name, sub.subject_name;
 
 **Total Rows:** 2 × 3 = **6 rows**
 
-
 ### Why is it rarely used in practice?
 
-#### **1. Performance Issues:**
+#### 1. Performance Issues:
 
 ```sql
 -- Imagine করুন:
 -- Table A: 1,000 rows
--- Table B: 1,000 rows  
+-- Table B: 1,000 rows
 -- CROSS JOIN Result: 1,000 × 1,000 = 1,000,000 rows!
 
 SELECT *
 FROM large_table_a
 CROSS JOIN large_table_b;  -- ⚠️ Dangerous!
 ```
+
 - **Memory**: বিশাল resultset memory তে load করতে হয়
-- **CPU**: Processing time exponentially বাড়ে  
+- **CPU**: Processing time multiplicatively (m × n) বাড়ে
 - **Storage**: Temporary storage প্রয়োজন
 - **Network**: Data transfer overhead
 
-#### **2. Practical Uselessness:**
+#### 2. Practical Uselessness:
 
-##### **Most Combinations are Meaningless:**
+#### Most Combinations are Meaningless:
+
 ```sql
 -- একটি customer এর সাথে সব products এর combination
 -- কিন্তু customer তো সব products buy করে না!
@@ -500,50 +514,55 @@ FROM customers c
 CROSS JOIN products p;  -- 😵 Meaningless data
 ```
 
-##### **Business Logic Violation:**
+#### Business Logic Violation:
+
 ```sql
 -- Employee এবং Department এর CROSS JOIN
 -- একই employee কি সব departments এ কাজ করে? না!
-SELECT e.employee_name, d.department_name  
+SELECT e.employee_name, d.department_name
 FROM employees e
 CROSS JOIN departments d;  -- 🚫 Doesn't make sense
 ```
 
-#### **3. Accidental Usage:**
+#### 3. Accidental Usage:
 
 Common Mistake - Missing JOIN Condition:
+
 ```sql
 -- ভুলভাবে CROSS JOIN হয়ে যাওয়া
 SELECT o.order_id, c.customer_name
 FROM orders o
-JOIN customers c;  -- ⚠️ Missing ON condition = CROSS JOIN!
+JOIN customers c;  -- ⚠️ Missing ON condition = CROSS JOIN (MySQL)! অন্য DB তে syntax error
 
 -- সঠিক way:
-SELECT o.order_id, c.customer_name  
+SELECT o.order_id, c.customer_name
 FROM orders o
 JOIN customers c ON o.customer_id = c.customer_id;
 ```
 
-#### **4. Query Performance Impact:**
+#### 4. Query Performance Impact:
 
-#### **Database Server Load:**
+#### Database Server Load:
+
 ```sql
 -- এই query server কে hang করতে পারে
 SELECT *
 FROM big_table1 bt1     -- 50,000 rows
-CROSS JOIN big_table2 bt2    -- 30,000 rows  
+CROSS JOIN big_table2 bt2    -- 30,000 rows
 CROSS JOIN big_table3 bt3;   -- 10,000 rows
 -- Result: 50,000 × 30,000 × 10,000 = 15 trillion rows! 💥
 ```
 
-
 ### How many rows does CROSS JOIN return?
 
-#### **Mathematical Formula:**
-```
+#### Mathematical Formula:
+
+```text
 CROSS JOIN Result Rows = Table1 Rows × Table2 Rows × ... × TableN Rows
 ```
-#### **Empty Tables এর Impact:**
+
+#### Empty Tables এর Impact:
+
 ```sql
 -- Table A: 100 rows
 -- Table B: 0 rows (empty)
@@ -553,37 +572,38 @@ SELECT * FROM table_a CROSS JOIN table_b;
 
 **Important:** যদি **কোনো একটি table empty** থাকে, তাহলে **result ও empty** হবে।
 
-
-
 ### CROSS JOIN এর Valid Use Cases
 
 যদিও rarely used, কিছু specific scenarios আছে যেখানে CROSS JOIN useful:
 
-#### **1. Data Generation:**
+#### 1. Data Generation:
+
 ```sql
 -- সব possible date এবং hour combinations
 SELECT d.date_val, h.hour_val
 FROM date_range d
-CROSS JOIN hour_range h  
+CROSS JOIN hour_range h
 WHERE d.date_val BETWEEN '2024-01-01' AND '2024-01-07';
 ```
 
-#### **2. Testing Data Creation:**
+#### 2. Testing Data Creation:
+
 ```sql
 -- Test করার জন্য সব combinations
-SELECT 
+SELECT
     t.test_case,
     e.environment,
     b.browser
 FROM test_cases t
-CROSS JOIN environments e  
+CROSS JOIN environments e
 CROSS JOIN browsers b;
 ```
 
-#### **3. Report Templates:**
+#### 3. Report Templates:
+
 ```sql
 -- সব months এবং categories এর জন্য template
-SELECT 
+SELECT
     m.month_name,
     c.category_name,
     0 as initial_value
@@ -591,22 +611,24 @@ FROM months m
 CROSS JOIN categories c;
 ```
 
-#### **4. Mathematical Calculations:**
+#### 4. Mathematical Calculations:
+
 ```sql
 -- Coordinate system generation
-SELECT 
+SELECT
     x.value as x_coordinate,
     y.value as y_coordinate
 FROM x_values x
 CROSS JOIN y_values y
-WHERE x.value BETWEEN 1 AND 10 
+WHERE x.value BETWEEN 1 AND 10
   AND y.value BETWEEN 1 AND 10;
 ```
 
-#### **5. Configuration Combinations:**
+#### 5. Configuration Combinations:
+
 ```sql
 -- সব server এবং service combinations monitoring এর জন্য
-SELECT 
+SELECT
     s.server_name,
     srv.service_name
 FROM servers s
@@ -616,8 +638,7 @@ WHERE s.active = 1 AND srv.monitored = 1;
 
 ---
 
-
-## **29. What is SELF JOIN?**
+## 30. What is SELF JOIN?
 
 ```mermaid
 flowchart LR
@@ -629,7 +650,7 @@ flowchart LR
 **SELF JOIN** হলো একটি special type of join যেখানে একটি table নিজের সাথেই join করে। এটি technically কোনো আলাদা join type নয়, বরং **same table** কে দুইবার reference করে INNER JOIN বা LEFT JOIN করার technique।
 
 - **Same table** দুইবার ব্যবহার করা হয়
-- **Different aliases** দিয়ে table কে distinguish করতে হয়  
+- **Different aliases** দিয়ে table কে distinguish করতে হয়
 - **Hierarchical data** বা **related records** খুঁজে বের করতে ব্যবহার হয়
 - **Recursive relationships** handle করার জন্য ideal
 
@@ -642,12 +663,12 @@ ON a.column = b.related_column;
 
 **গুরুত্বপূর্ণ:** SELF JOIN এ **table aliases** (a, b) ব্যবহার করা **mandatory**, নাহলে database engine confused হবে।
 
-
 ### Give a real-world use case (employee-manager relationship)?
 
 এটি SELF JOIN এর সবচেয়ে classic এবং practical example।
 
-#### **Employees Table Structure:**
+#### Employees Table Structure:
+
 ```sql
 CREATE TABLE Employees (
     employee_id INT PRIMARY KEY,
@@ -659,17 +680,18 @@ CREATE TABLE Employees (
 
 INSERT INTO Employees VALUES
 (1, 'রফিক আহমেদ', NULL, 80000, 'CEO Office'),        -- CEO (কোনো manager নেই)
-(2, 'করিম উদ্দিন', 1, 60000, 'IT'),                   -- IT Head  
+(2, 'করিম উদ্দিন', 1, 60000, 'IT'),                   -- IT Head
 (3, 'ফাতেমা খাতুন', 1, 55000, 'HR'),                  -- HR Head
 (4, 'আলী হাসান', 2, 45000, 'IT'),                     -- IT Developer
-(5, 'আয়েশা বেগম', 2, 42000, 'IT'),                    -- IT Developer  
+(5, 'আয়েশা বেগম', 2, 42000, 'IT'),                    -- IT Developer
 (6, 'নাদিয়া আক্তার', 3, 38000, 'HR'),                -- HR Executive
 (7, 'রহিম মিয়া', 4, 35000, 'IT'),                     -- Junior Developer
 (8, 'সালমা খান', 3, 40000, 'HR');                     -- HR Manager
 ```
 
-#### **Hierarchy Visualization:**
-```
+#### Hierarchy Visualization:
+
+```text
 রফিক আহমেদ (CEO)
 ├── করিম উদ্দিন (IT Head)
 │   ├── আলী হাসান (Developer)
@@ -680,10 +702,10 @@ INSERT INTO Employees VALUES
     └── সালমা খান (HR Manager)
 ```
 
+#### 1. Employee এবং তাদের Manager এর তথ্য:
 
-#### **1. Employee এবং তাদের Manager এর তথ্য:**
 ```sql
-SELECT 
+SELECT
     emp.employee_name AS 'কর্মচারী',
     emp.salary AS 'কর্মচারী_বেতন',
     mgr.employee_name AS 'ম্যানেজার',
@@ -693,6 +715,7 @@ LEFT JOIN Employees mgr
 ON emp.manager_id = mgr.employee_id
 ORDER BY emp.employee_id;
 ```
+
 | কর্মচারী | কর্মচারী_বেতন | ম্যানেজার | ম্যানেজার_বেতন |
 |------------|-----------------|------------|-------------------|
 | রফিক আহমেদ | 80000 | NULL | NULL |
@@ -704,12 +727,13 @@ ORDER BY emp.employee_id;
 | রহিম মিয়া | 35000 | আলী হাসান | 45000 |
 | সালমা খান | 40000 | ফাতেমা খাতুন | 55000 |
 
-#### **2. যেসব কর্মচারী তাদের Manager এর চেয়ে বেশি বেতন পায়:**
+#### 2. যেসব কর্মচারী তাদের Manager এর চেয়ে বেশি বেতন পায়:
+
 ```sql
-SELECT 
+SELECT
     emp.employee_name AS 'কর্মচারী',
     emp.salary AS 'কর্মচারী_বেতন',
-    mgr.employee_name AS 'ম্যানেজার', 
+    mgr.employee_name AS 'ম্যানেজার',
     mgr.salary AS 'ম্যানেজার_বেতন'
 FROM Employees emp
 INNER JOIN Employees mgr
@@ -719,9 +743,10 @@ WHERE emp.salary > mgr.salary;
 
 **Result:** (যদি কোনো এমন case থাকে)
 
-#### **3. একই Manager এর অধীনে কাজ করা কর্মচারীদের তালিকা:**
+#### 3. একই Manager এর অধীনে কাজ করা কর্মচারীদের তালিকা:
+
 ```sql
-SELECT 
+SELECT
     e1.employee_name AS 'কর্মচারী_১',
     e2.employee_name AS 'কর্মচারী_২',
     mgr.employee_name AS 'Common_Manager'
@@ -733,14 +758,17 @@ ORDER BY mgr.employee_name;
 ```
 
 **Result:**
-| কর্মচারী_১ | কর্মচারী_২ | Common_Manager |
+
+| কর্মচারী_1 | কর্মচারী_2 | Common_Manager |
 |-------------|-------------|----------------|
 | আলী হাসান | আয়েশা বেগম | করিম উদ্দিন |
 | নাদিয়া আক্তার | সালমা খান | ফাতেমা খাতুন |
+| করিম উদ্দিন | ফাতেমা খাতুন | রফিক আহমেদ |
 
-#### **4. Manager এবং তাদের Direct Reports এর সংখ্যা:**
+#### 4. Manager এবং তাদের Direct Reports এর সংখ্যা:
+
 ```sql
-SELECT 
+SELECT
     mgr.employee_name AS 'ম্যানেজার',
     COUNT(emp.employee_id) AS 'Direct_Reports'
 FROM Employees mgr
@@ -751,6 +779,7 @@ ORDER BY Direct_Reports DESC;
 ```
 
 **Result:**
+
 | ম্যানেজার | Direct_Reports |
 |-----------|----------------|
 | করিম উদ্দিন | 2 |
@@ -758,15 +787,15 @@ ORDER BY Direct_Reports DESC;
 | রফিক আহমেদ | 2 |
 | আলী হাসান | 1 |
 
-
 ### Why do we need table aliases in SELF JOIN?
 
-#### **1. Ambiguity Resolution:**
+#### 1. Ambiguity Resolution:
 
-##### **❌ Without Aliases (এটি Error দেবে):**
+#### Without Aliases (এটি Error দেবে):
+
 ```sql
 -- এই query কাজ করবে না
-SELECT 
+SELECT
     employee_name,  -- কোন table এর employee_name?
     manager_id      -- কোন table এর manager_id?
 FROM Employees
@@ -774,14 +803,15 @@ JOIN Employees
 ON manager_id = employee_id;  -- কোনটা কার সাথে match?
 ```
 
-```
+```text
 Column 'employee_name' is ambiguous
-Column 'manager_id' is ambiguous  
+Column 'manager_id' is ambiguous
 ```
 
-##### **✅ With Aliases (সঠিক approach):**
+#### With Aliases (সঠিক approach):
+
 ```sql
-SELECT 
+SELECT
     emp.employee_name,    -- স্পষ্টভাবে emp table থেকে
     mgr.employee_name     -- স্পষ্টভাবে mgr table থেকে
 FROM Employees emp        -- First reference (employee)
@@ -789,16 +819,16 @@ JOIN Employees mgr        -- Second reference (manager)
 ON emp.manager_id = mgr.employee_id;  -- Clear relationship
 ```
 
-#### **2. Database Engine এর Perspective:**
+#### 2. Database Engine এর Perspective:
 
 Database engine দুইটি **logically different tables** হিসেবে treat করে:
 - **emp** → Current employees এর data
 - **mgr** → Manager এর data (same physical table কিন্তু different logical role)
 
-#### **3. Query Planning এবং Optimization:**
+#### 3. Query Planning এবং Optimization:
 
 ```sql
-EXPLAIN SELECT 
+EXPLAIN SELECT
     emp.employee_name AS employee,
     mgr.employee_name AS manager
 FROM Employees emp
@@ -807,28 +837,30 @@ LEFT JOIN Employees mgr ON emp.manager_id = mgr.employee_id;
 
 Database optimizer এই query কে **two separate table scan** হিসেবে treat করে optimization এর জন্য।
 
-#### **4. Readability এবং Maintenance:**
+#### 4. Readability এবং Maintenance:
 
-##### **Good Alias Names:**
+#### Good Alias Names:
+
 ```sql
 -- Meaningful aliases
-SELECT 
+SELECT
     employee.name AS 'কর্মচারী_নাম',
     supervisor.name AS 'সুপারভাইজার_নাম'
 FROM staff employee
-LEFT JOIN staff supervisor 
+LEFT JOIN staff supervisor
 ON employee.supervisor_id = supervisor.staff_id;
 ```
 
-##### **Common Alias Patterns:**
+#### Common Alias Patterns:
+
 ```sql
 -- Pattern 1: Short letters
 FROM table_name a JOIN table_name b
 
 -- Pattern 2: Descriptive
-FROM employees emp JOIN employees mgr  
+FROM employees emp JOIN employees mgr
 
--- Pattern 3: Role-based  
+-- Pattern 3: Role-based
 FROM users follower JOIN users followed
 
 -- Pattern 4: Numbered
@@ -837,49 +869,52 @@ FROM products p1 JOIN products p2
 
 ### SELF JOIN Best Practices
 
-#### **1. Index Optimization:**
+#### 1. Index Optimization:
+
 ```sql
 -- Manager lookup এর জন্য index
 CREATE INDEX idx_manager_id ON Employees(manager_id);
 
--- Employee ID এর জন্য (usually primary key তে already আছে)  
+-- Employee ID এর জন্য (usually primary key তে already আছে)
 CREATE INDEX idx_employee_id ON Employees(employee_id);
 ```
 
-#### **2. NULL Handling:**
+#### 2. NULL Handling:
+
 ```sql
 -- Manager নেই এমন employees ও include করতে LEFT JOIN ব্যবহার
-SELECT 
+SELECT
     emp.employee_name,
     COALESCE(mgr.employee_name, 'কোনো ম্যানেজার নেই') AS manager
 FROM Employees emp
 LEFT JOIN Employees mgr ON emp.manager_id = mgr.employee_id;
 ```
 
-#### **3. Circular Reference Prevention:**
+#### 3. Circular Reference Prevention:
+
 ```sql
 -- Data integrity এর জন্য check constraint
-ALTER TABLE Employees 
-ADD CONSTRAINT chk_no_self_manager 
+ALTER TABLE Employees
+ADD CONSTRAINT chk_no_self_manager
 CHECK (employee_id != manager_id);
 ```
 
-#### **4. Performance Monitoring:**
+#### 4. Performance Monitoring:
+
 ```sql
 -- Large tables এর জন্য performance check
-EXPLAIN ANALYZE 
+EXPLAIN ANALYZE
 SELECT emp.name, mgr.name
 FROM large_employee_table emp
-LEFT JOIN large_employee_table mgr 
+LEFT JOIN large_employee_table mgr
 ON emp.manager_id = mgr.employee_id;
 ```
 
 SELF JOIN একটি অত্যন্ত powerful technique যা hierarchical এবং related data নিয়ে কাজ করার জন্য অপরিহার্য। Proper aliases এবং indexing এর মাধ্যমে এটি very efficient হতে পারে।
 
-----
+---
 
-
-## **30. What is the difference between INNER JOIN and WHERE clause for joining tables?**
+## 31. What is the difference between INNER JOIN and WHERE clause for joining tables?
 
 ```mermaid
 flowchart LR
@@ -890,25 +925,26 @@ flowchart LR
 
 এটি একটি fundamental question যা অনেক developers এর মনে confusion তৈরি করে। আসলে দুইটা approach দিয়েই same result পাওয়া যায়, কিন্তু readability, maintainability এবং performance এর দিক থেকে পার্থক্য আছে।
 
+#### INNER JOIN Approach (Modern Standard):
 
-#### **INNER JOIN Approach (Modern Standard):**
 ```sql
-SELECT 
+SELECT
     s.student_name,
     d.department_name,
     s.roll_number
 FROM Students s
-INNER JOIN Departments d 
+INNER JOIN Departments d
 ON s.department_id = d.department_id
 WHERE s.admission_year = 2023;
 ```
 
-#### **WHERE Clause Approach (Old Style):**
+#### WHERE Clause Approach (Old Style):
+
 ```sql
-SELECT 
+SELECT
     s.student_name,
     d.department_name,
-    s.roll_number  
+    s.roll_number
 FROM Students s, Departments d
 WHERE s.department_id = d.department_id
   AND s.admission_year = 2023;
@@ -917,94 +953,96 @@ WHERE s.department_id = d.department_id
 **Important:** উপরের দুটি query **exactly same result** দেবে।
 
 **Students Table:**
+
 ```sql
 student_id | student_name | department_id | admission_year
 -----------|-------------|---------------|---------------
 1          | রহিম         | 101           | 2023
-2          | করিম         | 102           | 2023  
+2          | করিম         | 102           | 2023
 3          | ফাতেমা       | 101           | 2022
 4          | আয়েশা        | NULL          | 2023
 5          | আলী          | 103           | 2023
 ```
 
 **Departments Table:**
+
 ```sql
 department_id | department_name
 --------------|------------------
 101           | Computer Science
-102           | Mathematics  
+102           | Mathematics
 103           | Physics
 104           | Chemistry
 ```
 
-
-
 #### Detailed Comparison
 
-##### **INNER JOIN (Explicit Join):**
+#### INNER JOIN (Explicit Join):
+
 ```sql
 SELECT s.student_name, d.department_name
 FROM Students s
 INNER JOIN Departments d ON s.department_id = d.department_id;
 ```
+
 - Clear separation between join conditions এবং filter conditions
 - Explicit relationship definition
 - Modern SQL standard
 - Easy to understand table relationships
 
-##### **WHERE Clause (Implicit Join):**
+#### WHERE Clause (Implicit Join):
+
 ```sql
-SELECT s.student_name, d.department_name  
+SELECT s.student_name, d.department_name
 FROM Students s, Departments d
 WHERE s.department_id = d.department_id;
 ```
 
 - Old-style syntax (SQL-89 standard)
-- Comma-separated table list  
+- Comma-separated table list
 - Join condition mixed with filter conditions
 - Less explicit about relationships
 
+#### Multiple Tables with INNER JOIN:
 
-
-##### **Multiple Tables with INNER JOIN:**
 ```sql
-SELECT 
+SELECT
     s.student_name,
     d.department_name,
     c.course_name,
     e.grade
 FROM Students s
 INNER JOIN Departments d ON s.department_id = d.department_id
-INNER JOIN Enrollments e ON s.student_id = e.student_id  
+INNER JOIN Enrollments e ON s.student_id = e.student_id
 INNER JOIN Courses c ON e.course_id = c.course_id
 WHERE s.admission_year = 2023
   AND e.grade >= 'B';
 ```
 
-##### **Same Query with WHERE Clause:**
+#### Same Query with WHERE Clause:
+
 ```sql
-SELECT 
+SELECT
     s.student_name,
-    d.department_name, 
+    d.department_name,
     c.course_name,
     e.grade
 FROM Students s, Departments d, Enrollments e, Courses c
 WHERE s.department_id = d.department_id
   AND s.student_id = e.student_id
-  AND e.course_id = c.course_id  
+  AND e.course_id = c.course_id
   AND s.admission_year = 2023
   AND e.grade >= 'B';
 ```
 
 Observation: JOIN syntax এ **join conditions** এবং **filter conditions** clearly আলাদা, যা readability বাড়ায়।
 
-
-
 ### Which is more readable?
 
-#### **🏆 INNER JOIN বেশি Readable:**
+#### INNER JOIN বেশি Readable:
 
-##### **1. Clear Intent:**
+#### 1. Clear Intent:
+
 ```sql
 -- এই query দেখলেই বুঝা যায় কোন tables join হচ্ছে
 SELECT emp.name, dept.department_name
@@ -1013,7 +1051,8 @@ INNER JOIN departments dept ON emp.dept_id = dept.dept_id
 WHERE emp.salary > 50000;  -- এটা filtering condition
 ```
 
-##### **2. Easy Maintenance:**
+#### 2. Easy Maintenance:
+
 ```sql
 -- নতুন table add করা সহজ
 SELECT emp.name, dept.department_name, proj.project_name
@@ -1023,18 +1062,20 @@ INNER JOIN projects proj ON emp.project_id = proj.project_id  -- নতুন jo
 WHERE emp.salary > 50000;
 ```
 
-#### **❌ WHERE Clause কম Readable:**
+#### WHERE Clause কম Readable:
 
-##### **1. Mixed Conditions:**
+#### 1. Mixed Conditions:
+
 ```sql
 -- Join এবং filter conditions একসাথে - confusing!
 SELECT emp.name, dept.department_name
-FROM employees emp, departments dept  
+FROM employees emp, departments dept
 WHERE emp.dept_id = dept.dept_id  -- join condition
   AND emp.salary > 50000;         -- filter condition
 ```
 
-##### **2. Error Prone:**
+#### 2. Error Prone:
+
 ```sql
 -- ভুলে join condition miss করলে CROSS JOIN হয়ে যাবে!
 SELECT emp.name, dept.department_name
@@ -1042,29 +1083,27 @@ FROM employees emp, departments dept
 WHERE emp.salary > 50000;  -- 😱 Missing join condition = Cartesian Product!
 ```
 
+#### 3. Team Collaboration:
 
+#### INNER JOIN Benefits:
 
-#### **3. Team Collaboration:**
-
-##### **INNER JOIN Benefits:**
-- New developers easily বুঝতে পারে  
+- New developers easily বুঝতে পারে
 - Code reviews সহজ হয়
 - Documentation clear থাকে
 - Industry standard following
 
-##### **WHERE Clause Problems:**
+#### WHERE Clause Problems:
+
 - Legacy syntax - modern developers unfamiliar
 - Debugging difficult in complex queries
 - Accidental CROSS JOIN risk
 - Mixed logic confusing
 
-
-
 ### Performance difference between them?
 
-#### **🔍 Query Execution এর দিক থেকে:**
+#### Query Execution এর দিক থেকে:
 
-##### **Modern Database Optimizers:**
+#### Modern Database Optimizers:
 
 Good News আজকের database engines (MySQL 8.0+, PostgreSQL, SQL Server, Oracle) same execution plan তৈরি করে both approaches এর জন্য।
 
@@ -1072,18 +1111,19 @@ Good News আজকের database engines (MySQL 8.0+, PostgreSQL, SQL Server, 
 -- Both queries generate identical execution plans:
 
 -- Query 1 (INNER JOIN):
-EXPLAIN SELECT s.name, d.name  
+EXPLAIN SELECT s.name, d.name
 FROM students s
 INNER JOIN departments d ON s.dept_id = d.dept_id;
 
--- Query 2 (WHERE):  
+-- Query 2 (WHERE):
 EXPLAIN SELECT s.name, d.name
-FROM students s, departments d  
+FROM students s, departments d
 WHERE s.dept_id = d.dept_id;
 ```
 
-#### **Execution Plan Example (MySQL):**
-```
+#### Execution Plan Example (MySQL):
+
+```text
 +----+-------------+-------+--------+---------------+
 | id | select_type | table | type   | key           |
 +----+-------------+-------+--------+---------------+
@@ -1091,13 +1131,13 @@ WHERE s.dept_id = d.dept_id;
 |  1 | SIMPLE      | d     | eq_ref | PRIMARY       |
 +----+-------------+-------+--------+---------------+
 ```
+
 **Same plan for both approaches!**
 
+#### Performance Factors যেগুলো Actually Matter:
 
+#### 1. Index Usage:
 
-#### **Performance Factors যেগুলো Actually Matter:**
-
-##### **1. Index Usage:**
 ```sql
 -- Performance depends on proper indexing, not join syntax
 CREATE INDEX idx_student_dept ON students(department_id);
@@ -1106,12 +1146,13 @@ CREATE INDEX idx_dept_primary ON departments(department_id);
 -- Both syntaxes benefit equally from these indexes
 ```
 
-##### **2. Query Complexity:**
+#### 2. Query Complexity:
+
 ```sql
 -- Complex queries এ WHERE approach এ mistake হওয়ার সম্ভাবনা বেশি
 SELECT *
 FROM table1 t1, table2 t2, table3 t3, table4 t4
-WHERE t1.id = t2.t1_id  
+WHERE t1.id = t2.t1_id
   AND t2.id = t3.t2_id
   AND t3.id = t4.t3_id    -- এক condition miss হলেই performance disaster!
   AND t1.active = 1;
@@ -1121,8 +1162,7 @@ WHERE t1.id = t2.t1_id
 
 ---
 
-
-## **31. What is a cartesian product?**
+## 32. What is a cartesian product?
 
 ```mermaid
 flowchart LR
@@ -1136,27 +1176,28 @@ flowchart LR
 - **প্রতিটি row combination** তৈরি হয়
 - **Result rows = Table1 rows × Table2 rows**
 - **সাধারণত unintended** এবং problematic
-- **Exponentially বড় resultset** তৈরি করে
-
+- **Multiplicatively (m × n) বড় resultset** তৈরি করে
 
 **Set A (Students):**
+
 ```sql
 CREATE TABLE Students (
     student_id INT,
     student_name VARCHAR(20)
 );
 
-INSERT INTO Students VALUES 
+INSERT INTO Students VALUES
 (1, 'রহিম'),
-(2, 'করিম'), 
+(2, 'করিম'),
 (3, 'ফাতেমা');
 ```
 
 **Set B (Subjects):**
+
 ```sql
 CREATE TABLE Subjects (
     subject_id INT,
-    subject_name VARCHAR(20)  
+    subject_name VARCHAR(20)
 );
 
 INSERT INTO Subjects VALUES
@@ -1168,8 +1209,8 @@ INSERT INTO Subjects VALUES
 SELECT *
 FROM Students, Subjects;
 -- অথবা
-SELECT *  
-FROM Students 
+SELECT *
+FROM Students
 CROSS JOIN Subjects;
 ```
 
@@ -1186,36 +1227,38 @@ CROSS JOIN Subjects;
 
 **ব্যাখ্যা:** Students table এর প্রতিটি student Subjects table এর প্রতিটি subject এর সাথে paired হয়েছে।
 
-
-
 ### When does it occur?
 
-#### **1. Intentional CROSS JOIN:**
+#### 1. Intentional CROSS JOIN:
+
 ```sql
 -- Deliberately cartesian product চাওয়া
 SELECT *
-FROM products 
+FROM products
 CROSS JOIN colors;  -- সব products এর সব colors এর combination
 ```
 
-#### **2. Missing JOIN Condition (Most Common):**
+#### 2. Missing JOIN Condition (Most Common):
 
-##### **❌ ভুল Query - Join Condition Missing:**
+#### ভুল Query - Join Condition Missing:
+
 ```sql
 -- এই query cartesian product তৈরি করবে!
 SELECT s.student_name, d.department_name
 FROM Students s, Departments d;  -- কোনো WHERE condition নেই!
 ```
 
-##### **❌ Another Common Mistake:**
+#### Another Common Mistake:
+
 ```sql
 -- JOIN keyword ব্যবহার করেছি কিন্তু ON condition missing!
-SELECT s.student_name, d.department_name  
+SELECT s.student_name, d.department_name
 FROM Students s
-JOIN Departments d;  -- ON condition missing = CROSS JOIN!
+JOIN Departments d;  -- ON condition missing = CROSS JOIN (MySQL)! অন্য DB তে syntax error
 ```
 
-#### **3. Wrong JOIN Condition:**
+#### 3. Wrong JOIN Condition:
+
 ```sql
 -- ভুল column দিয়ে join করা
 SELECT *
@@ -1223,7 +1266,8 @@ FROM orders o, customers c
 WHERE o.order_date = c.registration_date;  -- এটি meaningful join না!
 ```
 
-#### **4. Multiple Tables without Proper Conditions:**
+#### 4. Multiple Tables without Proper Conditions:
+
 ```sql
 -- Multiple tables কিন্তু insufficient join conditions
 SELECT *
@@ -1232,27 +1276,28 @@ WHERE t1.id = t2.t1_id;  -- t3 এর সাথে কোনো condition নে
 -- Result: (t1 ⋈ t2) × t3 = Partial Cartesian Product
 ```
 
-
-
 ### Cartesian Product এর Dangerous Impact
 
-#### **1. Exponential Growth:**
+#### 1. Multiplicative Growth:
 
-##### **Small Tables Example:**
+#### Small Tables Example:
+
 ```sql
 -- Students: 5 rows, Departments: 4 rows
 SELECT * FROM Students, Departments;
 -- Result: 5 × 4 = 20 rows (manageable)
 ```
 
-##### **Real-world Scenario:**
+#### Real-world Scenario:
+
 ```sql
--- Orders: 10,000 rows, Products: 5,000 rows  
-SELECT * FROM Orders, Products;  
+-- Orders: 10,000 rows, Products: 5,000 rows
+SELECT * FROM Orders, Products;
 -- Result: 10,000 × 5,000 = 50,000,000 rows! 😱
 ```
 
-##### **Enterprise Scale:**
+#### Enterprise Scale:
+
 ```sql
 -- Users: 100,000 rows
 -- Transactions: 1,000,000 rows
@@ -1262,24 +1307,27 @@ SELECT * FROM Users u, Transactions t, Logs l;
 -- এটি server crash করতে পারে!
 ```
 
-#### **2. Resource Consumption:**
+#### 2. Resource Consumption:
 
-##### **Memory Impact:**
+#### Memory Impact:
+
 ```sql
 -- 1 million × 1 million = 1 trillion rows
 -- Average row size 100 bytes
--- Total memory needed: 100 TB! 
+-- Total memory needed: 100 TB!
 -- কোনো server এ possible না!
 ```
 
-##### **Processing Time:**
+#### Processing Time:
+
 ```sql
 -- Simple calculation:
 -- 10,000 rows × 10,000 rows = 100 million rows
 -- Processing time: hours instead of seconds
 ```
 
-##### **Network Traffic:**
+#### Network Traffic:
+
 ```sql
 -- Application এ data transfer করতে গেলে:
 -- Network bandwidth exhaustion
@@ -1287,24 +1335,24 @@ SELECT * FROM Users u, Transactions t, Logs l;
 -- User experience disaster
 ```
 
+#### 3. Real-world Horror Stories:
 
+#### E-commerce Example:
 
-#### **3. Real-world Horror Stories:**
-
-##### **E-commerce Example:**
 ```sql
 -- ভুল query যা production server crash করেছে
 SELECT p.product_name, o.order_date
 FROM products p, orders o  -- Missing join condition!
 WHERE p.price > 100;
 
--- Products: 50,000, Orders: 2,000,000  
--- Result: 100 billion rows! 
+-- Products: 50,000, Orders: 2,000,000
+-- Result: 100 billion rows!
 -- Server memory: Exhausted
 -- Query time: Never finished (killed after 6 hours)
 ```
 
-##### **Analytics Disaster:**
+#### Analytics Disaster:
+
 ```sql
 -- Data analyst এর একটি ভুল query
 SELECT *
@@ -1313,52 +1361,55 @@ FROM user_events ue, user_profiles up, user_sessions us;
 -- Result: Database server restart প্রয়োজন হয়েছে!
 ```
 
-
-
 ### How do you avoid it?
 
-#### **1. সঠিক JOIN Syntax ব্যবহার করুন:**
+#### 1. সঠিক JOIN Syntax ব্যবহার করুন:
 
-##### **✅ Correct Way:**
+#### Correct Way:
+
 ```sql
 SELECT s.student_name, d.department_name
 FROM Students s
 INNER JOIN Departments d ON s.department_id = d.department_id;
 ```
 
-##### **❌ Avoid This:**
+#### Avoid This:
+
 ```sql
 SELECT s.student_name, d.department_name
 FROM Students s, Departments d;  -- No join condition!
 ```
 
-#### **2. Multiple Tables এ সতর্ক থাকুন:**
+#### 2. Multiple Tables এ সতর্ক থাকুন:
 
-##### **✅ Proper Multiple JOIN:**
+#### Proper Multiple JOIN:
+
 ```sql
-SELECT s.student_name, d.department_name, c.course_name  
+SELECT s.student_name, d.department_name, c.course_name
 FROM Students s
 INNER JOIN Departments d ON s.department_id = d.department_id
 INNER JOIN Enrollments e ON s.student_id = e.student_id
 INNER JOIN Courses c ON e.course_id = c.course_id;
 ```
 
-##### **Rule of Thumb:**
-```
+#### Rule of Thumb:
+
+```text
 N tables join করতে minimum (N-1) join conditions লাগবে
 ```
 
 - 3 tables = minimum 2 join conditions
-- 4 tables = minimum 3 join conditions  
+- 4 tables = minimum 3 join conditions
 - 5 tables = minimum 4 join conditions
 
-#### **3. Query Validation Techniques:**
+#### 3. Query Validation Techniques:
 
-##### **Row Count Check করুন:**
+#### Row Count Check করুন:
+
 ```sql
 -- প্রথমে individual table এর row count check করুন
 SELECT COUNT(*) FROM Students;    -- 1000 rows
-SELECT COUNT(*) FROM Departments; -- 10 rows  
+SELECT COUNT(*) FROM Departments; -- 10 rows
 
 -- এরপর join query run করুন
 SELECT COUNT(*)
@@ -1369,32 +1420,35 @@ INNER JOIN Departments d ON s.department_id = d.department_id;
 -- যদি result 10,000 rows হয়, তাহলে cartesian product!
 ```
 
-##### **LIMIT দিয়ে Test করুন:**
+#### LIMIT দিয়ে Test করুন:
+
 ```sql
 -- নতুন query test করার আগে LIMIT ব্যবহার করুন
 SELECT s.student_name, d.department_name
 FROM Students s
-INNER JOIN Departments d ON s.department_id = d.department_id  
+INNER JOIN Departments d ON s.department_id = d.department_id
 LIMIT 10;  -- First 10 rows check করুন
 
 -- যদি result reasonable লাগে, তাহলে LIMIT remove করুন
 ```
 
-#### **4. Database Safety Measures:**
+#### 4. Database Safety Measures:
 
-##### **Query Timeout Set করুন:**
+#### Query Timeout Set করুন:
+
 ```sql
 -- MySQL
 SET SESSION max_execution_time = 30000;  -- 30 seconds timeout
 
--- PostgreSQL  
+-- PostgreSQL
 SET statement_timeout = '30s';
 
 -- SQL Server
 SET QUERY_GOVERNOR_COST_LIMIT 120;  -- Resource limit
 ```
 
-##### **Result Size Limit:**
+#### Result Size Limit:
+
 ```sql
 -- Application level এ result size limit করুন
 -- Example: Max 10,000 rows return করবে
@@ -1402,49 +1456,52 @@ SELECT TOP 10000 *  -- SQL Server
 FROM Students s
 INNER JOIN Departments d ON s.department_id = d.department_id;
 
-SELECT * 
+SELECT *
 FROM Students s
-INNER JOIN Departments d ON s.department_id = d.department_id  
+INNER JOIN Departments d ON s.department_id = d.department_id
 LIMIT 10000;  -- MySQL/PostgreSQL
 ```
 
-#### **5. Development Best Practices:**
+#### 5. Development Best Practices:
 
-##### **Code Review Checklist:**
+#### Code Review Checklist:
+
 ```sql
 -- ✅ প্রতিটি JOIN এর ON condition আছে কি?
--- ✅ Table count এবং join condition count match করে কি?  
+-- ✅ Table count এবং join condition count match করে কি?
 -- ✅ JOIN conditions meaningful কি?
 -- ✅ WHERE clause এ additional filters আছে কি?
 -- ✅ Expected result size reasonable কি?
 ```
 
-##### **Testing Strategy:**
+#### Testing Strategy:
+
 ```sql
 -- 1. Development environment এ small dataset দিয়ে test
--- 2. EXPLAIN PLAN analyze করুন  
+-- 2. EXPLAIN PLAN analyze করুন
 -- 3. Row count validation
 -- 4. Performance testing with realistic data size
 -- 5. Production deployment with monitoring
 ```
 
-#### **6. Monitoring এবং Prevention:**
+#### 6. Monitoring এবং Prevention:
 
-##### **Query Monitoring:**
+#### Query Monitoring:
+
 ```sql
 -- Long-running queries identify করুন
-SELECT 
-    query,
-    execution_time,
-    rows_examined
-FROM information_schema.processlist  
+SELECT
+    info AS query,
+    time AS execution_time
+FROM information_schema.processlist
 WHERE time > 60;  -- 1 minute এর বেশি running queries
 ```
 
-##### **Automated Alerts:**
+#### Automated Alerts:
+
 ```sql
 -- Database monitoring tools setup করুন:
--- - Query execution time alerts  
+-- - Query execution time alerts
 -- - Memory usage alerts
 -- - CPU usage spikes
 -- - Unusual result set sizes

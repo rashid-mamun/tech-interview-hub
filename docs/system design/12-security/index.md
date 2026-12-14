@@ -57,9 +57,42 @@ sequenceDiagram
     S->>S: verify signature locally, no DB lookup needed
 ```
 
+### What is the structure of a JWT and what are its common pitfalls?
+
+**JWT (JSON Web Token)** তিনটা অংশ নিয়ে তৈরি, dot দিয়ে আলাদা: `header.payload.signature`। প্রতিটা অংশ **base64url** encoded।
+
+- **Header** — algorithm ও type, যেমন `{"alg":"HS256","typ":"JWT"}` → `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9`
+- **Payload (claims)** — `sub`, `exp`, `iat`, `iss`, `aud`, role ইত্যাদি। যেমন `{"sub":"42","role":"admin","exp":1767225600}` → `eyJzdWIiOiI0MiIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTc2NzIyNTYwMH0` (exp = 2026-01-01T00:00:00Z)
+- **Signature** — `HMAC-SHA256(base64url(header) + "." + base64url(payload), secret)` (HS256-এর ক্ষেত্রে)
+
+```javascript
+// যে কেউ secret ছাড়াই payload পড়তে পারে — JWT signed, encrypted না
+const payload = 'eyJzdWIiOiI0MiIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTc2NzIyNTYwMH0';
+console.log(Buffer.from(payload, 'base64url').toString());
+// {"sub":"42","role":"admin","exp":1767225600}
+```
+
+**HS256 vs RS256:**
+
+| দিক | HS256 | RS256 |
+|---|---|---|
+| Key type | Symmetric — একই shared secret দিয়ে sign ও verify | Asymmetric — private key দিয়ে sign, public key দিয়ে verify |
+| কে verify করতে পারে | যার কাছে secret আছে (সে sign-ও করতে পারে) | যে কেউ public key দিয়ে (JWKS endpoint থেকে), কিন্তু sign করতে পারে না |
+| উপযুক্ত ক্ষেত্র | একটাই service token issue ও verify করে | অনেক microservice/third party token verify করে |
+
+**Common pitfalls:**
+
+- **`alg: none`** — কিছু পুরনো library header-এ `none` দেখলে signature check-ই করত না, attacker নিজের মতো payload বানিয়ে নিত। সমাধান: server-side-এ allowed algorithm explicit whitelist করা।
+- **Algorithm confusion (RS256 → HS256)** — attacker header-এ `HS256` বসিয়ে server-এর **public key**-কে HMAC secret হিসেবে ব্যবহার করে sign করে; library যদি header-এর `alg` বিশ্বাস করে, forged token valid হয়ে যায়। সমাধান: key-এর সাথে algorithm bind করা, header-এর `alg` বিশ্বাস না করা।
+- **Sensitive data payload-এ রাখা** — payload শুধু encoded, তাই password/PII রাখা যাবে না (encryption দরকার হলে JWE)।
+- **Expiry ও revocation** — access token short-lived (5 থেকে 15 মিনিট) রাখা, `exp` সবসময় check করা; revoke করতে refresh token rotation + denylist (`jti` দিয়ে) ব্যবহার (Q80 দেখুন)।
+- **কোথায় store করবেন** — browser-এ `HttpOnly; Secure; SameSite` cookie বেশি নিরাপদ (JavaScript পড়তে পারে না, তাই XSS-এ চুরি কঠিন, তবে CSRF protection লাগে); `localStorage` XSS হলে সরাসরি চুরি হয়। Mobile app-এ OS keychain/keystore।
+
+**Exam trap:** JWT **signed, encrypted নয়** — base64url decode করলেই যে কেউ payload পড়তে পারে; signature শুধু নিশ্চিত করে token পরিবর্তন হয়নি (integrity), গোপনীয়তা (confidentiality) দেয় না।
+
 ### How do you store passwords securely (bcrypt, Argon2)?
 
-Password কখনো plaintext বা সাধারণ hash (যেমন MD5, SHA-256 সরাসরি) দিয়ে store করা উচিত না — এগুলো দ্রুত brute-force করা যায় (বিশেষ করে GPU দিয়ে)। এর বদলে ব্যবহার করা হয় **slow, memory-hard hashing algorithm**, যেগুলো ইচ্ছাকৃতভাবে ধীর, যাতে attacker-এর brute-force করা ব্যয়বহুল হয়ে যায়।
+Password কখনো plaintext বা সাধারণ hash (যেমন MD5, SHA-256 সরাসরি) দিয়ে store করা উচিত না — এগুলো দ্রুত brute-force করা যায় (বিশেষ করে GPU দিয়ে)। এর বদলে ব্যবহার করা হয় **slow (CPU-hard, এবং Argon2/scrypt-এর ক্ষেত্রে memory-hard) hashing algorithm**, যেগুলো ইচ্ছাকৃতভাবে ধীর, যাতে attacker-এর brute-force করা ব্যয়বহুল হয়ে যায়।
 
 - **bcrypt**: একটা adaptive hashing algorithm, যেখানে একটা "cost factor/work factor" নির্ধারণ করা যায় (যত বেশি cost factor, তত বেশি সময় লাগে hash করতে) — সময়ের সাথে সাথে hardware দ্রুত হলে cost factor বাড়িয়ে নিরাপত্তা বজায় রাখা যায়। এটা automatically একটা **salt** generate করে প্রতিটা password-এর জন্য, যাতে একই password ভিন্ন hash produce করে (rainbow table attack প্রতিরোধ)।
 - **Argon2**: bcrypt-এর চেয়ে নতুন, এবং Password Hashing Competition-এর বিজয়ী algorithm। এটা **memory-hard** — শুধু CPU time না, বরং একটা নির্দিষ্ট পরিমাণ memory ব্যবহার করতে বাধ্য করে, যা GPU/ASIC-based parallel brute-force attack আরও কঠিন করে তোলে। Argon2 এর তিনটা variant আছে — Argon2d (GPU attack resistance বেশি), Argon2i (side-channel attack resistance বেশি), Argon2id (দুটোর মিশ্রণ, সাধারণত সুপারিশকৃত)।
@@ -123,7 +156,7 @@ sequenceDiagram
 ```
 
 - Setup-এর সময় server ও user-এর app উভয়ই একটা shared secret জানে (QR code scan করার মাধ্যমে)।
-- Login-এর সময় app সেই secret আর current timestamp দিয়ে একটা ৬-সংখ্যার code generate করে (সাধারণত ৩০ সেকেন্ডে একবার পরিবর্তন হয়)।
+- Login-এর সময় app সেই secret আর current timestamp দিয়ে একটা 6-সংখ্যার code generate করে (সাধারণত 30 সেকেন্ডে একবার পরিবর্তন হয়)।
 - Server independently একই calculation করে, code মিলে গেলে verify হয় — কোনো network communication লাগে না code generate করতে, তাই offline-ও কাজ করে।
 
 ```javascript
@@ -173,7 +206,7 @@ sequenceDiagram
 
 ### What are the OAuth 2.0 grant types?
 
-- **Authorization Code Grant**: সবচেয়ে common ও secure flow, উপরের diagram-এ যা দেখানো হলো। Web application-এর জন্য উপযুক্ত, যেখানে একটা backend server client secret নিরাপদে রাখতে পারে। PKCE (Proof Key for Code Exchange) যোগ করে mobile/SPA app-এও নিরাপদে ব্যবহার করা যায়।
+- **Authorization Code Grant**: সবচেয়ে common ও secure flow, উপরের diagram-এ যা দেখানো হলো। Web application-এর জন্য উপযুক্ত, যেখানে একটা backend server client secret নিরাপদে রাখতে পারে। PKCE (Proof Key for Code Exchange) যোগ করে mobile/SPA app-এও নিরাপদে ব্যবহার করা যায় — বর্তমান best practice (OAuth 2.1) অনুযায়ী confidential client সহ সব client-এর জন্যই PKCE সুপারিশকৃত।
 - **Client Credentials Grant**: Machine-to-machine communication-এর জন্য — কোনো user involve নেই, একটা service নিজের identity দিয়ে সরাসরি token নেয় (যেমন backend service একে অপরকে call করার সময়)।
 - **Refresh Token Grant**: Access token expire হয়ে গেলে, নতুন login না করেই refresh token দিয়ে নতুন access token নেওয়া।
 - **Implicit Grant** (deprecated): আগে SPA (Single Page Application)-এর জন্য ব্যবহার হতো, সরাসরি URL fragment-এ access token রিটার্ন করত — কিন্তু security ঝুঁকির কারণে এখন এটা deprecated, বদলে Authorization Code + PKCE সুপারিশ করা হয়।
@@ -193,7 +226,7 @@ sequenceDiagram
 ### How do you implement token refresh and revocation?
 
 **Token refresh:**
-- Access token সাধারণত short-lived রাখা হয় (যেমন ১৫ মিনিট - ১ ঘণ্টা), যাতে leak হলেও ক্ষতি সীমিত থাকে।
+- Access token সাধারণত short-lived রাখা হয় (যেমন 15 মিনিট - 1 ঘণ্টা), যাতে leak হলেও ক্ষতি সীমিত থাকে।
 - একটা longer-lived **refresh token** আলাদাভাবে দেওয়া হয় (যেমন কয়েক সপ্তাহ/মাস), যেটা শুধুমাত্র নতুন access token নেওয়ার জন্য ব্যবহার হয়, সরাসরি resource access-এর জন্য না।
 - Access token expire হলে, client refresh token দিয়ে authorization server-কে call করে নতুন access token নেয় — user-কে আবার login করতে হয় না।
 
@@ -322,6 +355,27 @@ roleRef:
 
 এভাবে least-privilege principle মেনে প্রতিটা service শুধু তার প্রয়োজনীয় resource-ই access করতে পারে, বাকি সবকিছু default-এ deny থাকে।
 
+### What is the difference between RBAC and ABAC?
+
+Authentication বলে "কে", authorization বলে "কী করতে পারবে"। দুইটা প্রধান authorization model:
+
+- **RBAC (Role-Based Access Control)** — permission role-এর সাথে যুক্ত, user/service-কে role দেওয়া হয়। যেমন `editor` role → `article:write`। উপরের Kubernetes `Role`/`RoleBinding` এরই উদাহরণ।
+- **ABAC (Attribute-Based Access Control)** — decision নেওয়া হয় attribute-এর উপর ভিত্তি করে policy দিয়ে: subject attribute (department, clearance), resource attribute (owner, classification), action, এবং environment (সময়, IP, location)। যেমন "doctor শুধু নিজের department-এর patient record, অফিস সময়ে, পড়তে পারবে"। AWS IAM condition ও tag-based policy, OPA/Rego policy এই ধরনের।
+
+| দিক | RBAC | ABAC |
+|---|---|---|
+| Decision-এর ভিত্তি | User-এর role | Subject, resource, action ও environment attribute |
+| Granularity | Coarse-grained | Fine-grained, context-aware |
+| Setup ও audit | সহজ — "কোন role-এ কী আছে" দেখলেই হয় | জটিল — policy evaluate না করে ফলাফল বোঝা কঠিন |
+| Scale সমস্যা | Role explosion — প্রতিটা ব্যতিক্রমের জন্য নতুন role | Policy বাড়লেও role সংখ্যা বাড়ে না |
+| উদাহরণ | Admin, Editor, Viewer | "Owner হলে edit, একই team হলে read, শুধু office network থেকে" |
+
+**Worked example (role explosion):** 3টা department × 4টা access level × 2টা region আলাদাভাবে RBAC-এ model করলে 3 × 4 × 2 = 24টা role লাগে; ABAC-এ একটা policy-তে `department`, `level`, `region` attribute check করলেই হয়।
+
+বাস্তবে hybrid ব্যবহার হয় — coarse permission RBAC দিয়ে, তার উপরে ownership/tenant-এর মতো fine-grained check ABAC বা ReBAC (relationship-based, যেমন Google Zanzibar) দিয়ে।
+
+**Exam trap:** Authorization check সবসময় **server-side** হতে হবে — UI-তে button লুকানো access control নয়; শুধু role check করে resource ownership check না করলে IDOR (Insecure Direct Object Reference) হয়, যেটা OWASP-এর Broken Access Control-এর অংশ।
+
 ---
 
 ## 82. How do you design a system to protect against DDoS attacks?
@@ -347,7 +401,7 @@ graph TD
 
 ### What is rate limiting and how does it mitigate DDoS?
 
-Rate limiting হলো একটা নির্দিষ্ট সময়ের মধ্যে একজন client কতগুলো request পাঠাতে পারবে তার সীমা নির্ধারণ করা (বিস্তারিত Messaging/API chapter-এ আলোচিত হয়েছে)। DDoS mitigation-এ এটা যেভাবে সাহায্য করে:
+Rate limiting হলো একটা নির্দিষ্ট সময়ের মধ্যে একজন client কতগুলো request পাঠাতে পারবে তার সীমা নির্ধারণ করা (বিস্তারিত API Design chapter-এর Q38-এ আলোচিত হয়েছে)। DDoS mitigation-এ এটা যেভাবে সাহায্য করে:
 
 - **Application-layer (L7) DDoS** — যেমন একই endpoint-এ অসংখ্য HTTP request পাঠানো — rate limiting দিয়ে সরাসরি প্রতিহত করা যায়, একটা নির্দিষ্ট IP/API key threshold পার হলেই block/throttle করে দেওয়া হয়।
 - **Layered rate limiting**: শুধু single IP-ভিত্তিক না, বরং user account, API key, geographic region — বিভিন্ন dimension-এ rate limit বসানো, কারণ attacker অনেক IP (botnet) ব্যবহার করতে পারে।
@@ -383,13 +437,41 @@ WAF যেভাবে সাহায্য করে:
 - **Bot detection**: Legitimate browser-এর মতো আচরণ না করা (headless browser, script-based) traffic চিহ্নিত করে block/challenge (CAPTCHA) দেওয়া, যা DDoS ও credential stuffing attack এর ক্ষেত্রেও গুরুত্বপূর্ণ।
 - **Rate-based rule**: WAF-এর মধ্যেই rate limiting rule embed করা যায় (যেমন AWS WAF-এ rate-based rule), যাতে নির্দিষ্ট threshold পার হলে automatically সেই IP/client block হয়ে যায়।
 
-```
+```text
 Example WAF rule (conceptual):
 IF request.body CONTAINS "' OR '1'='1"  → BLOCK (SQL injection pattern)
 IF request.header["User-Agent"] IS empty AND request.rate > 100/min → CHALLENGE (bot suspicion)
 ```
 
 WAF সাধারণত CDN/edge layer-এর সাথে integrate করা থাকে (Cloudflare WAF, AWS WAF + CloudFront), যাতে malicious request origin server-এ পৌঁছানোর আগেই filter হয়ে যায়।
+
+### What are the OWASP Top 10 essentials for system design, and what is CORS?
+
+**OWASP Top 10** হলো web application-এর সবচেয়ে গুরুত্বপূর্ণ security risk-এর তালিকা (2021 edition-এ এক নম্বরে Broken Access Control; 2025 edition-এ SSRF-কে Broken Access Control-এর ভেতরে নেওয়া হয়েছে)। System design-এ যেগুলো বারবার আসে:
+
+| Risk | কী হয় | মূল প্রতিরোধ |
+|---|---|---|
+| **SQL injection** | User input সরাসরি SQL string-এ জোড়া লাগানো হয়, attacker query বদলে দেয় | Parameterized query/prepared statement, ORM, least-privilege DB user |
+| **XSS (Cross-Site Scripting)** | Attacker-এর script অন্য user-এর browser-এ চলে (যেমন comment-এ `<script>` tag) | Context-aware output encoding/escaping, Content Security Policy (CSP), `HttpOnly` cookie |
+| **CSRF (Cross-Site Request Forgery)** | Logged-in user-এর browser দিয়ে অন্য site থেকে অনিচ্ছাকৃত request পাঠানো (cookie auto-attach হয়) | `SameSite=Lax/Strict` cookie, anti-CSRF token, state-changing কাজে GET ব্যবহার না করা |
+| **SSRF (Server-Side Request Forgery)** | Server-কে দিয়ে attacker-এর দেওয়া URL fetch করানো — internal service বা cloud metadata (`169.254.169.254`) পর্যন্ত পৌঁছানো | URL allowlist, internal IP range block, IMDSv2, outbound egress control |
+| **Broken access control** | অন্যের resource access (যেমন `/orders/124` বদলে অন্যের order দেখা — IDOR) | প্রতিটা request-এ server-side ownership/permission check, default deny |
+
+```javascript
+// SQL injection: string concatenation (ভুল) বনাম parameterized query (সঠিক)
+const name = "' OR '1'='1";
+const unsafe = "SELECT * FROM users WHERE name = '" + name + "'";
+console.log(unsafe); // SELECT * FROM users WHERE name = '' OR '1'='1'  → সব row ফেরত দেয়
+await db.query('SELECT * FROM users WHERE name = $1', [name]); // input শুধু data হিসেবে যায়
+```
+
+**CORS (Cross-Origin Resource Sharing):**
+
+- Browser-এর **Same-Origin Policy** অন্য origin (scheme + host + port)-এর response JavaScript-কে পড়তে দেয় না। CORS হলো server-এর দেওয়া header (`Access-Control-Allow-Origin`, `-Methods`, `-Headers`, `-Credentials`), যা দিয়ে browser-কে বলা হয় কোন origin-কে response পড়তে দেওয়া হবে।
+- **Preflight** — "simple" নয় এমন request-এর আগে (যেমন `PUT`/`DELETE`, `Content-Type: application/json`, custom header যেমন `Authorization`) browser নিজে একটা `OPTIONS` request পাঠিয়ে অনুমতি চায়; server ঠিক header দিলে তবেই আসল request যায়। `Access-Control-Max-Age` দিয়ে preflight cache করা যায়।
+- `Access-Control-Allow-Origin: *` এর সাথে credentials (cookie) পাঠানো যায় না — credentials লাগলে নির্দিষ্ট origin echo করতে হয় (এবং allowlist থেকে যাচাই করে)।
+
+**Exam trap:** CORS **server-side security control নয়** — এটা browser enforce করে, শুধু অন্য origin-এর script-কে response *পড়া* থেকে আটকায়। `curl`/Postman/attacker-এর server CORS মানে না, আর simple request server-এ পৌঁছায়ও; তাই authentication, authorization ও CSRF protection আলাদাভাবে লাগবেই।
 
 ---
 
@@ -417,7 +499,7 @@ graph LR
 
 ### How do you implement encryption at rest in a cloud database?
 
-- **Transparent Data Encryption (TDE)**: বেশিরভাগ cloud database (AWS RDS, Azure SQL) built-in TDE option দেয়, যেটা enable করলে database automatically সব data disk-এ লেখার আগে encrypt করে, এবং পড়ার সময় transparently decrypt করে — application code-এ কোনো পরিবর্তন লাগে না।
+- **Transparent Data Encryption (TDE)**: বেশিরভাগ cloud database built-in encryption at rest দেয় — Azure SQL এবং RDS for SQL Server/Oracle-এ এটাকে TDE বলে; RDS for PostgreSQL/MySQL-এ একই কাজ storage (EBS) layer-এ KMS key দিয়ে হয় (`storageEncrypted`), যেটা enable করলে database automatically সব data disk-এ লেখার আগে encrypt করে, এবং পড়ার সময় transparently decrypt করে — application code-এ কোনো পরিবর্তন লাগে না।
 - **Storage-level encryption**: Cloud provider-এর underlying storage service (যেমন EBS volume) নিজেই encrypted থাকে, একটা KMS key ব্যবহার করে।
 - **Column-level/field-level encryption**: বিশেষভাবে sensitive field (যেমন SSN, credit card number) এর জন্য application-level এ আলাদাভাবে encrypt করা, যাতে database admin-ও raw value দেখতে না পারে।
 - **Backup encryption**: শুধু live database না, backup/snapshot-ও encrypt রাখা নিশ্চিত করা।
@@ -425,6 +507,7 @@ graph LR
 ```javascript
 // Example: enabling encryption when creating an AWS RDS instance (AWS CDK)
 const dbInstance = new rds.DatabaseInstance(this, 'MyDatabase', {
+  vpc, // required: যে VPC-তে database বসবে
   engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_15 }),
   storageEncrypted: true,
   storageEncryptionKey: kmsKey, // custom KMS key, or default AWS managed key
@@ -451,13 +534,16 @@ graph TD
 - **Centralized key control**: KEK কখনো KMS-এর বাইরে plaintext আকারে exposed হয় না, সব key management centrally, audit-able ভাবে হয়।
 
 ```javascript
-// Simplified envelope encryption flow using AWS KMS
+// Simplified envelope encryption flow using AWS KMS (AWS SDK for JavaScript v3)
+const { KMSClient, GenerateDataKeyCommand } = require('@aws-sdk/client-kms');
+const kms = new KMSClient({});
+
 async function encryptData(plaintext) {
   // 1. Ask KMS to generate a new data key
-  const { Plaintext: dek, CiphertextBlob: encryptedDek } = await kms.generateDataKey({
+  const { Plaintext: dek, CiphertextBlob: encryptedDek } = await kms.send(new GenerateDataKeyCommand({
     KeyId: 'alias/my-kek',
     KeySpec: 'AES_256',
-  }).promise();
+  }));
 
   // 2. Use the plaintext DEK to encrypt the actual data locally (fast)
   const encryptedData = localAesEncrypt(plaintext, dek);

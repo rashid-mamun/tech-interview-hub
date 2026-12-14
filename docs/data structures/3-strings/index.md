@@ -3,8 +3,8 @@ sidebar_position: 3
 title: 'Strings'
 ---
 
-
 ## 11. How are strings represented and stored internally?
+
 String হলো মূলত **characters এর একটা sequence/array**। Internally বেশিরভাগ language এ string কে **character array** (বা byte array, encoding অনুযায়ী) হিসেবে memory তে **contiguous** ভাবে store করা হয়।
 
 - **C** এর মতো language এ string হলো একটা `char` array যেটা `\0` (null character) দিয়ে শেষ হয় (null-terminated)
@@ -60,7 +60,7 @@ int main() {
 }
 ```
 
-```
+```text
 Characters and byte offsets:
 s[0] = 'h'  offset: 0
 s[1] = 'e'  offset: 1
@@ -71,7 +71,6 @@ s[4] = 'o'  offset: 4
 (লক্ষ্য করুন প্রতিটি address আগেরটার থেকে ঠিক 1 বেশি — এটাই **contiguous storage** এর প্রমাণ, ফলে index দিয়ে `O(1)` access সম্ভব হয়)
 
 > **Implementation note:** ছোট `std::string` implementation-এর Small String Optimization (SSO) ব্যবহার করে character object-এর ভেতরেই রাখতে পারে; বড় string সাধারণত dynamic buffer ব্যবহার করে। দুক্ষেত্রেই C++11 থেকে characters contiguous থাকার guarantee আছে।
-
 
 ### Why are strings immutable in languages like Java and Python?
 
@@ -102,7 +101,6 @@ New object: "cats"  created
 
 s এখন নতুন object কে point করে।
 ```
-
 
 ### What is string interning, and how does it save memory?
 
@@ -139,14 +137,13 @@ s3 = explicitly new string object with value "hello"
 s3 এর value same, কিন্তু object আলাদা হতে পারে।
 ```
 
-**Memory save হওয়ার কারণ:** যদি কোনো program এ `"hello"` string ১০০ বার ব্যবহৃত হয়, interning ছাড়া প্রতিটির জন্য আলাদা memory allocate হতো। Interning এর মাধ্যমে শুধু **একবার** memory allocate হয়, বাকি সব reference সেই একই object কে point করে।
+**Memory save হওয়ার কারণ:** যদি কোনো program এ `"hello"` string 100 বার ব্যবহৃত হয়, interning ছাড়া প্রতিটির জন্য আলাদা memory allocate হতো। Interning এর মাধ্যমে শুধু **একবার** memory allocate হয়, বাকি সব reference সেই একই object কে point করে।
 
 C++ এ direct string interning নেই (`std::string` mutable), তবে similar concept **flyweight pattern** দিয়ে manually implement করা যায়, অথবা string literal (`const char*`) কম্পাইলার প্রায়ই একটা read-only data segment এ pool করে রাখে।
 
-
 ## 12. Why is repeated string concatenation in a loop inefficient, and what's the alternative?
 
-C++ এ `std::string` mutable হলেও, `+` অপারেটর দিয়ে concatenate করলে প্রতিবার existing buffer এ জায়গা না থাকলে **নতুন, বড় buffer allocate করে পুরো content copy** করতে হয় (dynamic array resize এর মতো)।
+C++ এ `std::string` mutable হলেও, `s = s + x` দিয়ে concatenate করলে প্রতিবার একটা নতুন temporary string তৈরি হয়ে পুরো content copy হয় (`O(n)` per step); আর `+=` এ existing buffer এ জায়গা না থাকলে **নতুন, বড় buffer allocate করে পুরো content copy** করতে হয় (dynamic array resize এর মতো)।
 
 **Repeated concatenation problem:**
 
@@ -185,12 +182,11 @@ int main() {
 }
 ```
 
-```
+```text
 Naive concatenation time: 8 ms
 Result length: 50000
 ```
-(এই ছোট উদাহরণে `std::string` এর built-in **growth strategy — doubling capacity** থাকায় খুব বেশি slow দেখাবে না, কিন্তু বড় স্কেলে এবং immutable-string language এ (Java/Python) এই সমস্যা অনেক প্রকট হয়)
-
+(Timing machine ভেদে বদলায়। এই ছোট উদাহরণে `+=` ব্যবহার হয়েছে এবং `std::string` এর built-in **geometric growth strategy (libstdc++ এ ~2x, MSVC এ ~1.5x capacity)** থাকায় খুব বেশি slow দেখাবে না, কিন্তু বড় স্কেলে এবং immutable-string language এ (Java/Python) এই সমস্যা অনেক প্রকট হয়)
 
 ### How does StringBuilder (or equivalent) improve performance?
 
@@ -233,12 +229,11 @@ int main() {
 }
 ```
 
-```
+```text
 Without reserve(): 12 ms
 With reserve(): 6 ms
 ```
-`reserve()` ব্যবহার করলে buffer বারবার resize/reallocate হওয়ার দরকার হয় না, তাই performance আরো ভালো হয়। Java এর `StringBuilder` internally ঠিক এই কাজটাই করে — একটা mutable buffer maintain করে যেটা প্রয়োজনে doubling strategy তে grow করে, এবং শেষে `.toString()` কল করলে একটা immutable `String` তৈরি হয়।
-
+(Timing machine ভেদে বদলায়।) `reserve()` ব্যবহার করলে buffer বারবার resize/reallocate হওয়ার দরকার হয় না, তাই performance আরো ভালো হয়। Java এর `StringBuilder` internally ঠিক এই কাজটাই করে — একটা mutable buffer maintain করে যেটা প্রয়োজনে doubling strategy তে grow করে, এবং শেষে `.toString()` কল করলে একটা immutable `String` তৈরি হয়।
 
 ### What is the time complexity of concatenating strings in a loop vs using a builder?
 
@@ -247,7 +242,6 @@ With reserve(): 6 ms
 | Immutable string `+=` (Java/Python এর মতো language এ) | `O(n²)` |
 | `std::string +=` (C++, mutable, amortized doubling) | `O(n)` amortized |
 | `StringBuilder` / `reserve()` সহ pre-allocated buffer | `O(n)` |
-
 
 ## 13. How do you check if two strings are anagrams of each other?
 
@@ -291,7 +285,7 @@ int main() {
 }
 ```
 
-```
+```text
 "listen" and "silent" are anagrams: Yes
 ```
 - **Time Complexity**: `O(n log n)` **Space Complexity**: `O(n)` (sorted copy বা sort algorithm এর জন্য)
@@ -348,7 +342,7 @@ int main() {
 }
 ```
 
-```
+```text
 "anagram" and "nagaram" are anagrams: Yes
 "rat" and "car" are anagrams: No
 ```
@@ -356,14 +350,13 @@ int main() {
 
 **Trade-off:** Frequency count approach **faster** (`O(n)` vs `O(n log n)`), তাই এটাই সাধারণত preferred।
 
-
 ### How would you handle Unicode characters in an anagram check?
 
-1. **Fixed-size array এর বদলে HashMap ব্যবহার করা**: Unicode range অনেক বড়, তাই `int[26]` এর মতো fixed array না ব্যবহার করে `unordered_map<char32_t, int>` (বা language অনুযায়ী equivalent) ব্যবহার করতে হবে, উপরের `unordered_map<char, int>` approach টাই এই ক্ষেত্রে scalable।
+1. **Fixed-size array এর বদলে HashMap ব্যবহার করা**: Unicode range অনেক বড়, তাই `int[26]` এর মতো fixed array না ব্যবহার করে `unordered_map<char32_t, int>` (বা language অনুযায়ী equivalent) ব্যবহার করতে হবে, উপরের `unordered_map<char, int>` approach টা ASCII এর জন্য ঠিক আছে, কিন্তু UTF-8 এ `char` মানে byte, তাই key হিসেবে code point (`char32_t`) নিতে হবে।
 
 2. **Normalization প্রয়োজন**: Unicode এ একই দৃশ্যমান character বিভিন্ন encoding form এ থাকতে পারে (composed vs decomposed), তাই comparison এর আগে **Unicode normalization** (NFC/NFD) করা উচিত।
 
-3. **Multi-byte character সাবধানে handle করা**: C++ এ যদি UTF-8 string হয়, একটা single Unicode character একাধিক `char` (byte) নিয়ে গঠিত হতে পারে, তাই byte-by-byte iterate না করে **code point** ভিত্তিতে iterate করা উচিত (যেমন `<codecvt>` বা ICU library ব্যবহার করে)।
+3. **Multi-byte character সাবধানে handle করা**: C++ এ যদি UTF-8 string হয়, একটা single Unicode character একাধিক `char` (byte) নিয়ে গঠিত হতে পারে, তাই byte-by-byte iterate না করে **code point** ভিত্তিতে iterate করা উচিত (যেমন ICU library ব্যবহার করে; `<codecvt>` C++17 থেকে deprecated)।
 
 Time complexity তখনও `O(n)` থাকে, কিন্তু constant factor বাড়ে।
 
@@ -377,7 +370,6 @@ Unicode issue:
 দেখতে একই, কিন্তু raw bytes/code points আলাদা হতে পারে।
 Normalization না করলে anagram/palindrome result ভুল হতে পারে।
 ```
-
 
 ## 14. What is a palindrome, and how do you efficiently check for one?
 
@@ -419,12 +411,11 @@ int main() {
 }
 ```
 
-```
+```text
 "madam" is palindrome: Yes
 "hello" is palindrome: No
 ```
 - **Time Complexity**: `O(n)` **Space Complexity**: `O(1)`
-
 
 ### How would you check if a string can be rearranged to form a palindrome?
 
@@ -472,14 +463,13 @@ int main() {
 }
 ```
 
-```
+```text
 "civic" can form palindrome: Yes
 "ivicc" can form palindrome: Yes
 "hello" can form palindrome: No
 ```
 (`"ivicc"` কে rearrange করলে `"civic"` পাওয়া যায়, তাই এটাও Yes)
 - **Time Complexity**: `O(n)` **Space Complexity**: `O(k)`
-
 
 ## 15. What are common string-matching algorithms?
 
@@ -535,13 +525,12 @@ int main() {
 }
 ```
 
-```
+```text
 Pattern found at index 0
 Pattern found at index 9
 Pattern found at index 12
 ```
 **Worst-case Time Complexity**: `O(n × m)` — ঘটে যখন text এবং pattern প্রায় একই রকম repetitive character দিয়ে গঠিত (যেমন `text = "aaaaaaaaaa"`, `pattern = "aaab"`)।
-
 
 ### How does the KMP (Knuth-Morris-Pratt) algorithm improve on the naive approach?
 
@@ -570,7 +559,7 @@ so LPS[3] = 1
 text:    A A B A A C
 pattern: A A B A B
                  ^
-             mismatch at B vs C
+             mismatch at pattern B vs text A
 
 Naive হলে pattern আবার শুরুতে নিয়ে যেত।
 KMP LPS ব্যবহার করে j কে smartly পিছায়,
@@ -635,13 +624,12 @@ int main() {
 }
 ```
 
-```
+```text
 Pattern found at index 0
 Pattern found at index 9
 Pattern found at index 12
 ```
 - **Preprocessing**: `O(m)` **Searching**: `O(n)` **Total**: `O(n + m)` — naive এর `O(n × m)` থেকে অনেক ভালো
-
 
 ### What is the Rabin-Karp algorithm, and how does it use hashing for pattern matching?
 
@@ -717,7 +705,7 @@ int main() {
 }
 ```
 
-```
+```text
 Pattern found at index 0
 Pattern found at index 9
 Pattern found at index 12
@@ -725,7 +713,6 @@ Pattern found at index 12
 - **Average Case**: `O(n + m)` **Worst Case**: `O(n × m)` (বেশি hash collision হলে)
 
 **সবচেয়ে বড় সুবিধা**: **multiple pattern search** এ কার্যকর — একসাথে অনেক pattern এর hash compute করে দ্রুত candidate বাছাই করা যায়।
-
 
 ### What is the Z-algorithm used for?
 
@@ -792,7 +779,7 @@ void zSearch(string text, string pattern) {
 
     for (int i = 0; i < z.size(); i++) {
         if (z[i] == patternLen) {
-            int index = i - patternLen - 1;   // '$' এর জন্য adjust
+            int index = i - patternLen - 1;   // separator ('$' / '\1') এর জন্য adjust
             cout << "Pattern found at index " << index << endl;
         }
     }
@@ -807,7 +794,7 @@ int main() {
 }
 ```
 
-```
+```text
 Pattern found at index 0
 Pattern found at index 9
 Pattern found at index 12

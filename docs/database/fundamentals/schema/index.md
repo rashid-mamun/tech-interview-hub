@@ -3,12 +3,11 @@ sidebar_position: 4
 title: 'Schema'
 ---
 
-
 # Database Schema
 
 **Database Schema** হলো একটি ডাটাবেসের Blueprint or Skeleton। এটি ডাটাবেসের logical structure সংজ্ঞায়িত করে, অর্থাৎ data কীভাবে organization করা হবে, table মধ্যে সম্পর্ক কেমন হবে এবং কী কী  Constraints থাকবে—সবই schema মাধ্যমে নির্ধারিত হয়।
 
-## ৪. What is a schema in databases?
+## 5. What is a schema in databases?
 
 ```mermaid
 erDiagram
@@ -20,6 +19,7 @@ erDiagram
 **Database Schema** হলো database এর blueprint বা structural design যা define করে:
 
 #### মূল উপাদান:
+
 - **Tables**: Data store করার জন্য table structure
 - **Columns**: প্রতিটি table এর field definition
 - **Data Types**: Column এ কি ধরনের data store হবে
@@ -28,6 +28,7 @@ erDiagram
 - **Indexes**: Query performance optimize করার জন্য
 
 #### উদাহরণ (MySQL 8+):
+
 ```sql
 -- E-commerce database schema example
 CREATE TABLE users (
@@ -75,17 +76,17 @@ CREATE TABLE order_items (
 উপরের creation order-এ referenced table আগে তৈরি হয়েছে, তাই snippetটি fresh MySQL schema-তে চালানো যায়।
 
 #### Schema Design এর গুরুত্ব:
-* **Data Consistency:** ভুল ধরনের ডেটা ইনপুট দেওয়া থেকে রক্ষা করে।
-* **Security:** schema মাধ্যমে নির্দিষ্ট ইউজারকে নির্দিষ্ট ডেটা দেখার পারমিশন দেওয়া যায়।
-* **Scalability:** একটি ভালো schema ডিজাইন ভবিষ্যতে ডাটাবেস বড় করতে সাহায্য করে।
+
+- **Data Consistency:** ভুল ধরনের ডেটা ইনপুট দেওয়া থেকে রক্ষা করে।
+- **Security:** schema মাধ্যমে নির্দিষ্ট ইউজারকে নির্দিষ্ট ডেটা দেখার পারমিশন দেওয়া যায়।
+- **Scalability:** একটি ভালো schema ডিজাইন ভবিষ্যতে ডাটাবেস বড় করতে সাহায্য করে।
 
 ### Difference between schema and instance?
 
 সহজ কথায় বলতে গেলে, **Schema** হলো একটি বাড়ির **Blueprint**, আর **Instance** হলো ওই নকশা অনুযায়ী তৈরি করা **বাড়ি এবং তার ভেতরের আসবাবপত্র (Actual Data)**।
 
-
-* **Schema:** এটি ডাটাবেসের একটি logical structure। এতে table নাম, coloumn নাম, data টাইপ এবং  Constraints ডিফাইন করা থাকে। এটি ডাটাবেস তৈরির সময় নির্ধারণ করা হয়।
-* **Instance:** একটি নির্দিষ্ট সময়ে (at a particular moment) ডাটাবেসের মধ্যে যে data জমা থাকে, তাকে ওই ডাটাবেসের ইনস্ট্যান্স বলা হয়।
+- **Schema:** এটি ডাটাবেসের একটি logical structure। এতে table নাম, column নাম, data টাইপ এবং  Constraints ডিফাইন করা থাকে। এটি ডাটাবেস তৈরির সময় নির্ধারণ করা হয়।
+- **Instance:** একটি নির্দিষ্ট সময়ে (at a particular moment) ডাটাবেসের মধ্যে যে data জমা থাকে, তাকে ওই ডাটাবেসের ইনস্ট্যান্স বলা হয়।
 
 | **বিষয়** | **Schema** | **Instance** |
 |-----------|------------|-------------|
@@ -98,6 +99,7 @@ CREATE TABLE order_items (
 #### Practical Example:
 
 **Schema (Structure)**:
+
 ```sql
 CREATE TABLE students (
     student_id INT PRIMARY KEY,
@@ -109,15 +111,17 @@ CREATE TABLE students (
 ```
 
 **Instance (Data at a specific time)**:
-```
+
+```text
 student_id | name        | age | email               | course
 -----------|-------------|-----|---------------------|-------------
 1001       | John Doe    | 22  | john@example.com    | Computer Science
-1002       | Jane Smith  | 21  | jane@example.com    | Mathematics  
+1002       | Jane Smith  | 21  | jane@example.com    | Mathematics
 1003       | Bob Johnson | 23  | bob@example.com     | Physics
 ```
 
 #### Key Differences:
+
 - **Schema** define করে যে table এ কোন column থাকবে, data type কি হবে
 - **Instance** হলো একটি specific moment এ table এ actual কি data আছে
 - Schema change হলে database structure modify হয়, কিন্তু instance change হলে শুধু data content change হয়
@@ -128,7 +132,8 @@ student_id | name        | age | email               | course
 
 #### Multi-Schema Architecture:
 
-#### ১. **Logical Separation**:
+#### 1. Logical Separation:
+
 ```sql
 -- Different schemas for different modules
 CREATE SCHEMA user_management;
@@ -150,7 +155,8 @@ CREATE TABLE inventory_management.products (
 );
 ```
 
-#### ২. **Environment-based Schema**:
+#### 2. Environment-based Schema:
+
 ```sql
 -- Different schema for different environment
 CREATE SCHEMA development;
@@ -163,7 +169,8 @@ CREATE TABLE staging.users (...);
 CREATE TABLE production.users (...);
 ```
 
-#### ৩. **Access Control by Schema**:
+#### 3. Access Control by Schema:
+
 ```sql
 -- Different user permission for different schema
 GRANT SELECT ON user_management.* TO 'hr_team'@'%';
@@ -172,6 +179,7 @@ GRANT ALL PRIVILEGES ON reporting.* TO 'analytics_team'@'%';
 ```
 
 #### Multi-Schema এর সুবিধা:
+
 - **Organization**: Related table গুলো logically group করা
 - **Security**: Schema level access control
 - **Namespace Management**: Same table name different schema তে ব্যবহার করা
@@ -179,13 +187,14 @@ GRANT ALL PRIVILEGES ON reporting.* TO 'analytics_team'@'%';
 - **Team Collaboration**: বিভিন্ন team এর জন্য আলাদা workspace
 
 #### Database Platform Support:
+
 | Database | Multi-Schema Support | Implementation |
 |----------|---------------------|----------------|
 | **PostgreSQL** | ✅ Full Support | CREATE SCHEMA command |
 | **SQL Server** | ✅ Full Support | CREATE SCHEMA command |
 | **Oracle** | ✅ Full Support | User-based schema model |
 | **MySQL** | ⚠️ Limited | Database = Schema (different approach) |
-| **SQLite** | ❌ No Support | Single schema per database file |
+| **SQLite** | ⚠️ Limited | ATTACH DATABASE দিয়ে একাধিক schema (প্রতিটি আলাদা file) |
 
 ### What is schema evolution and versioning?
 
@@ -195,19 +204,19 @@ GRANT ALL PRIVILEGES ON reporting.* TO 'analytics_team'@'%';
 
 সময়ের সাথে সাথে সফটওয়্যারের চাহিদার ওপর ভিত্তি করে ডাটাবেসের স্কিমা বা স্ট্রাকচারে যে পরিবর্তন আনা হয় তাকেই **Schema Evolution** বলে।
 
-* নতুন ফিচার যোগ করার জন্য নতুন টেবিল বা কলাম প্রয়োজন হলে।
-* পুরানো বা অপ্রয়োজনীয় ডেটা ফিল্ড মুছে ফেলার জন্য।
-* ডেটা টাইপ পরিবর্তন করার জন্য (যেমন: `Integer` থেকে `BigInt`)।
-* পারফরম্যান্স বাড়ানোর জন্য ইনডেক্সিং বা রিলেশনশিপ পরিবর্তন করলে।
+- নতুন ফিচার যোগ করার জন্য নতুন টেবিল বা কলাম প্রয়োজন হলে।
+- পুরানো বা অপ্রয়োজনীয় ডেটা ফিল্ড মুছে ফেলার জন্য।
+- ডেটা টাইপ পরিবর্তন করার জন্য (যেমন: `Integer` থেকে `BigInt`)।
+- পারফরম্যান্স বাড়ানোর জন্য ইনডেক্সিং বা রিলেশনশিপ পরিবর্তন করলে।
 
 #### Schema Versioning
 
 যখন একটি ডাটাবেসে একাধিকবার পরিবর্তন (Evolution) আনা হয়, তখন প্রতিটি পরিবর্তনকে একটি নির্দিষ্ট সংস্করণ বা ভার্সন নম্বর দিয়ে ট্র্যাক করাকে **Schema Versioning** বলে।
 
-এটি অনেকটা গিট (Git) বা কোড ভার্সনিংয়ের মতো। এটি নিশ্চিত করে যে আপনার অ্যাপ্লিকেশনের ভার্সন ২.০ যেন ডাটাবেসের ভার্সন ২.০ এর সাথেই কানেক্টেড থাকে।
-* **Consistency:** অ্যাপ্লিকেশনের কোড এবং ডাটাবেস স্ট্রাকচার যেন সিঙ্ক (Sync) থাকে।
-* **Rollback:** যদি নতুন কোনো পরিবর্তনে সমস্যা দেখা দেয়, তবে সহজেই আগের ভার্সনে ফিরে যাওয়া যায়।
-* **Collaboration:** অনেকজন ডেভেলপার একসাথে কাজ করলে কে কোন পরিবর্তন করেছে তা ট্র্যাক করা যায়।
+এটি অনেকটা গিট (Git) বা কোড ভার্সনিংয়ের মতো। এটি নিশ্চিত করে যে আপনার অ্যাপ্লিকেশনের ভার্সন 2.0 যেন ডাটাবেসের ভার্সন 2.0 এর সাথেই কানেক্টেড থাকে।
+- **Consistency:** অ্যাপ্লিকেশনের কোড এবং ডাটাবেস স্ট্রাকচার যেন সিঙ্ক (Sync) থাকে।
+- **Rollback:** যদি নতুন কোনো পরিবর্তনে সমস্যা দেখা দেয়, তবে সহজেই আগের ভার্সনে ফিরে যাওয়া যায়।
+- **Collaboration:** অনেকজন ডেভেলপার একসাথে কাজ করলে কে কোন পরিবর্তন করেছে তা ট্র্যাক করা যায়।
 
 #### কীভাবে এটি কাজ করে? (Migration Scripts)
 

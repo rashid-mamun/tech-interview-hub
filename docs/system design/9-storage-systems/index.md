@@ -36,7 +36,7 @@ graph TD
 
 - একটা বড় file-কে fixed-size **chunk/block**-এ ভাগ করা হয় (GFS-এ 64MB, HDFS-এ ডিফল্ট 128MB) — এই size ইচ্ছাকৃতভাবে বড় রাখা হয়, যাতে metadata overhead কম থাকে ও sequential read/write efficient হয়।
 - একটা **single master (NameNode)** সব file-এর namespace ও chunk-to-location mapping metadata রাখে (in-memory, দ্রুত access-এর জন্য)।
-- প্রতিটা chunk একাধিক **chunk server (DataNode)**-এ replicate করা হয় (সাধারণত ৩টা copy — replication factor 3), যাতে কোনো একটা machine fail করলেও data হারিয়ে না যায়।
+- প্রতিটা chunk একাধিক **chunk server (DataNode)**-এ replicate করা হয় (সাধারণত 3টা copy — replication factor 3), যাতে কোনো একটা machine fail করলেও data হারিয়ে না যায়।
 - Client প্রথমে master-কে জিজ্ঞেস করে কোন chunk কোথায় আছে, তারপর সরাসরি সেই chunk server-এর সাথে data transfer করে (master data path-এ থাকে না, ফলে বাধা কম হয়)।
 - Master periodically DataNode থেকে **heartbeat** পায়; কোনো DataNode অনেকক্ষণ heartbeat না পাঠালে, master ধরে নেয় সেটা down, এবং সেই DataNode-এ থাকা chunk গুলো অন্য healthy DataNode-এ re-replicate করে (ensure করে replication factor বজায় থাকে)।
 - এই সিস্টেমগুলো মূলত **write-once, read-many** workload-এর জন্য optimize করা (যেমন log processing, batch analytics), frequent random-write-এর জন্য না।
@@ -62,8 +62,8 @@ sequenceDiagram
 
 | দিক | Replication | Erasure Coding |
 |---|---|---|
-| কীভাবে কাজ করে | Data-এর সম্পূর্ণ copy একাধিক জায়গায় রাখা (যেমন ৩টা identical copy) | Data-কে mathematically encode করে অতিরিক্ত parity data সহ ছোট ছোট fragment-এ ভাগ করা, যেকোনো কয়েকটা fragment হারিয়ে গেলেও বাকিগুলো দিয়ে পুনর্গঠন করা যায় |
-| Storage overhead | বেশি (3x replication মানে 200% extra storage) | কম (যেমন একটা 6-data-4-parity scheme মাত্র ~67% extra storage দিয়ে একই durability দেয়) |
+| কীভাবে কাজ করে | Data-এর সম্পূর্ণ copy একাধিক জায়গায় রাখা (যেমন 3টা identical copy) | Data-কে mathematically encode করে অতিরিক্ত parity data সহ ছোট ছোট fragment-এ ভাগ করা, যেকোনো কয়েকটা fragment হারিয়ে গেলেও বাকিগুলো দিয়ে পুনর্গঠন করা যায় |
+| Storage overhead | বেশি (3x replication মানে 200% extra storage) | কম (যেমন একটা 6-data-4-parity scheme মাত্র ~67% extra storage দিয়ে 3x replication-এর চেয়েও বেশি durability দেয় — যেকোনো 4টা fragment হারালেও data টিকে থাকে, যেখানে 3x replication সর্বোচ্চ 2টা copy হারানো সহ্য করে) |
 | CPU overhead | কম (শুধু copy করা) | বেশি (encode/decode করতে computation লাগে) |
 | Read performance | দ্রুত — যেকোনো একটা replica থেকে সরাসরি পড়া যায় | কিছুটা ধীর — প্রয়োজনে একাধিক fragment থেকে reconstruct করতে হতে পারে |
 | উপযুক্ত ক্ষেত্র | Hot data, frequently accessed data (দ্রুত access দরকার) | Cold/archival data, যেখানে storage cost কমানো priority (access frequency কম) |
@@ -86,7 +86,7 @@ graph TD
     end
 ```
 
-বাস্তবে অনেক system (যেমন HDFS 3.x, Google Colossus) দুটোরই মিশ্রণ ব্যবহার করে — recently written/hot data-এর জন্য replication (দ্রুত access), আর older/cold data automatically erasure coding-এ convert করে (storage cost কমানোর জন্য)।
+বাস্তবে অনেক system (যেমন HDFS 3.x, Google Colossus) দুটোরই মিশ্রণ ব্যবহার করে — recently written/hot data-এর জন্য replication (দ্রুত access), আর older/cold data erasure coding-এ রাখে (storage cost কমানোর জন্য)। তবে HDFS 3.x-এ এটা automatic না — erasure coding একটা **per-directory policy** (যেমন `hdfs ec -setPolicy -path /cold -policy RS-6-3-1024k`), আর পুরনো file-কে EC-তে নিতে সেগুলো নতুন EC directory-তে copy (যেমন `distcp`) করতে হয়।
 
 ### How do you handle file chunking and metadata management?
 
@@ -127,7 +127,7 @@ const fileMetadata = {
 |---|---|---|
 | Data unit | Object (whole file + metadata) | Fixed-size block |
 | Access pattern | সম্পূর্ণ object read/write (partial update কঠিন) | Individual block-এর random read/write সহজ |
-| API | HTTP-based REST API (GET/PUT/DELETE) | OS-level filesystem interface (POSIX) |
+| API | HTTP-based REST API (GET/PUT/DELETE) | Raw block device (iSCSI, Fibre Channel, NVMe) — OS এর উপর filesystem বানায়, তারপর app POSIX file API দিয়ে access করে |
 | Metadata | Rich, custom metadata object-এর সাথে attach করা যায় | সীমিত, filesystem-level metadata |
 | Scalability | Massively scalable (petabyte-exabyte scale) | তুলনামূলক সীমিত, single volume-এর একটা size limit থাকে |
 | উদাহরণ | Amazon S3, Google Cloud Storage | AWS EBS, disk partitions, SAN |
@@ -170,6 +170,37 @@ Amazon S3 তার বিখ্যাত **"11 nines" (99.999999999%) durabilit
 - **Continuous monitoring ও automatic repair**: কোনো disk/node fail করলে, system automatically সেই lost data-র redundant copy থেকে নতুন copy তৈরি করে replication/erasure coding level বজায় রাখে — মানুষের manual intervention ছাড়াই।
 
 এখানে গুরুত্বপূর্ণ পার্থক্য বোঝা জরুরি: **durability** (data হারাবে না) আর **availability** (data এই মুহূর্তে access করা যাবে) দুটো ভিন্ন জিনিস — S3 এর durability guarantee খুব উচ্চ হলেও availability guarantee (যেমন 99.99%) তুলনামূলক কম, কারণ সাময়িক outage-এর সময়ও data নিরাপদ থাকতে পারে যদিও তা সাময়িকভাবে access করা না যায়।
+
+### What is the difference between block, object, and file storage?
+
+**File storage** (NAS — Network Attached Storage) data-কে **hierarchical directory/file** আকারে রাখে এবং network-এর উপর একটা shared filesystem দেয় — একাধিক server একই file একসাথে mount করে পড়তে/লিখতে পারে।
+
+| দিক | Block Storage | File Storage (NAS) | Object Storage |
+|---|---|---|---|
+| Data unit | Fixed-size block (address দিয়ে) | File + folder hierarchy | Object (data + metadata + unique key), flat namespace |
+| Access protocol | iSCSI, Fibre Channel, NVMe-oF (SAN), cloud volume attach | NFS (Linux), SMB/CIFS (Windows) | HTTP(S) REST API (S3 API) |
+| কে filesystem চালায় | Client-এর OS (ext4, NTFS, XFS) | Storage server/NAS নিজে | কোনো filesystem নেই — key দিয়ে GET/PUT |
+| Sharing | সাধারণত একটা server-এ attach (single-writer) | অনেক client একসাথে shared mount | Internet-এর যেকোনো জায়গা থেকে HTTP দিয়ে |
+| Partial update | হ্যাঁ — যেকোনো block in-place লেখা যায় | হ্যাঁ — file-এর অংশ লেখা যায় (POSIX) | না — পুরো object আবার PUT করতে হয় |
+| Latency | সবচেয়ে কম (sub-ms থেকে কয়েক ms) | কম-মাঝারি (কয়েক ms) | বেশি (দশক ms, first-byte latency) |
+| Scalability | Volume-ভিত্তিক সীমা (যেমন AWS EBS প্রতি volume সর্বোচ্চ কয়েক দশ TiB) | মাঝারি থেকে বড় (EFS petabyte পর্যন্ত elastic) | প্রায় অসীম (S3 — exabyte-scale, object সংখ্যার কোনো সীমা নেই) |
+| Cloud উদাহরণ | AWS EBS, Azure Managed Disk, GCP Persistent Disk | AWS EFS (NFS), Amazon FSx (SMB/Lustre), Azure Files | Amazon S3, Azure Blob, Google Cloud Storage |
+| On-prem উদাহরণ | SAN | NAS appliance (NetApp, Synology) | MinIO, Ceph RGW |
+
+**কখন কোনটা ব্যবহার করবেন:**
+
+- **Block** — database (PostgreSQL/MySQL data directory), VM boot volume, low-latency transactional workload, যেখানে random read/write আর consistent IOPS দরকার।
+- **File** — একাধিক server-এর shared file (CMS-এর uploaded files, home directory), legacy application যেটা POSIX path (`/mnt/shared/report.pdf`) আশা করে, lift-and-shift migration, ML training data shared mount।
+- **Object** — image/video/backup/log/data lake, static website asset, CDN origin — বিশাল scale, কম খরচ, write-once-read-many।
+
+```text
+একটা e-commerce system:
+  PostgreSQL data          -> Block  (EBS, low latency, random I/O)
+  shared invoice templates -> File   (EFS mounted on 10 app servers via NFS)
+  product images, backups  -> Object (S3 + CDN)
+```
+
+**Exam trap:** NAS (file-level, NFS/SMB) আর SAN (block-level, iSCSI/FC) গুলিয়ে ফেলবেন না — SAN client-কে raw disk দেয়, NAS ready filesystem দেয়। আর object storage-এ "folder" আসলে key-এর prefix (`photos/2026/a.jpg`), আসল directory নয়।
 
 ---
 
@@ -283,6 +314,7 @@ const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
 async function generateDownloadLink(bucket, key) {
+  const s3 = new S3Client({ region: 'us-east-1' });
   const command = new GetObjectCommand({ Bucket: bucket, Key: key });
   const url = await getSignedUrl(s3, command, { expiresIn: 3600 }); // valid for 1 hour
   return url;
@@ -318,12 +350,12 @@ graph TD
 | Best for | OLTP (Online Transaction Processing) — একটা সম্পূর্ণ record read/write করা | OLAP (Online Analytical Processing) — নির্দিষ্ট কয়েকটা column-এ aggregation/filter |
 | Read pattern | সম্পূর্ণ row পড়া efficient (যেমন "get user with id=5") | নির্দিষ্ট column পড়া efficient, পুরো row পড়ার দরকার নেই |
 | Compression | তুলনামূলক কম effective (mixed data type একসাথে) | খুব effective (একই column-এ একই ধরনের data, repetitive value বেশি) |
-| উদাহরণ | PostgreSQL, MySQL (row store) | Parquet, ORC, Apache Cassandra (column family), ClickHouse |
+| উদাহরণ | PostgreSQL, MySQL (row store) | Parquet, ORC, Amazon Redshift, Google BigQuery, ClickHouse (Apache Cassandra columnar না — এটা wide-column store, partition-এর ভেতরে data row আকারে রাখে) |
 
 ### When does columnar storage (Parquet, ORC) outperform row storage?
 
-- **Analytical aggregation query**: যেমন "গত ১ বছরে মোট revenue কত" — এই ধরনের query শুধু `revenue` আর `date` column দরকার, বাকি ১৫-২০টা column touch করার দরকার নেই। Row storage-এ পুরো row read করতে হতো, column storage-এ শুধু দরকারি column-ই পড়া হয় — I/O অনেক কমে যায়।
-- **Wide table, sparse column access**: টেবিলে অনেক column থাকলেও (যেমন ১০০টা column), একটা query সাধারণত মাত্র ৫-১০টা column ব্যবহার করে — column storage এখানে বিশাল সুবিধা দেয়।
+- **Analytical aggregation query**: যেমন "গত 1 বছরে মোট revenue কত" — এই ধরনের query শুধু `revenue` আর `date` column দরকার, বাকি 15-20টা column touch করার দরকার নেই। Row storage-এ পুরো row read করতে হতো, column storage-এ শুধু দরকারি column-ই পড়া হয় — I/O অনেক কমে যায়।
+- **Wide table, sparse column access**: টেবিলে অনেক column থাকলেও (যেমন 100টা column), একটা query সাধারণত মাত্র 5-10টা column ব্যবহার করে — column storage এখানে বিশাল সুবিধা দেয়।
 - **Big data analytics/data warehouse workload**: Spark, Presto/Trino, Hive-এর মতো tool দিয়ে বিশাল dataset-এর উপর analytical query চালানোর সময় Parquet/ORC ব্যাপকভাবে ব্যবহার হয়, কারণ এতে scan করা data-এর পরিমাণ অনেক কমে যায় (column pruning)।
 - **Predicate pushdown**: Columnar format-এ প্রতিটা column chunk-এর min/max statistics রাখা থাকে, তাই filter (`WHERE date > '2026-01-01'`) থাকলে পুরো chunk skip করে দেওয়া যায়, disk থেকে না পড়েই।
 
@@ -336,7 +368,7 @@ Row storage ভালো থাকে যখন: একটা সম্পূর
 - **Dictionary encoding**: Low-cardinality column-এ (যেমন `status: active/inactive/pending`) প্রতিটা unique value-কে একটা ছোট integer code দিয়ে replace করা হয়, আর একটা dictionary আলাদাভাবে রাখা হয় — storage অনেক কমে যায়।
 - **Column-specific encoding নির্বাচন**: প্রতিটা column-এর data type/pattern অনুযায়ী আলাদা encoding বেছে নেওয়া যায় (যেমন numeric column-এ delta encoding, string column-এ dictionary encoding) — যেটা row-based format-এ practical না, কারণ একটা row-এ ভিন্ন ভিন্ন type mixed থাকে।
 
-এই সব মিলিয়ে columnar format (Parquet, ORC) সাধারণত row format-এর তুলনায় ৫-১০x বা তার বেশি compression ratio অর্জন করতে পারে, যেটা storage cost ও I/O সময় দুটোই উল্লেখযোগ্যভাবে কমায়।
+এই সব মিলিয়ে columnar format (Parquet, ORC) সাধারণত row format-এর তুলনায় 5-10x বা তার বেশি compression ratio অর্জন করতে পারে, যেটা storage cost ও I/O সময় দুটোই উল্লেখযোগ্যভাবে কমায়।
 
 ---
 
@@ -346,14 +378,14 @@ Row storage ভালো থাকে যখন: একটা সম্পূর
 
 ### What is the replication factor and how do you choose it?
 
-**Replication factor (RF)** হলো একটা data-র কতগুলো copy সিস্টেমে রাখা হবে তার সংখ্যা। যেমন RF=3 মানে প্রতিটা data-র ৩টা copy বিভিন্ন node-এ রাখা হয়।
+**Replication factor (RF)** হলো একটা data-র কতগুলো copy সিস্টেমে রাখা হবে তার সংখ্যা। যেমন RF=3 মানে প্রতিটা data-র 3টা copy বিভিন্ন node-এ রাখা হয়।
 
 Replication factor নির্বাচন করার সময় বিবেচনা করতে হয়:
 
 - **Durability requirement**: RF যত বেশি, একসাথে একাধিক node fail হলেও data survive করার সম্ভাবনা তত বেশি। RF=1 মানে কোনো redundancy নেই (একটা node fail হলেই data loss)।
 - **Storage cost**: RF=3 মানে 3x storage cost — RF বাড়ালে infrastructure cost সরাসরি বেড়ে যায়।
 - **Write latency/throughput**: বেশি replica মানে প্রতিটা write-কে বেশি node-এ propagate করতে হয়, যা write latency বাড়াতে পারে (বিশেষ করে strong consistency চাইলে)।
-- **Fault tolerance level**: সাধারণ rule of thumb — RF=3 হলে ১টা node down থাকলেও system পুরোপুরি কাজ করতে পারে এবং এখনো ২টা copy বেঁচে থাকে (majority quorum পাওয়া সম্ভব)। বেশিরভাগ production distributed database (Cassandra, MongoDB, HDFS) ডিফল্ট হিসেবে RF=3 ব্যবহার করে, কারণ এটা durability, cost, ও performance-এর মধ্যে একটা ভালো balance।
+- **Fault tolerance level**: সাধারণ rule of thumb — RF=3 হলে 1টা node down থাকলেও system পুরোপুরি কাজ করতে পারে এবং এখনো 2টা copy বেঁচে থাকে (majority quorum পাওয়া সম্ভব)। বেশিরভাগ production distributed database-এ RF=3 সবচেয়ে প্রচলিত (HDFS-এর default `dfs.replication=3`; Cassandra-তে RF প্রতিটা keyspace-এ আলাদাভাবে set করতে হয়, আর MongoDB-তে RF মানে replica set-এর member সংখ্যা — production-এ সাধারণত 3 রাখা হয়), কারণ এটা durability, cost, ও performance-এর মধ্যে একটা ভালো balance।
 
 ```mermaid
 graph TD
@@ -385,7 +417,7 @@ graph TD
     end
 ```
 
-উদাহরণ: N=3 (৩টা replica), যদি W=2 হয়, তাহলে একটা write সফল হতে অন্তত ২টা replica-কে confirm করতে হবে (৩টার সব লাগবে না — একটা slow/down replica থাকলেও write আটকাবে না)। R=2 হলে একটা read করতে অন্তত ২টা replica থেকে response নিয়ে সবচেয়ে সাম্প্রতিক (latest timestamp/version) value return করা হয়। যেহেতু W+R (2+2=4) > N (3), তাই read আর write quorum-এর মধ্যে অন্তত একটা common replica থাকবেই — এই overlap-ই নিশ্চিত করে read সবসময় সর্বশেষ write দেখতে পাবে (strong consistency)।
+উদাহরণ: N=3 (3টা replica), যদি W=2 হয়, তাহলে একটা write সফল হতে অন্তত 2টা replica-কে confirm করতে হবে (3টার সব লাগবে না — একটা slow/down replica থাকলেও write আটকাবে না)। R=2 হলে একটা read করতে অন্তত 2টা replica থেকে response নিয়ে সবচেয়ে সাম্প্রতিক (latest timestamp/version) value return করা হয়। যেহেতু W+R (2+2=4) > N (3), তাই read আর write quorum-এর মধ্যে অন্তত একটা common replica থাকবেই — এই overlap-ই নিশ্চিত করে read সবসময় সর্বশেষ write দেখতে পাবে (strong consistency)। তবে caveat: **sloppy quorum/hinted handoff** (fail হওয়া replica-র বদলে অন্য node write নিলে), concurrent write, last-write-wins-এ clock skew, বা partial write fail হলে W + R > N থাকলেও stale read সম্ভব — অর্থাৎ এটা linearizability-র guarantee দেয় না, শুধু strict quorum-এ "সাধারণত latest" নিশ্চিত করে।
 
 এই মডেল দিয়ে trade-off tune করা যায়:
 - W কম, R বেশি রাখলে → write দ্রুত (fewer nodes দরকার), read একটু ধীর।
@@ -396,7 +428,7 @@ graph TD
 
 Cassandra একটা **multi-datacenter, ring-based** architecture ব্যবহার করে, যেখানে প্রতিটা node একটা logical ring-এর অংশ, আর replication strategy configure করা যায় প্রতিটা data center-এর জন্য আলাদাভাবে:
 
-- **NetworkTopologyStrategy**: এই replication strategy দিয়ে প্রতিটা data center-এ কতগুলো replica রাখতে হবে তা আলাদাভাবে নির্দিষ্ট করা যায় — যেমন `{'DC1': 3, 'DC2': 2}` মানে DC1-এ ৩টা copy, DC2-এ ২টা copy।
+- **NetworkTopologyStrategy**: এই replication strategy দিয়ে প্রতিটা data center-এ কতগুলো replica রাখতে হবে তা আলাদাভাবে নির্দিষ্ট করা যায় — যেমন `{'DC1': 3, 'DC2': 2}` মানে DC1-এ 3টা copy, DC2-এ 2টা copy।
 - **Consistent hashing দিয়ে data distribution**: প্রতিটা data item-এর একটা hash বের করা হয় (partition key দিয়ে), সেই hash অনুযায়ী ring-এর উপর কোন node-এ data যাবে তা ঠিক হয় — নতুন node যোগ/বাদ হলে minimal data movement লাগে।
 
 ```mermaid
@@ -418,7 +450,7 @@ graph TD
     Write -.-> B2
 ```
 
-- **Cross-DC replication asynchronously হ্যান্ডেল করা**: Local data center-এর মধ্যে replication দ্রুত হয় (low latency), কিন্তু cross-datacenter replication সাধারণত asynchronously হয় (WAN latency বেশি বলে), যাতে local write-এর জন্য cross-continent network round-trip-এর অপেক্ষা করতে না হয়।
+- **Cross-DC replication asynchronously হ্যান্ডেল করা**: Local data center-এর মধ্যে replication দ্রুত হয় (low latency), কিন্তু cross-datacenter replication সাধারণত asynchronously হয় (WAN latency বেশি বলে), যাতে local write-এর জন্য cross-continent network round-trip-এর অপেক্ষা করতে না হয়। সঠিকভাবে বললে: coordinator write-টা **সব DC-এর সব replica-তে একসাথে পাঠায়** (remote DC-তে একটা forwarding node-এর মাধ্যমে); `LOCAL_QUORUM` হলে শুধু local DC-এর majority ack-এর জন্য অপেক্ষা করে, remote DC-এর ack-এর জন্য না — তাই client-এর দিক থেকে এটা asynchronous মনে হয়।
 - **Tunable consistency level per query**: Cassandra-তে প্রতিটা query-তে consistency level ঠিক করা যায় — যেমন `LOCAL_QUORUM` (শুধু local DC-এর majority node থেকে ack নেওয়া, দ্রুত), বা `EACH_QUORUM` (প্রতিটা DC-তেই majority quorum পেতে হবে, ধীর কিন্তু বেশি consistent), বা `ALL` (সব replica থেকে confirm লাগবে)।
 - **Snitch mechanism**: Cassandra একটা "snitch" ব্যবহার করে বুঝতে পারে কোন node কোন rack/datacenter-এ আছে (network topology awareness), যাতে replica placement smart ভাবে করা যায় (একই rack-এ সব replica না রেখে, যাতে rack-level failure-এও data সুরক্ষিত থাকে)।
 
