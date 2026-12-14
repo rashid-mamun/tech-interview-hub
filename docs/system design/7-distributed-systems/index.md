@@ -5,7 +5,7 @@ title: 'Distributed Systems'
 
 ## 42. What are the fallacies of distributed computing?
 
-**Fallacies of Distributed Computing** হলো ৮টি ভুল ধারণা (assumption) যেগুলো নতুন distributed system builders প্রায়ই বিশ্বাস করে ফেলেন, কিন্তু বাস্তবে এগুলো সত্যি নয়। L. Peter Deutsch এবং তার Sun Microsystems-এর সহকর্মীরা এই তালিকাটা তৈরি করেছিলেন। ধারণাগুলো হলো:
+**Fallacies of Distributed Computing** হলো 8টি ভুল ধারণা (assumption) যেগুলো নতুন distributed system builders প্রায়ই বিশ্বাস করে ফেলেন, কিন্তু বাস্তবে এগুলো সত্যি নয়। L. Peter Deutsch এবং তার Sun Microsystems-এর সহকর্মীরা এই তালিকাটা তৈরি করেছিলেন। ধারণাগুলো হলো:
 
 1. **The network is reliable** — নেটওয়ার্ক সবসময় কাজ করবে, packet loss হবে না।
 2. **Latency is zero** — একটা request পাঠানো এবং response পাওয়ার মধ্যে কোনো delay নেই।
@@ -44,7 +44,7 @@ title: 'Distributed Systems'
 
 ```javascript
 // Retry with exponential backoff এবং timeout ব্যবহার করে network call
-async function callServiceWithRetry(fn, maxRetries = 3, baseDelayMs = 200) {
+async function callServiceWithRetry(maxRetries = 3, baseDelayMs = 200) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 2000); // 2s timeout
@@ -56,12 +56,17 @@ async function callServiceWithRetry(fn, maxRetries = 3, baseDelayMs = 200) {
         headers: { 'Idempotency-Key': 'order-12345' }, // idempotent request
       });
       clearTimeout(timeout);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) {
+        const err = new Error(`HTTP ${response.status}`);
+        // 4xx (except 429) is a client error: retrying will not help
+        err.retryable = response.status >= 500 || response.status === 429;
+        throw err;
+      }
       return await response.json();
     } catch (err) {
       clearTimeout(timeout);
-      if (attempt === maxRetries - 1) throw err;
-      const delay = baseDelayMs * 2 ** attempt; // exponential backoff
+      if (err.retryable === false || attempt === maxRetries - 1) throw err;
+      const delay = Math.random() * baseDelayMs * 2 ** attempt; // exponential backoff + full jitter
       await new Promise((r) => setTimeout(r, delay));
     }
   }
@@ -85,7 +90,7 @@ Distributed transaction handle করার প্রধান দুইটা �
 2PC একটা distributed algorithm যেখানে একটা **Coordinator (Transaction Manager)** সব **Participant**-দের (individual database/service) সাথে দুই ধাপে কাজ করে, যাতে সবাই একসাথে commit বা একসাথে rollback করে।
 
 **Phase 1 — Prepare (Voting Phase):**
-Coordinator প্রতিটা participant-কে জিজ্ঞেস করে, "তুমি কি commit করতে প্রস্তুত?" প্রতিটা participant তার কাজ করে (কিন্তু commit করে না), resource lock করে রাখে, এবং "Yes" বা "No" vote পাঠায়।
+Coordinator প্রতিটা participant-কে জিজ্ঞেস করে, "আপনি কি commit করতে প্রস্তুত?" প্রতিটা participant তার কাজ করে (কিন্তু commit করে না), resource lock করে রাখে, এবং "Yes" বা "No" vote পাঠায়।
 
 **Phase 2 — Commit/Abort:**
 যদি সবাই "Yes" বলে, coordinator সবাইকে "Commit" নির্দেশ পাঠায়। কোনো একজনও "No" বললে, সবাইকে "Rollback" নির্দেশ পাঠানো হয়।
@@ -122,7 +127,7 @@ SAGA হলো একটা sequence of **local transaction**, যেখান�
 | Failure handling | Rollback (আসল transaction বাতিল) | Compensating transaction (উল্টো কাজ চালানো) |
 | Scalability | কম, blocking নেচার | বেশি, microservices-friendly |
 | Complexity | Coordinator লজিক জটিল | Compensation logic design করা জটিল |
-| ব্যবহার | Monolith/single DB, banking core system | Microservices, e-commerce order flow |
+| ব্যবহার | একাধিক resource manager (একাধিক database/message broker, XA transaction) জুড়ে, banking core system | Microservices, e-commerce order flow |
 
 সহজভাবে — 2PC নিরাপদ কিন্তু ধীর ও fragile, আর SAGA দ্রুত ও scalable কিন্তু সাময়িক inconsistency মেনে নিতে হয়।
 
@@ -276,7 +281,7 @@ graph TD
     L1 -.network split.- L2
 ```
 
-Raft-এর মতো **quorum-based (majority-vote)** algorithm এই সমস্যা প্রতিরোধ করে — কারণ minority partition (যেমন উপরে Partition B, 2/5 node) কখনো majority vote পাবে না, তাই সেখানে কোনো নতুন leader নির্বাচিত হতে পারবে না, এবং সেই partition শুধু read-only বা unavailable হয়ে থাকবে। এভাবে **CAP theorem** অনুযায়ী availability-এর কিছুটা ছাড় দিয়ে **consistency** নিশ্চিত করা হয়।
+Raft-এর মতো **quorum-based (majority-vote)** algorithm এই সমস্যা প্রতিরোধ করে — কারণ minority partition (যেমন উপরে Partition B, 2/5 node) কখনো majority vote পাবে না, তাই সেখানে কোনো নতুন leader নির্বাচিত হতে পারবে না, এবং সেই partition কোনো write commit করতে পারবে না (unavailable for writes)। পুরনো leader minority-তে আটকে থাকলে সে নিজেকে leader ভাবতে পারে, কিন্তু majority ack না পাওয়ায় তার কোনো write commit হয় না; সে local read serve করলে সেটা **stale read** হতে পারে — linearizable read-এর জন্যও majority লাগে (ReadIndex বা leader lease)। এভাবে **CAP theorem** অনুযায়ী availability-এর কিছুটা ছাড় দিয়ে **consistency** নিশ্চিত করা হয়।
 
 যেসব system-এ majority-based consensus নেই (যেমন misconfigured master-master replication), সেখানে সত্যিকারের split-brain হতে পারে, এবং সমাধান করতে **fencing** (পুরনো leader-কে জোর করে বন্ধ করা) বা manual conflict resolution লাগে।
 
@@ -311,10 +316,10 @@ async function releaseLock(redisClient, lockKey, lockValue) {
 
 ### What is the Redlock algorithm for distributed locking with Redis?
 
-Single Redis instance-এ lock রাখলে সেই instance down হলে lock তথ্য হারিয়ে যেতে পারে। এই সমস্যা সমাধানের জন্য Redis-এর creator **Redlock algorithm** প্রস্তাব করেছেন, যেখানে **N (সাধারণত ৫টা)** independent Redis instance ব্যবহার করা হয়:
+Single Redis instance-এ lock রাখলে সেই instance down হলে lock তথ্য হারিয়ে যেতে পারে। এই সমস্যা সমাধানের জন্য Redis-এর creator **Redlock algorithm** প্রস্তাব করেছেন, যেখানে **N (সাধারণত 5টা)** independent Redis instance ব্যবহার করা হয়:
 
-1. Client একটা unique random value নিয়ে সবগুলো (৫টা) Redis instance-এ একই key set করার চেষ্টা করে, প্রতিটাতে একটা short timeout সহ।
-2. যদি client **majority (কমপক্ষে N/2 + 1, অর্থাৎ ৩টা)** instance-এ lock পেতে সক্ষম হয়, এবং মোট সময় lock-এর validity time-এর চেয়ে কম লাগে, তাহলে lock **অর্জিত (acquired)** ধরা হয়।
+1. Client একটা unique random value নিয়ে সবগুলো (5টা) Redis instance-এ একই key set করার চেষ্টা করে, প্রতিটাতে একটা short timeout সহ।
+2. যদি client **majority (কমপক্ষে N/2 + 1, অর্থাৎ 3টা)** instance-এ lock পেতে সক্ষম হয়, এবং মোট সময় lock-এর validity time-এর চেয়ে কম লাগে, তাহলে lock **অর্জিত (acquired)** ধরা হয়।
 3. Lock release করার সময় সবগুলো instance-এ delete পাঠানো হয়।
 
 ```mermaid
@@ -341,7 +346,7 @@ sequenceDiagram
 ### What are the risks of distributed locks?
 
 - **Clock drift / GC pause** — যদি client একটা lock ধরে রাখা অবস্থায় **long GC pause** বা process freeze-এ পড়ে, lock-এর TTL শেষ হয়ে অন্য client লক পেয়ে যেতে পারে, কিন্তু প্রথম client পরে জেগে উঠে ধরে নেয় সে এখনো owner — এতে **দুইজনই একসাথে critical section-এ ঢুকে যায়**।
-- **Network partition** — Redlock-এ কিছু instance-এর সাথে যোগাযোগ বিচ্ছিন্ন হলে majority হিসাব ভুল হতে পারে; Martin Kleppmann এই কারণেই Redlock-এর নিরাপত্তা নিয়ে প্রশ্ন তুলেছিলেন।
+- **Network partition / timing assumption** — Redlock ধরে নেয় network delay, process pause আর clock drift সীমিত; কিন্তু network delay, GC pause বা clock jump হলে lock expire হওয়ার পরেও পুরনো client নিজেকে owner ভাবতে পারে। Martin Kleppmann এই timing assumption-এর উপর নির্ভরতা এবং **fencing token না থাকা**-র কারণেই Redlock-এর নিরাপত্তা নিয়ে প্রশ্ন তুলেছিলেন।
 - **Lock এর TTL ভুল সেট করা** — খুব কম হলে কাজ শেষ হওয়ার আগেই lock expire হয়ে যেতে পারে; খুব বেশি হলে failure-এর পরে অনেকক্ষণ resource block থাকে।
 - **Single point of failure** — যদি coordination store (Redis/ZooKeeper) নিজেই down হয়ে যায়, পুরো system lock নিতে পারবে না।
 - **Fencing token ছাড়া ব্যবহার করলে** — lock expire হয়ে যাওয়ার পরেও পুরনো client resource-এ write চালিয়ে যেতে পারে, তাই resource-এর সাথে **fencing token** (monotonically increasing number) যুক্ত করা নিরাপদ practice।
@@ -496,7 +501,7 @@ sequenceDiagram
     Note over A,B: A নিশ্চিত হতে চায় B ack পেয়েছে -> নতুন ack চায়... (infinite loop)
 ```
 
-সমস্যা হলো — General A একটা message পাঠায়, কিন্তু সে নিশ্চিত হতে পারে না B সেটা পেয়েছে কিনা, যতক্ষণ না B একটা acknowledgment পাঠায়। কিন্তু সেই acknowledgment-ও হারিয়ে যেতে পারে, তাই B-ও নিশ্চিত হতে পারে না A তার ack পেয়েছে কিনা। এভাবে **কোনো finite সংখ্যক message exchange দিয়েই ১০০% নিশ্চয়তা পাওয়া সম্ভব নয়** — এটা mathematically প্রমাণিত।
+সমস্যা হলো — General A একটা message পাঠায়, কিন্তু সে নিশ্চিত হতে পারে না B সেটা পেয়েছে কিনা, যতক্ষণ না B একটা acknowledgment পাঠায়। কিন্তু সেই acknowledgment-ও হারিয়ে যেতে পারে, তাই B-ও নিশ্চিত হতে পারে না A তার ack পেয়েছে কিনা। এভাবে **কোনো finite সংখ্যক message exchange দিয়েই 100% নিশ্চয়তা পাওয়া সম্ভব নয়** — এটা mathematically প্রমাণিত।
 
 ### Why can you not guarantee consensus in an unreliable network?
 
@@ -506,7 +511,7 @@ sequenceDiagram
 
 বাস্তব distributed system-গুলো এই impossibility-কে সম্পূর্ণভাবে "সমাধান" করে না, বরং **probability এবং timeout-ভিত্তিক practical compromise** ব্যবহার করে:
 
-- **TCP** নিজেই একটা practical সমাধান — packet loss হলে retransmit করে, এবং যথেষ্ট retry-এর পরে যথেষ্ট উচ্চ নিশ্চয়তা (কিন্তু ১০০% না) অর্জন করে।
+- **TCP** নিজেই একটা practical সমাধান — packet loss হলে retransmit করে, এবং যথেষ্ট retry-এর পরে যথেষ্ট উচ্চ নিশ্চয়তা (কিন্তু 100% না) অর্জন করে।
 - **Consensus algorithm (Raft, Paxos)** absolute guarantee না দিয়ে **majority quorum + timeout** ব্যবহার করে "practically reliable" সিদ্ধান্ত নেয়।
 - **Two-Phase Commit / SAGA (Q43)** — distributed transaction-এও একই মূল সমস্যা প্রযোজ্য, তাই timeout, retry, এবং compensating transaction দিয়ে সেটা handle করা হয়।
 - **At-least-once / at-most-once delivery** — message queue (Kafka, RabbitMQ) সিস্টেমগুলো absolute guarantee-এর বদলে delivery semantics বেছে নিতে দেয়, এবং idempotency দিয়ে duplicate handle করা হয়।
@@ -515,7 +520,7 @@ sequenceDiagram
 
 ### What is the Byzantine Generals Problem?
 
-Two Generals Problem-এ ধরে নেওয়া হয় messenger শুধু হারিয়ে যেতে পারে (**fail-stop failure**), কিন্তু সবাই honest। **Byzantine Generals Problem** এটাকে আরও কঠিন করে তোলে — এখানে একাধিক (n-জন) জেনারেল থাকে, এবং তাদের মধ্যে কিছু জেনারেল **malicious/traitor** হতে পারে, যারা ইচ্ছাকৃতভাবে ভুল বা contradictory তথ্য পাঠাতে পারে বিভ্রান্তি তৈরি করার জন্য।
+Two Generals Problem-এ ধরে নেওয়া হয় messenger শুধু হারিয়ে যেতে পারে (channel-এর **omission failure** — message loss), কিন্তু সবাই honest। **Byzantine Generals Problem** এটাকে আরও কঠিন করে তোলে — এখানে একাধিক (n-জন) জেনারেল থাকে, এবং তাদের মধ্যে কিছু জেনারেল **malicious/traitor** হতে পারে, যারা ইচ্ছাকৃতভাবে ভুল বা contradictory তথ্য পাঠাতে পারে বিভ্রান্তি তৈরি করার জন্য।
 
 ```mermaid
 graph TD
@@ -528,7 +533,7 @@ graph TD
     G3 -->|"বলে: Attack (G2-কে)"| G2
 ```
 
-এখানে challenge হলো — loyal জেনারেলরা কীভাবে একে অপরের সাথে সমন্বয় করে একই সিদ্ধান্তে (attack বা retreat) পৌঁছাবে, যখন কিছু participant ইচ্ছাকৃতভাবে মিথ্যা বলছে? প্রমাণিত হয়েছে যে এটা সমাধানযোগ্য **যদি loyal জেনারেলের সংখ্যা মোট জেনারেলের ২/৩ এর বেশি হয়** (n ≥ 3f + 1, যেখানে f হলো traitor-এর সংখ্যা)।
+এখানে challenge হলো — loyal জেনারেলরা কীভাবে একে অপরের সাথে সমন্বয় করে একই সিদ্ধান্তে (attack বা retreat) পৌঁছাবে, যখন কিছু participant ইচ্ছাকৃতভাবে মিথ্যা বলছে? প্রমাণিত হয়েছে যে এটা সমাধানযোগ্য **যদি loyal জেনারেলের সংখ্যা মোট জেনারেলের 2/3 এর বেশি হয়** (n ≥ 3f + 1, যেখানে f হলো traitor-এর সংখ্যা)।
 
 **বাস্তব প্রয়োগ:**
 - **Blockchain / Cryptocurrency** — Bitcoin-এর **Proof of Work** এবং অন্যান্য blockchain-এর **BFT (Byzantine Fault Tolerant)** consensus algorithm (যেমন PBFT, Tendermint) সরাসরি এই সমস্যার সমাধান, যেখানে network-এর malicious node থাকা সত্ত্বেও পুরো network একটা valid ledger-এ সম্মত হতে পারে।

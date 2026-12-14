@@ -727,7 +727,7 @@ sequenceDiagram
     participant B as Browser
     participant S as Server
     B->>S: POST /login
-    S-->>B: Set-Cookie session=abc; HttpOnly; Secure; SameSite=Lax
+    S-->>B: Set-Cookie session=abc#59; HttpOnly#59; Secure#59; SameSite=Lax
     Note over B: Store cookie under domain/path rules
     B->>S: GET /dashboard plus Cookie session=abc
     S-->>B: Authenticated response

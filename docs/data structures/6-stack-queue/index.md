@@ -45,7 +45,6 @@ pop():     [10, 20]
 top():     20
 ```
 
-
 ### What does LIFO (Last In, First Out) mean?
 
 LIFO মানে হলো — সর্বশেষ যে element push করা হয়েছে, সেটাই সবার আগে pop হবে। এটাকে একটা **প্লেটের স্তূপ (stack of plates)** এর সাথে তুলনা করা যায় — সবার উপরে যে প্লেটটা রাখা হয়, সেটাই সবার আগে তুলে নেওয়া হয়।
@@ -85,10 +84,9 @@ int main() {
 }
 ```
 
-```
+```text
 Popping order (LIFO): 3 2 1
 ```
-
 
 ### What are real-world applications of stacks (call stack, undo/redo, expression parsing)?
 
@@ -135,7 +133,6 @@ top -> delete "B"
 
 Undo চাপলে সবার আগে "delete B" reverse হবে।
 ```
-
 
 ## 28. How would you implement a stack using an array vs. a linked list?
 
@@ -196,7 +193,7 @@ int main() {
 }
 ```
 
-```
+```text
 Top element: 30
 Top after pop: 20
 ```
@@ -273,11 +270,10 @@ int main() {
 }
 ```
 
-```
+```text
 Top element: 30
 Top after pop: 20
 ```
-
 
 ### What are the trade-offs between the two implementations?
 
@@ -290,8 +286,7 @@ Top after pop: 20
 
 Practical ব্যবহারে array-based stack (যেমন `std::vector` বা `std::stack`) সাধারণত **preferred**, কারণ cache locality এর কারণে বাস্তবে দ্রুত কাজ করে, যদিও theoretical worst-case এ occasionally resize এর cost আছে।
 
-
-###  How would you implement a stack using two queues?
+### How would you implement a stack using two queues?
 
 Stack needs LIFO, but queue gives FIFO. তাই trick হলো `push` করার সময় queue reorder করা, যাতে newest element always front এ থাকে।
 
@@ -353,12 +348,53 @@ int main() {
 }
 ```
 
-```
+```text
 Top: 3
 Top after pop: 2
 ```
+
 এখানে প্রতিটি `push` এ নতুন element `q2` তে দিয়ে বাকি সব পুরনো element কে তার পেছনে reorder করে দেওয়া হয়, ফলে **most recently pushed element সবসময় front এ** থাকে। এতে `push` হয় `O(n)`, কিন্তু `pop`/`top` হয় `O(1)`।
 
+### What are the overflow and underflow conditions of a fixed-size array stack?
+
+Textbook (exam) version এ stack একটা fixed-size array `stk[MAX]` এবং একটা integer `top` দিয়ে implement করা হয়, যেখানে শুরুতে `top = -1` (খালি stack)।
+
+- **Overflow**: `top == MAX - 1` হলে stack full, তখন আর `push` করা যাবে না
+- **Underflow**: `top == -1` হলে stack empty, তখন `pop`/`peek` করা যাবে না
+- Push এ আগে `top` বাড়ে, তারপর store হয় (`stk[++top] = x`); pop এ আগে read হয়, তারপর `top` কমে (`stk[top--]`)
+
+```cpp
+#define MAX 3
+int stk[MAX];
+int top = -1;
+
+void push(int x) {
+    if (top == MAX - 1) { cout << "Stack Overflow\n"; return; }
+    stk[++top] = x;
+}
+
+int pop() {
+    if (top == -1) { cout << "Stack Underflow\n"; return -1; }
+    return stk[top--];
+}
+```
+
+**Trace (`MAX = 3`):**
+
+```text
+Operation   top   Array           Note
+start       -1    [ _  _  _ ]
+push(10)     0    [10  _  _ ]
+push(20)     1    [10 20  _ ]
+push(30)     2    [10 20 30 ]     top == MAX-1, এখন full
+push(40)     2    [10 20 30 ]     Stack Overflow
+pop() = 30   1    [10 20  _ ]
+pop() = 20   0    [10  _  _ ]
+pop() = 10  -1    [ _  _  _ ]     এখন empty
+pop()       -1    [ _  _  _ ]     Stack Underflow
+```
+
+**Exam trap:** `top` শুরু `-1` থেকে হলে stack এ element সংখ্যা = `top + 1`, এবং full condition `top == MAX - 1` (`top == MAX` নয়)। কিছু বইয়ে `top = 0` থেকে শুরু হয় — তখন full condition `top == MAX`, তাই প্রশ্নে initial value কত তা দেখে নিন।
 
 ## 29. How do you evaluate postfix or prefix expressions using a stack?
 
@@ -427,12 +463,12 @@ int main() {
 }
 ```
 
-```
+```text
 Postfix expression: "2 3 4 * +"
 Result: 14
 ```
-**Time Complexity**: `O(n)` — প্রতিটি token একবারই process হয়
 
+**Time Complexity**: `O(n)` — প্রতিটি token একবারই process হয়
 
 **Infix থেকে postfix expression এ কীভাবে convert করবেন (Shunting Yard algorithm)?**
 
@@ -511,12 +547,12 @@ int main() {
 }
 ```
 
-```
+```text
 Infix: a+b*(c-d)
 Postfix: abcd-*+
 ```
-**Time Complexity**: `O(n)`
 
+**Time Complexity**: `O(n)`
 
 **Operator precedence এবং parentheses কীভাবে handle করবেন?**
 
@@ -524,14 +560,129 @@ Postfix: abcd-*+
 
 - **Parentheses**: `(` পেলে সরাসরি stack এ push করা হয় (একটা "boundary marker" হিসেবে)। `)` পেলে stack থেকে ততক্ষণ pop করা হয় যতক্ষণ না matching `(` পাওয়া যায় — এভাবে parentheses এর ভিতরের অংশের **higher priority** বজায় রাখা হয়। `(` কে কখনো output এ যোগ করা হয় না, শুধু stack থেকে discard করা হয়।
 
-- **Associativity**: একই precedence এর multiple operator এর ক্ষেত্রে (যেমন `-` এবং `-`), সাধারণত **left-to-right** associativity মেনে চলা হয় (`>=` ব্যবহার করে, `>` না)।
+- **Associativity**: একই precedence এর multiple operator এর ক্ষেত্রে (যেমন `-` এবং `-`), সাধারণত **left-to-right** associativity মেনে চলা হয় (`>=` ব্যবহার করে, `>` না)। ব্যতিক্রম: `^` (power) **right-to-left** associative, তাই `^` এর জন্য শুধু `>` হলে pop করতে হয় (`a^b^c` → `abc^^`)। উপরের code এ `^` handle করা হয়নি।
 
+### How do you convert an infix expression to prefix (reverse method)?
+
+**Reverse method (3 step):**
+
+1. Infix expression টা **reverse** করুন, এবং reverse করার সময় `(` কে `)` আর `)` কে `(` বানিয়ে দিন
+2. এই নতুন expression এর **postfix** বের করুন — তবে একটা পার্থক্য: সমান precedence এর operator এর ক্ষেত্রে **pop করবেন না** (শুধু stack top এর precedence strictly বেশি হলে pop), কারণ reverse করায় left-associativity উল্টে গেছে। (`^` এর ক্ষেত্রে সমান precedence এ pop করতে হবে)
+3. পাওয়া postfix কে আবার **reverse** করুন — এটাই prefix
+
+**Worked dry run:** Infix `A+B*C-D/E`
+
+```text
+Step 1: reverse -> E/D-C*B+A
+
+Read   Output      Operator Stack
+E      E           []
+/      E           [/]
+D      ED          [/]
+-      ED/         [-]           / (2) > - (1), তাই / pop
+C      ED/C        [-]
+*      ED/C        [-, *]
+B      ED/CB       [-, *]
++      ED/CB*      [-, +]        * pop; - আর + সমান, pop করা হয়নি
+A      ED/CB*A     [-, +]
+end    ED/CB*A+-   []
+
+Step 3: reverse -> -+A*BC/DE
+```
+
+যাচাই: `-+A*BC/DE` = `(A + (B*C)) - (D/E)`, যা মূল infix এর সাথে মিলে যায়। আরেকটা উদাহরণ: `(A+B)*C` → reverse `C*(B+A)` → postfix `CBA+*` → prefix `*+ABC`।
+
+**Exam trap:** Step 2 তে সাধারণ postfix এর মতো `>=` দিয়ে pop করলে `A-B-C` এর উত্তর ভুল আসে `-A-BC` (মানে `A-(B-C)`)। সঠিক উত্তর `--ABC` (মানে `(A-B)-C`)।
+
+### How do you evaluate a prefix expression using a stack?
+
+Prefix expression **ডান থেকে বামে (right-to-left)** scan করা হয়। Operand পেলে push করুন; operator পেলে দুইটা pop করুন — **প্রথম pop = বাম operand (`a`)**, **দ্বিতীয় pop = ডান operand (`b`)** — তারপর `a op b` push করুন।
+
+```cpp
+int evaluatePrefix(vector<string>& tokens) {
+    stack<int> st;
+    for (int i = (int)tokens.size() - 1; i >= 0; i--) {   // right-to-left scan
+        string t = tokens[i];
+        if (t == "+" || t == "-" || t == "*" || t == "/") {
+            int a = st.top(); st.pop();   // left operand
+            int b = st.top(); st.pop();   // right operand
+            if (t == "+") st.push(a + b);
+            else if (t == "-") st.push(a - b);
+            else if (t == "*") st.push(a * b);
+            else st.push(a / b);
+        } else {
+            st.push(stoi(t));
+        }
+    }
+    return st.top();
+}
+```
+
+**Dry run:** `- + 2 * 3 4 / 8 2` (মানে `(2 + 3*4) - 8/2`)
+
+```text
+Token (ডান থেকে)   Action                    Stack
+2                  push                      [2]
+8                  push                      [2, 8]
+/                  a=8, b=2 -> 8/2 = 4       [4]
+4                  push                      [4, 4]
+3                  push                      [4, 4, 3]
+*                  a=3, b=4 -> 3*4 = 12      [4, 12]
+2                  push                      [4, 12, 2]
++                  a=2, b=12 -> 2+12 = 14    [4, 14]
+-                  a=14, b=4 -> 14-4 = 10    [10]
+
+Answer = 10
+```
+
+**Exam trap:** Postfix evaluation এ প্রথম pop হয় **ডান** operand (`b`), কিন্তু prefix evaluation এ প্রথম pop হয় **বাম** operand (`a`)। `-` এবং `/` এ এই order উল্টালে উত্তর ভুল হবে।
+
+### How do you check balanced parentheses using a stack?
+
+Opening bracket (`(`, `[`, `{`) পেলে push করুন। Closing bracket পেলে stack এর top একই ধরনের opening bracket কিনা check করুন — মিললে pop, না মিললে (বা stack খালি থাকলে) unbalanced। শেষে stack খালি থাকলে তবেই balanced।
+
+```cpp
+bool isBalanced(const string& s) {
+    stack<char> st;
+    for (char c : s) {
+        if (c == '(' || c == '[' || c == '{') {
+            st.push(c);
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (st.empty()) return false;          // closing আছে কিন্তু opening নেই
+            char open = st.top();
+            if ((c == ')' && open != '(') ||
+                (c == ']' && open != '[') ||
+                (c == '}' && open != '{')) return false;   // type mismatch
+            st.pop();
+        }
+    }
+    return st.empty();                             // অতিরিক্ত opening থাকলে false
+}
+```
+
+**Dry run:**
+
+```text
+Input: {[()]}                     Input: ([)]
+Char   Stack                      Char   Stack
+{      {                          (      (
+[      {[                         [      ([
+(      {[(                        )      top '[' != '(' -> mismatch
+)      {[                         Result: false (Unbalanced)
+]      {
+}      (empty)
+Result: true (Balanced)
+```
+
+**Time Complexity**: `O(n)` **Space Complexity**: `O(n)` (worst case এ সব character opening bracket)
+
+**Exam trap:** শুধু একটা counter (`(` এ +1, `)` এ -1) দিয়ে একাধিক bracket type check করা যায় না — `([)]` এ প্রতিটি type এর count সমান হলেও এটা unbalanced। আর loop শেষে stack খালি কিনা check করতে ভুলবেন না (যেমন `((` এর ক্ষেত্রে)।
 
 ## 30. What is the "next greater element" problem, and how is it solved using a stack?
 
 **সমস্যা:** array এর প্রতিটি element এর জন্য তার ডানদিকে থাকা **প্রথম বড় element** খুঁজে বের করতে হবে (না থাকলে `-1`)।
 
-**Approach: Monotonic Stack** — এমন একটা stack maintain করা হয় যেটাতে সবসময় elements একটা **decreasing order** এ থাকে (top থেকে bottom পর্যন্ত)।
+**Approach: Monotonic Stack** — এমন একটা stack maintain করা হয় যেটাতে সবসময় elements একটা **decreasing order** এ থাকে (bottom থেকে top পর্যন্ত — অর্থাৎ top এ সবচেয়ে ছোট; duplicate থাকলে non-increasing)।
 
 **Example walkthrough:**
 
@@ -598,18 +749,16 @@ int main() {
 }
 ```
 
-```
+```text
 Array:              4 5 2 10 8
 Next Greater Elem:  5 10 10 -1 -1
 ```
-
 
 ### How would you find the next greater element for every element in an array in O(n)?
 
 Naive approach এ প্রতিটি element এর জন্য ডানদিকে scan করলে `O(n²)` লাগত। কিন্তু **monotonic stack** ব্যবহার করলে — stack এ শুধুমাত্র elements এর index রাখা হয় যাদের জন্য এখনো "next greater" পাওয়া যায়নি। যখনই কোনো নতুন element আসে, সেটা যদি stack এর top এর element থেকে বড় হয়, তাহলে top element এর answer পেয়ে যায় এবং stack থেকে pop হয়ে যায় — এই process ততক্ষণ চলে যতক্ষণ না stack এর top current element থেকে বড় হয় বা stack খালি হয়।
 
 **Time Complexity**: `O(n)` — কারণ প্রতিটি element **সর্বোচ্চ একবার push এবং একবার pop** হয় (amortized analysis, ঠিক dynamic array এর মতো)।
-
 
 ### How is a monotonic stack used in problems like "largest rectangle in histogram"?
 
@@ -626,12 +775,12 @@ Index:     0  1  2  3  4  5
 Height:    2  1  5  6  2  3
 
 Bars:
-        |
-      | |
-      | |
-      | |   |
-|     | | | |
-| |   | | | |
+      |
+    | |
+    | |
+    | |   |
+|   | | | |
+| | | | | |
 0 1 2 3 4 5
 
 Largest rectangle:
@@ -673,14 +822,14 @@ int main() {
 }
 ```
 
-```
+```text
 Histogram heights: 2 1 5 6 2 3
 Largest rectangle area: 10
 ```
+
 (কারণ height `5` এবং `6` এর দুইটা bar মিলিয়ে rectangle area = `2 × 5 = 10`)
 
 **Time Complexity**: `O(n)` **Space Complexity**: `O(n)` (stack এর জন্য)
-
 
 ## 31. How would you design a stack that supports retrieving the minimum/maximum element in O(1)?
 
@@ -755,18 +904,17 @@ int main() {
 }
 ```
 
-```
+```text
 Current minimum: 1
 After pop, minimum: 3
 After another pop, minimum: 3
 ```
-**Time Complexity**: প্রতিটি operation `O(1)` **Space Complexity**: `O(n)` (দুইটা stack এর জন্য)
 
+**Time Complexity**: প্রতিটি operation `O(1)` **Space Complexity**: `O(n)` (দুইটা stack এর জন্য)
 
 ### What additional data structure would you use alongside the stack?
 
 উপরের approach এ একটা **second stack (min stack)** ব্যবহার করা হয়েছে, যেটা মূল stack এর প্রতিটি element এর সাথে **সেই মুহূর্তের minimum value** synchronized ভাবে রাখে। বিকল্প হিসেবে, memory optimize করতে চাইলে min stack এ **শুধু তখনই push করা যায় যখন নতুন minimum পাওয়া যায়** (duplicate না রেখে), কিন্তু তখন pop করার সময় সাবধানে handle করতে হয় (নিচে বর্ণিত)।
-
 
 ### How do you handle duplicates when popping elements?
 
@@ -783,8 +931,8 @@ void pop() {
     }
 }
 ```
-`<=` গুরুত্বপূর্ণ: duplicate minimum-ও আলাদাভাবে push না করলে প্রথম duplicate pop করার সময় minimum state ভুল হয়ে যাবে।
 
+`<=` গুরুত্বপূর্ণ: duplicate minimum-ও আলাদাভাবে push না করলে প্রথম duplicate pop করার সময় minimum state ভুল হয়ে যাবে।
 
 ## 32. What is a queue, and what are its core operations?
 
@@ -843,10 +991,9 @@ int main() {
 }
 ```
 
-```
+```text
 Dequeuing order (FIFO): 1 2 3
 ```
-
 
 ### What does FIFO (First In, First Out) mean?
 
@@ -863,7 +1010,6 @@ Rahim  ->  Karim  ->  Asha  ->  Nila
 Service order:
 Rahim -> Karim -> Asha -> Nila
 ```
-
 
 ### What is the difference between a queue, a deque (double-ended queue), and a circular queue?
 
@@ -898,8 +1044,8 @@ Circular Queue with capacity 5:
 
 Index:  0   1   2   3   4
 Value: [ ] [ ] [30][40][50]
-             ^       ^
-           front    rear
+                 ^       ^
+               front    rear
 
 enqueue(60):
 rear wraps around to index 0
@@ -909,6 +1055,52 @@ Value: [60][ ] [30][40][50]
         ^       ^
        rear   front
 ```
+
+### What are the full and empty conditions of a circular queue, and how are enqueue/dequeue implemented?
+
+Size `n` এর array এ `front` = প্রথম element এর index, `rear` = পরের element যেখানে বসবে সেই index। শুরুতে `front = rear = 0`।
+
+- **Empty**: `front == rear`
+- **Full**: `(rear + 1) % n == front`
+- Index আগানো সবসময় modulo দিয়ে: `rear = (rear + 1) % n`, `front = (front + 1) % n`
+
+```cpp
+#define N 5
+int q[N];
+int front = 0, rear = 0;
+
+void enqueue(int x) {
+    if ((rear + 1) % N == front) { cout << "Queue Overflow\n"; return; }
+    q[rear] = x;
+    rear = (rear + 1) % N;          // wrap around
+}
+
+int dequeue() {
+    if (front == rear) { cout << "Queue Underflow\n"; return -1; }
+    int x = q[front];
+    front = (front + 1) % N;        // wrap around
+    return x;
+}
+```
+
+**Trace (`N = 5`):**
+
+```text
+Operation     front  rear  Array (index 0..4)
+start           0     0    [ _  _  _  _  _ ]
+enqueue(10)     0     1    [10  _  _  _  _ ]
+enqueue(20)     0     2    [10 20  _  _  _ ]
+enqueue(30)     0     3    [10 20 30  _  _ ]
+enqueue(40)     0     4    [10 20 30 40  _ ]   (4+1)%5 == 0 -> full
+enqueue(50)     0     4    Queue Overflow (index 4 খালি থাকলেও)
+dequeue()=10    1     4    [ _ 20 30 40  _ ]
+enqueue(50)     1     0    [ _ 20 30 40 50 ]   rear wrap করে 0 তে
+enqueue(60)     1     0    (0+1)%5 == 1 -> Queue Overflow
+```
+
+**কেন একটা slot নষ্ট হয়:** যদি সব `n` টা slot ভরতে দেওয়া হতো, তাহলে full অবস্থাতেও `front == rear` হয়ে যেত — empty আর full আলাদা করা যেত না। তাই এই design এ সর্বোচ্চ `n - 1` টা element রাখা যায়। **বিকল্প:** একটা `count` variable রাখুন — enqueue এ `count++`, dequeue এ `count--`; তখন empty = `count == 0`, full = `count == n`, এবং কোনো slot নষ্ট হয় না।
+
+**Exam trap:** Circular queue তে element সংখ্যা = `(rear - front + n) % n`। আর কিছু বইয়ে `front = rear = -1` দিয়ে শুরু করা হয় এবং `rear` শেষ element কে point করে — তখন full condition একই (`(rear + 1) % n == front`), কিন্তু empty condition `front == -1`; তাই প্রশ্নে কোন convention দেওয়া আছে দেখে নিন।
 
 ## 33. How would you implement a queue using two stacks?
 
@@ -973,10 +1165,9 @@ int main() {
 }
 ```
 
-```
+```text
 Dequeue order: 1 2 3
 ```
-
 
 ### What is the time complexity of enqueue and dequeue in your implementation?
 
@@ -985,18 +1176,17 @@ Dequeue order: 1 2 3
 
 Worst case এ একটা single `dequeue` call এ `O(n)` লাগতে পারে (যখন `s2` খালি থাকে এবং `s1` এ অনেক element জমে থাকে), কিন্তু **amortized** ভাবে এটা `O(1)`।
 
-
 ### How would you implement a stack using two queues?
 
 (এটা section 28 এ ইতিমধ্যে বিস্তারিত আলোচনা করা হয়েছে — সংক্ষেপে পুনরাবৃত্তি করছি)
 
 মূল কৌশল: `push` করার সময় নতুন element কে দ্বিতীয় queue তে দিয়ে, তারপর প্রথম queue এর সব পুরনো element তার পেছনে নিয়ে গিয়ে reorder করে দেওয়া হয়, যাতে সবচেয়ে সাম্প্রতিক element সবসময় front এ থাকে। এতে `push` হয় `O(n)`, কিন্তু `pop`/`top` হয় `O(1)`।
 
-
 ## 34. What is a priority queue, and how does it differ from a regular queue?
+
 **Priority Queue** হলো এমন একটা abstract data structure যেখানে প্রতিটি element এর একটা **priority** থাকে, এবং element গুলো তাদের **insertion order অনুযায়ী নয়, বরং priority অনুযায়ী** বের হয় (সবচেয়ে বেশি priority — বা সবচেয়ে কম, min-heap হলে — যুক্ত element সবার আগে বের হয়)।
 
-**মূল পার্থক্য:** Regular queue FIFO অনুসরণ করে, কিন্তু priority queue কোনো নির্দিষ্ট order অনুসরণ করে না — শুধু **সবচেয়ে বেশি (বা কম) priority** যুক্ত element কেই আগে বের করে দেয়, insertion time নির্বিশেষে।
+**মূল পার্থক্য:** Regular queue FIFO অনুসরণ করে, কিন্তু priority queue insertion order অনুসরণ করে না — priority order অনুসরণ করে (সমান priority হলে কোনটা আগে বের হবে তার guarantee নেই), শুধু **সবচেয়ে বেশি (বা কম) priority** যুক্ত element কেই আগে বের করে দেয়, insertion time নির্বিশেষে।
 
 **Regular queue vs priority queue:**
 
@@ -1047,11 +1237,10 @@ int main() {
 }
 ```
 
-```
+```text
 Max-heap priority queue order: 5 4 3 1 1
 Min-heap priority queue order: 1 3 4
 ```
-
 
 ### How is a priority queue typically implemented internally?
 
@@ -1081,7 +1270,6 @@ top() = 50
 - **peek (top)**: `O(1)` — root সরাসরি accessible
 
 (বিকল্প implementation: **Fibonacci Heap** — কিছু বিশেষ ক্ষেত্রে (যেমন Dijkstra's algorithm এ decrease-key অপারেশন বেশি হলে) আরো ভালো amortized complexity দেয়, কিন্তু implementation জটিল বলে practical use এ কম দেখা যায়।)
-
 
 ### What are common use cases for priority queues (Dijkstra's algorithm, task scheduling)?
 
@@ -1117,7 +1305,6 @@ deque values: [3, -1]
 
 front always holds current maximum.
 ```
-
 
 ### How would you solve the "sliding window maximum" problem using a monotonic deque?
 
@@ -1185,7 +1372,7 @@ int main() {
 }
 ```
 
-```
+```text
 Array: 1 3 -1 -3 5 3 6 7
 Sliding window maximums (k=3): 3 3 5 5 6 7
 ```
@@ -1194,7 +1381,6 @@ Sliding window maximums (k=3): 3 3 5 5 6 7
 - Deque এ সবসময় **decreasing order** এ element (index) রাখা হয় — front এ সবসময় current window এর maximum element এর index থাকে
 - নতুন element আসলে, deque এর পেছন থেকে তার চেয়ে ছোট সব element remove করে দেওয়া হয় (কারণ সেগুলো আর কখনো maximum হতে পারবে না, যেহেতু নতুন এবং বড় element তাদের চেয়ে পরে window এ থাকবে)
 - Window এর বাইরে চলে যাওয়া (outdated) index গুলো front থেকে remove করা হয়
-
 
 ### What is the time complexity of this approach compared to a brute-force solution?
 

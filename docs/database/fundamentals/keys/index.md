@@ -3,14 +3,13 @@ sidebar_position: 5
 title: 'Keys'
 ---
 
-
 # Database Keys
 
 Database key হলো table এর row গুলোকে uniquely identify করার mechanism এবং table গুলোর মধ্যে relationship establish করার fundamental component।
 
-ডাটাবেস design এবং data integrity নিশ্চিত করার জন্য key অত্যন্ত গুরুত্বপূ
+ডাটাবেস design এবং data integrity নিশ্চিত করার জন্য key অত্যন্ত গুরুত্বপূর্ণ।
 
-## ৫. What are keys in databases?
+## 6. What are keys in databases?
 
 ```mermaid
 erDiagram
@@ -22,6 +21,7 @@ erDiagram
 **Database Key** হলো একটি column বা column এর combination যা table এর প্রতিটি row কে uniquely identify করে এবং data integrity maintain করে।
 
 #### Key এর মূল বৈশিষ্ট্য:
+
 - **Uniqueness**: প্রতিটি key value unique হতে হবে
 - **Non-null**: Key value NULL হতে পারে না (primary key এর ক্ষেত্রে)
 - **Immutable**: Key value সাধারণত change করা উচিত নয়
@@ -29,8 +29,10 @@ erDiagram
 
 #### Key এর প্রকারভেদ:
 
-#### ১. **Primary Key**:
+#### 1. Primary Key:
+
 Primary Key হলো table-এর main identifier। একটি table-এ শুধুমাত্র একটি primary key থাকতে পারে।
+
 ```sql
 -- Single column primary key
 CREATE TABLE users (
@@ -48,8 +50,10 @@ CREATE TABLE order_items (
 );
 ```
 
-#### ২. **Foreign Key**:
+#### 2. Foreign Key:
+
 Foreign key একটি table-কে অন্য table-এর primary key-এর সাথে connect করে।
+
 ```sql
 CREATE TABLE orders (
     order_id INT PRIMARY KEY,
@@ -59,8 +63,10 @@ CREATE TABLE orders (
 );
 ```
 
-#### ৩. **Unique Key**:
+#### 3. Unique Key:
+
 Unique key duplicate value prevent করে, কিন্তু primary key-এর মতো main identifier নয়।
+
 ```sql
 CREATE TABLE users (
     user_id INT PRIMARY KEY,
@@ -70,8 +76,10 @@ CREATE TABLE users (
 );
 ```
 
-#### ৪. **Candidate Key**:
-Table-এর যেকোনো column বা column combination যা uniquely identify করতে পারে, সেটি candidate key।
+#### 4. Candidate Key:
+
+Table-এর যেকোনো minimal column বা column combination যা uniquely identify করতে পারে, সেটি candidate key।
+
 ```sql
 -- Multiple columns can serve as candidate keys
 CREATE TABLE employees (
@@ -109,15 +117,15 @@ CREATE TABLE customers (
 );
 
 -- Valid data insertion
-INSERT INTO customers (email, phone, username, name) 
+INSERT INTO customers (email, phone, username, name)
 VALUES ('john@example.com', '123-456-7890', 'johndoe', 'John Doe');
 
 -- This will fail - email already exists
-INSERT INTO customers (email, phone, username, name) 
+INSERT INTO customers (email, phone, username, name)
 VALUES ('john@example.com', '098-765-4321', 'john_d', 'John Smith'); -- ERROR
 
 -- This is valid - phone can be NULL for unique key
-INSERT INTO customers (email, phone, username, name) 
+INSERT INTO customers (email, phone, username, name)
 VALUES ('jane@example.com', NULL, 'janedoe', 'Jane Doe'); -- OK
 ```
 
@@ -139,11 +147,11 @@ VALUES ('jane@example.com', NULL, 'janedoe', 'Jane Doe'); -- OK
 
 Database design এ key এর hierarchy বোঝা data modeling এর জন্য গুরুত্বপূর্ণ:
 
-#### **Candidate Key**:
-Table এর যেকোনো column বা column combination যা uniquely identify করতে পারে, সেটি candidate key।
+#### Candidate Key:
+
+Table এর যেকোনো minimal column বা column combination যা uniquely identify করতে পারে, সেটি candidate key।
 
 সব possible unique identifiers গুলো candidate key।
-
 
 ```sql
 -- Example table with multiple candidate keys
@@ -158,7 +166,8 @@ CREATE TABLE employees (
 );
 ```
 
-#### **Alternate Key**:
+#### Alternate Key:
+
 Candidate key গুলোর মধ্যে যেটি primary key হিসেবে select করা হয়নি, বাকি গুলো alternate key।
 
 ```sql
@@ -167,7 +176,7 @@ ALTER TABLE employees ADD PRIMARY KEY (emp_id);
 
 -- Then these become alternate keys:
 ALTER TABLE employees ADD UNIQUE KEY uk_email (email);
-ALTER TABLE employees ADD UNIQUE KEY uk_ssn (ssn);  
+ALTER TABLE employees ADD UNIQUE KEY uk_ssn (ssn);
 ALTER TABLE employees ADD UNIQUE KEY uk_passport (passport);
 ```
 
@@ -184,22 +193,22 @@ ALTER TABLE employees ADD UNIQUE KEY uk_passport (passport);
 
 ভালো primary key-এর বৈশিষ্ট্য:
 
-* Simple
-* Short
-* Stable
-* Never changes
-* Meaningless (business data নয়)
+- Simple
+- Short
+- Stable
+- Never changes
+- Meaningless (business data নয়)
 
 ```sql
 -- Good primary key characteristics
 CREATE TABLE products (
     -- ✅ Good: Simple, stable, meaningless surrogate identifier
     product_id INT PRIMARY KEY AUTO_INCREMENT,
-    
+
     -- Alternative candidates
     sku VARCHAR(20) UNIQUE,        -- Alternate key 1
     barcode VARCHAR(13) UNIQUE,    -- Alternate key 2
-    
+
     name VARCHAR(200),
     price DECIMAL(10,2)
 );
@@ -208,7 +217,7 @@ CREATE TABLE products (
 CREATE TABLE bad_example (
     -- ❌ Poor: Complex composite key
     PRIMARY KEY (customer_name, order_date, product_name),
-    
+
     -- ✅ Better approach
     order_id INT AUTO_INCREMENT,   -- Simple primary key
     customer_name VARCHAR(100),
@@ -219,7 +228,7 @@ CREATE TABLE bad_example (
 
 ### Can a primary key be NULL? Can it be changed?
 
-#### **Primary Key এবং NULL Value**:
+#### Primary Key এবং NULL Value:
 
 **Answer: না, primary key কখনো NULL হতে পারে না।**
 
@@ -237,13 +246,14 @@ INSERT INTO users (user_id, name) VALUES (NULL, 'John'); -- ERROR!
 INSERT INTO users (user_id, name) VALUES (1, 'John'); -- OK
 ```
 
-#### **Why Primary Key Cannot be NULL**:
+#### Why Primary Key Cannot be NULL:
+
 - **Unique Identification**: NULL value দিয়ে record uniquely identify করা impossible
 - **Indexing Issues**: Database index NULL value efficiently handle করতে পারে না
 - **Referential Integrity**: Foreign key NULL primary key কে reference করতে পারে না
 - **ACID Compliance**: Data consistency maintain করতে NOT NULL required
 
-#### **Primary Key Modification**:
+#### Primary Key Modification:
 
 **Answer: Technically possible কিন্তু strongly discouraged।**
 
@@ -261,9 +271,10 @@ INSERT INTO orders VALUES (1001, 500, '2024-01-15');
 UPDATE orders SET order_id = 2001 WHERE order_id = 1001;
 ```
 
-#### **Primary Key Modification এর সমস্যা**:
+#### Primary Key Modification এর সমস্যা:
 
-#### ১. **Referential Integrity Issues**:
+#### 1. Referential Integrity Issues:
+
 ```sql
 -- Parent table
 CREATE TABLE customers (
@@ -280,10 +291,11 @@ CREATE TABLE orders (
 
 -- If we change primary key in customers table
 UPDATE customers SET customer_id = 999 WHERE customer_id = 1;
--- This might break foreign key references in orders table
+-- orders-এ reference থাকলে FK constraint এই update reject করবে (ON UPDATE CASCADE না থাকলে)
 ```
 
-#### ২. **Application Logic Issues**:
+#### 2. Application Logic Issues:
+
 ```sql
 -- Application code might cache primary key values
 // JavaScript example
@@ -294,7 +306,8 @@ localStorage.setItem('currentUser', userId);
 // Application logic might fail
 ```
 
-#### ৩. **Performance Impact**:
+#### 3. Performance Impact:
+
 ```sql
 -- Primary key change triggers index rebuilding
 -- On large tables, this can be very slow
@@ -302,9 +315,10 @@ UPDATE large_table SET id = new_value WHERE id = old_value;
 -- This might lock table and affect performance
 ```
 
-#### **Best Practices for Primary Key Management**:
+#### Best Practices for Primary Key Management:
 
-#### ১. **Use Immutable Primary Keys**:
+#### 1. Use Immutable Primary Keys:
+
 ```sql
 -- ✅ Good: Auto-increment ID (never changes)
 CREATE TABLE users (
@@ -320,7 +334,8 @@ CREATE TABLE bad_users (
 );
 ```
 
-#### ২. **Surrogate vs Natural Keys**:
+#### 2. Surrogate vs Natural Keys:
+
 ```sql
 -- ✅ Surrogate key (recommended)
 CREATE TABLE products (
@@ -336,7 +351,8 @@ CREATE TABLE countries (
 );
 ```
 
-#### ৩. **UUID as Primary Key**:
+#### 3. UUID as Primary Key:
+
 ```sql
 -- For distributed systems
 CREATE TABLE distributed_users (
@@ -346,11 +362,12 @@ CREATE TABLE distributed_users (
 );
 
 -- Example UUID insertion
-INSERT INTO distributed_users (user_id, name) 
+INSERT INTO distributed_users (user_id, name)
 VALUES ('550e8400-e29b-41d4-a716-446655440000', 'John Doe');
 ```
 
-#### ৪. **Composite Primary Key Considerations**:
+#### 4. Composite Primary Key Considerations:
+
 ```sql
 -- When composite key is necessary
 CREATE TABLE enrollment (
@@ -376,9 +393,45 @@ CREATE TABLE enrollment_v2 (
 );
 ```
 
-#### **Summary**:
+#### Summary:
+
 - Primary key **never NULL** - database design এর fundamental rule
 - Primary key modification **technically possible but avoid করুন**
 - **Surrogate key** use করুন business data এর পরিবর্তে
 - **Immutable value** primary key হিসেবে choose করুন
 - **Application design** এ primary key dependency minimize করুন
+
+### Super key vs candidate key vs primary key vs prime attribute
+
+উদাহরণ relation: `Student(RollNo, Email, Name, Phone)`—RollNo ও Email প্রত্যেকে unique; Name ও Phone duplicate হতে পারে (একই পরিবারের দুজন একই Phone দিতে পারেন)।
+
+| Term | সংজ্ঞা | এই উদাহরণে |
+|------|--------|------------|
+| Super key | যে attribute set প্রতিটি row uniquely identify করে (অতিরিক্ত attribute থাকলেও চলে) | `RollNo`, `(RollNo, Name)`, `(Email, Phone)`, `(RollNo, Email, Name, Phone)` ... |
+| Candidate key | Minimal super key—কোনো attribute সরালে আর unique থাকে না | `RollNo`, `Email` |
+| Primary key | Candidate key-গুলোর মধ্যে designer যেটি বেছে নেন (NOT NULL + unique) | `RollNo` |
+| Alternate key | বেছে না নেওয়া candidate key | `Email` |
+| Prime attribute | যেকোনো candidate key-র অংশ | `RollNo`, `Email` |
+| Non-prime attribute | কোনো candidate key-র অংশ নয় | `Name`, `Phone` |
+
+**Minimality rule:** Super key K candidate key হবে কেবল যদি K-এর কোনো proper subset super key না হয়। `(RollNo, Name)` super key, কিন্তু candidate নয়—কারণ শুধু `RollNo`-ই যথেষ্ট। তাই সম্পর্কটি: every candidate key is a super key, কিন্তু উল্টোটা সত্য নয়; primary key ⊆ candidate keys ⊆ super keys।
+
+**Super key গণনা:** n attribute-এর relation-এ যদি একটিমাত্র candidate key থাকে যার attribute সংখ্যা k, তাহলে super key-তে ওই k attribute থাকতেই হবে, আর বাকি (n − k) attribute প্রতিটি থাকতে বা না থাকতে পারে—তাই
+
+```text
+Super keys = 2^(n − k)
+
+উদাহরণ 1: R(A,B,C,D,E), candidate key = AD   → n = 5, k = 2 → 2^3 = 8
+উদাহরণ 2: Student-এ যদি শুধু RollNo candidate key হতো → n = 4, k = 1 → 2^3 = 8
+```
+
+**দুটি candidate key থাকলে (inclusion–exclusion):** Student-এ RollNo ও Email দুটোই key।
+
+```text
+RollNo আছে এমন set        = 2^3 = 8
+Email আছে এমন set         = 2^3 = 8
+দুটোই আছে (দুবার গোনা)     = 2^2 = 4
+মোট super key             = 8 + 8 − 4 = 12
+```
+
+**Exam trap:** দুই key থাকলে 2^(n−1) + 2^(n−1) = 16 লিখবেন না—যেসব set-এ দুটো key-ই আছে সেগুলো দুবার গোনা হয়, তাই 4 বাদ দিয়ে উত্তর 12।

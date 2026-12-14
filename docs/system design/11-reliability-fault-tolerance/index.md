@@ -29,7 +29,7 @@ stateDiagram-v2
 
 - **Closed** — স্বাভাবিক অবস্থা। সব request downstream service-এ পাঠানো হয়। প্রতিটা request-এর success/failure track করা হয়।
 - **Open** — Failure count বা failure rate একটা নির্দিষ্ট threshold পার হয়ে গেলে circuit "open" হয়ে যায়। এই অবস্থায় কোনো request-ই downstream-এ যায় না — সাথে সাথে error/exception ফেরত দেওয়া হয় (fail fast)। একটা নির্দিষ্ট **cooldown/timeout period** পর্যন্ত এই state বজায় থাকে।
-- **Half-Open** — Cooldown শেষ হওয়ার পরে, circuit breaker সীমিত সংখ্যক (সাধারণত ১টা) **trial/probe request** downstream-এ পাঠায় দেখার জন্য service recover করেছে কিনা। সেই trial সফল হলে circuit আবার **Closed**-এ ফিরে যায়; ব্যর্থ হলে আবার **Open**-এ ফিরে যায় এবং cooldown timer রিসেট হয়।
+- **Half-Open** — Cooldown শেষ হওয়ার পরে, circuit breaker সীমিত সংখ্যক (সাধারণত 1টা) **trial/probe request** downstream-এ পাঠায় দেখার জন্য service recover করেছে কিনা। সেই trial সফল হলে circuit আবার **Closed**-এ ফিরে যায়; ব্যর্থ হলে আবার **Open**-এ ফিরে যায় এবং cooldown timer রিসেট হয়।
 
 ```javascript
 class CircuitBreaker {
@@ -37,9 +37,11 @@ class CircuitBreaker {
     this.fn = fn;
     this.failureThreshold = failureThreshold;
     this.cooldownMs = cooldownMs;
+    this.halfOpenTrials = halfOpenTrials;
     this.state = 'CLOSED';
     this.failureCount = 0;
     this.nextAttemptTime = 0;
+    this.trialsInFlight = 0;
   }
 
   async call(...args) {
@@ -48,6 +50,17 @@ class CircuitBreaker {
         throw new Error('Circuit OPEN: failing fast without calling downstream');
       }
       this.state = 'HALF_OPEN'; // probe করার সময় হয়ে গেছে
+      this.trialsInFlight = 0;
+    }
+
+    let isTrial = false;
+    if (this.state === 'HALF_OPEN') {
+      // HALF_OPEN-এ শুধু halfOpenTrials সংখ্যক probe request যেতে দেওয়া হয়, বাকিরা fail fast
+      if (this.trialsInFlight >= this.halfOpenTrials) {
+        throw new Error('Circuit HALF_OPEN: trial already in progress, failing fast');
+      }
+      this.trialsInFlight++;
+      isTrial = true;
     }
 
     try {
@@ -57,6 +70,8 @@ class CircuitBreaker {
     } catch (err) {
       this.onFailure();
       throw err;
+    } finally {
+      if (isTrial) this.trialsInFlight--;
     }
   }
 
@@ -78,9 +93,9 @@ class CircuitBreaker {
 ### What metrics trigger a circuit breaker to open?
 
 - **Consecutive failure count** — সরাসরি একটার পর একটা N সংখ্যক request fail হলে (সবচেয়ে সহজ approach, কিন্তু intermittent failure-এ বেশি sensitive)।
-- **Failure rate (percentage)** — একটা rolling window (যেমন শেষ ১০০ request বা শেষ ১০ সেকেন্ড)-এর মধ্যে failure rate একটা threshold (যেমন ৫০%) পার হলে — এটা বেশি stable, কারণ কম traffic-এ একটা-দুইটা random failure দিয়ে circuit trip হয়ে যাবে না।
-- **Slow call rate/latency threshold** — request timeout না হয়ে ধীরে সফল হলেও (যেমন 5xx না দিয়ে কিন্তু ১০ সেকেন্ড লাগলে) সেটাও একটা "failure" হিসেবে গণনা করা যায়, কারণ ধীর response caller-এর জন্যও সমস্যাজনক।
-- **Minimum call volume threshold** — খুব কম sample size-এ (যেমন মাত্র ২টা request-এর মধ্যে ২টাই fail) circuit trip হওয়া থেকে বিরত রাখতে একটা minimum number of call (যেমন কমপক্ষে ২০টা request) দরকার হওয়ার শর্ত রাখা হয়, যাতে statistically meaningful decision নেওয়া যায়।
+- **Failure rate (percentage)** — একটা rolling window (যেমন শেষ 100 request বা শেষ 10 সেকেন্ড)-এর মধ্যে failure rate একটা threshold (যেমন 50%) পার হলে — এটা বেশি stable, কারণ কম traffic-এ একটা-দুইটা random failure দিয়ে circuit trip হয়ে যাবে না।
+- **Slow call rate/latency threshold** — request timeout না হয়ে ধীরে সফল হলেও (যেমন 5xx না দিয়ে কিন্তু 10 সেকেন্ড লাগলে) সেটাও একটা "failure" হিসেবে গণনা করা যায়, কারণ ধীর response caller-এর জন্যও সমস্যাজনক।
+- **Minimum call volume threshold** — খুব কম sample size-এ (যেমন মাত্র 2টা request-এর মধ্যে 2টাই fail) circuit trip হওয়া থেকে বিরত রাখতে একটা minimum number of call (যেমন কমপক্ষে 20টা request) দরকার হওয়ার শর্ত রাখা হয়, যাতে statistically meaningful decision নেওয়া যায়।
 
 ### How does the circuit breaker pattern relate to the bulkhead pattern?
 
@@ -119,12 +134,16 @@ function getBackoffDelay(attempt, baseDelayMs = 200, maxDelayMs = 10000) {
   return Math.random() * exponentialDelay;
 }
 
-async function fetchWithRetry(fn, maxRetries = 5) {
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+// maxAttempts = 5 মানে মোট 5 বার চেষ্টা (1 বার original + 4 বার retry)
+async function fetchWithRetry(fn, maxAttempts = 5) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       return await fn();
     } catch (err) {
-      if (attempt === maxRetries - 1) throw err;
+      // 4xx (client error, 429 বাদে) retry করে লাভ নেই — একই request আবার fail করবে
+      const status = err.status;
+      const retryable = status === undefined || status === 429 || status >= 500;
+      if (!retryable || attempt === maxAttempts - 1) throw err;
       const delay = getBackoffDelay(attempt);
       await new Promise((r) => setTimeout(r, delay));
     }
@@ -192,7 +211,7 @@ Bulkhead pattern প্রতিটা dependency/service-এর জন্য **
 দুটোই bulkhead implement করার কৌশল, কিন্তু ভিন্ন resource cost এবং behavior দেয় (Netflix Hystrix লাইব্রেরি এই দুটো concept জনপ্রিয় করেছিল):
 
 **Thread Pool Isolation:**
-- প্রতিটা dependency/command-এর জন্য একটা আলাদা, dedicated thread pool তৈরি করা হয় (যেমন Service A-এর জন্য ১০টা thread, Service B-এর জন্য ২০টা)। Call গুলো এই আলাদা thread-এ execute হয়, caller-এর মূল (calling) thread ব্লক হয় না।
+- প্রতিটা dependency/command-এর জন্য একটা আলাদা, dedicated thread pool তৈরি করা হয় (যেমন Service A-এর জন্য 10টা thread, Service B-এর জন্য 20টা)। Call গুলো এই আলাদা thread-এ execute হয়, caller-এর মূল (calling) thread ব্লক হয় না।
 - **সুবিধা:** সম্পূর্ণ isolation — একটা pool-এর thread শেষ হয়ে গেলেও caller thread free থাকে, timeout ঠিকভাবে enforce করা যায় (যেহেতু আলাদা thread-এ চলছে, caller সহজে সেটা abandon করতে পারে)।
 - **অসুবিধা:** প্রতিটা thread pool maintain করতে extra CPU/memory overhead (thread creation, context switching) লাগে, high-throughput, high-volume call-এর জন্য এটা costly হতে পারে।
 
@@ -266,6 +285,46 @@ async function renderProductPage(userId) {
 
 এভাবে feature flag graceful degradation-কে **প্রোঅ্যাক্টিভ (নিজে থেকে সিদ্ধান্ত নিয়ে বন্ধ করা)** এবং **রিঅ্যাক্টিভ (সমস্যা দেখা দিলে দ্রুত বন্ধ করা)** — উভয় ক্ষেত্রেই একটা fast, low-risk নিয়ন্ত্রণ প্রদান করে।
 
+### How do SLO, error budget, burn rate, RTO/RPO and DR tiers drive reliability design?
+
+Reliability pattern (failover, degradation) কতটা দরকার, সেটা ঠিক হয় measurable target দিয়ে:
+
+- **SLI → SLO → SLA linkage** — SLI হলো যা মাপা হয় (যেমন successful request %), SLO হলো internal target (যেমন 99.9%), SLA হলো customer contract (যেমন 99.5%, না মানলে credit/penalty)। SLA সাধারণত SLO-এর চেয়ে ঢিলা রাখা হয়, যাতে SLA ভাঙার আগেই internal alarm বাজে (বিস্তারিত Q5)।
+- **Error budget** = 100% − SLO — অর্থাৎ কতটা failure "অনুমোদিত"। Budget বাকি থাকলে team নতুন release/experiment চালাতে পারে; শেষ হয়ে গেলে feature release freeze করে reliability কাজে মন দিতে হয়।
+- **Burn rate** = observed error rate ÷ (1 − SLO) — budget কত দ্রুত খরচ হচ্ছে। Burn rate 1 মানে ঠিক window শেষে budget শেষ হবে; burn rate 14.4 মানে 14.4 গুণ দ্রুত।
+
+**Worked example (99.9% SLO, 30-day window):**
+
+| হিসাব | মান |
+|---|---|
+| Error budget | 30 × 24 × 60 × 0.001 = **43.2 minutes** (বা মোট request-এর 0.1%) |
+| Error rate 1.44% হলে burn rate | 1.44% ÷ 0.1% = **14.4** |
+| 14.4 burn rate-এ 1 ঘণ্টায় খরচ | 14.4 × 1h ÷ 720h = **2% budget** |
+| 14.4 burn rate চলতে থাকলে পুরো budget শেষ | 720h ÷ 14.4 = **50 ঘণ্টা** |
+
+**Multi-window, multi-burn-rate alert (Google SRE workbook-এর প্রচলিত setting):**
+
+- **Page:** burn rate > 14.4, long window 1h **এবং** short window 5m — দুটোতেই সত্য হলে (1 ঘণ্টায় 2% budget খরচ)।
+- **Page:** burn rate > 6, long window 6h **এবং** short window 30m (6 ঘণ্টায় 5% budget)।
+- **Ticket:** burn rate > 1, window 3 দিন — ধীরে ধীরে budget ক্ষয়।
+- Short window থাকায় সমস্যা মিটে গেলে alert দ্রুত বন্ধ হয়; long window থাকায় সাময়িক blip-এ page আসে না।
+
+**RTO vs RPO:**
+
+- **RTO (Recovery Time Objective)** — disaster-এর পরে সর্বোচ্চ কতক্ষণ service down থাকতে পারবে (downtime-এর সীমা)।
+- **RPO (Recovery Point Objective)** — সর্বোচ্চ কতটা সময়ের data হারানো গ্রহণযোগ্য (data loss-এর সীমা)। যেমন প্রতি 1 ঘণ্টায় backup নিলে worst-case RPO = 1 ঘণ্টা; synchronous replication দিলে RPO ≈ 0।
+
+**DR (Disaster Recovery) tiers — cost বনাম RTO/RPO:**
+
+| Tier | কী থাকে secondary region-এ | সাধারণ RTO / RPO | Cost |
+|---|---|---|---|
+| Backup & restore | শুধু backup/snapshot; disaster হলে নতুন করে infra বানানো | ঘণ্টা থেকে দিন / ঘণ্টা | সবচেয়ে কম |
+| Pilot light | Core data live replicate হয়, app server বন্ধ বা খুব ছোট | দশ মিনিট থেকে ঘণ্টা / মিনিট | কম |
+| Warm standby | পুরো stack ছোট scale-এ চালু, failover-এ scale up | মিনিট / সেকেন্ড থেকে মিনিট | মাঝারি |
+| Multi-site active-active | সব region full traffic serve করে | প্রায় 0 / প্রায় 0 | সবচেয়ে বেশি |
+
+**Exam trap:** RTO = কতক্ষণ down থাকা যাবে (time to recover), RPO = কতটা data হারানো যাবে (point in time-এ ফেরা) — দুটো উল্টে ফেলা সবচেয়ে common ভুল। আর error budget "100% − SLO", SLA থেকে নয়।
+
 ---
 
 ## 77. What is chaos engineering and why do companies practice it?
@@ -280,7 +339,7 @@ async function renderProductPage(userId) {
 
 ### What is Netflix's Chaos Monkey?
 
-**Chaos Monkey** হলো Netflix-এর তৈরি একটা open-source tool (তাদের বৃহত্তর "Simian Army" toolset-এর একটা অংশ) যেটা production environment-এ **এলোমেলোভাবে (randomly) running instance/virtual machine বন্ধ করে দেয়**, business hours-এ, স্বয়ংক্রিয়ভাবে।
+**Chaos Monkey** হলো Netflix-এর তৈরি একটা open-source tool (মূলত তাদের বৃহত্তর "Simian Army" toolset-এর একটা অংশ ছিল; Simian Army এখন retired, Chaos Monkey এখন আলাদাভাবে Spinnaker-এর সাথে চলে) যেটা production environment-এ **এলোমেলোভাবে (randomly) running instance/virtual machine বন্ধ করে দেয়**, business hours-এ, স্বয়ংক্রিয়ভাবে।
 
 এর পেছনের দর্শন হলো — instance failure একটা অনিবার্য, নিয়মিত ঘটনা (hardware fail করে, cloud provider issue হয়), তাই engineer-দের প্রথম থেকেই এমন সিস্টেম বানাতে বাধ্য করা উচিত যা যেকোনো একক instance হারালেও স্বাভাবিকভাবে চলতে পারে — Chaos Monkey নিয়মিতভাবে সেটা "force" করে test করে, যাতে দুর্বলতা লুকিয়ে না থেকে দ্রুত ধরা পড়ে এবং ঠিক করা হয়।
 
@@ -290,7 +349,7 @@ Netflix-এর broader "Simian Army"-এর অন্যান্য টুল�
 
 একটা ভালো chaos experiment ডিজাইন করার ধাপগুলো (Netflix-এর প্রস্তাবিত পদ্ধতি অনুসরণ করে):
 
-1. **Steady state define করা** — system স্বাভাবিক অবস্থায় কেমন আচরণ করে তার একটা measurable baseline নির্ধারণ করা (যেমন "৯৯% request ২০০ms-এর মধ্যে response পায়", "error rate < ০.১%")।
+1. **Steady state define করা** — system স্বাভাবিক অবস্থায় কেমন আচরণ করে তার একটা measurable baseline নির্ধারণ করা (যেমন "99% request 200ms-এর মধ্যে response পায়", "error rate < 0.1%")।
 2. **Hypothesis তৈরি করা** — একটা নির্দিষ্ট failure ইনজেক্ট করলে steady state বজায় থাকবে বলে অনুমান করা (যেমন "একটা AZ বন্ধ হয়ে গেলেও error rate একই থাকবে")।
 3. **Variable ইনজেক্ট করা** — বাস্তব-জগতের ঘটনা simulate করা: server crash, network latency/packet loss, dependency unavailable, disk full, clock skew ইত্যাদি।
 4. **Blast radius সীমিত করা** — শুরুতে ছোট scope-এ (কম traffic percentage, নন-পিক সময়, staging বা একটা ছোট production subset) experiment চালানো, যাতে কিছু ভুল হলেও প্রভাব সীমিত থাকে।
@@ -314,7 +373,7 @@ graph LR
 | উদ্দেশ্য | System **failure/unexpected condition**-এর সামনে কীভাবে আচরণ করে তা যাচাই করা | System একটা নির্দিষ্ট **traffic/load**-এর পরিমাণ handle করতে পারে কিনা তা যাচাই করা |
 | কী পরিবর্তন করা হয় | Infrastructure/dependency-এর অবস্থা (server down, latency injection, network partition) | শুধু request-এর পরিমাণ/হার (concurrent users, requests per second) |
 | পরিবেশ | প্রায়ই সরাসরি **production** এ (নিয়ন্ত্রিতভাবে) চালানো হয়, বাস্তব traffic/dependency-এর সাথে | সাধারণত **staging/pre-production** এ চালানো হয়, যাতে actual user affected না হয় |
-| প্রশ্নের ধরন | "একটা dependency fail করলে system কী করবে?" | "১০ গুণ বেশি user একসাথে এলে system টিকবে কিনা?" |
+| প্রশ্নের ধরন | "একটা dependency fail করলে system কী করবে?" | "10 গুণ বেশি user একসাথে এলে system টিকবে কিনা?" |
 | ফলাফল | Resilience/fault-tolerance সংক্রান্ত দুর্বলতা খুঁজে বের করা | Capacity, bottleneck, এবং scaling limit খুঁজে বের করা |
 
 দুইটা practice **complementary** — অনেক সময় একসাথে ব্যবহার করা হয়, যেমন একটা high-load অবস্থায় (load testing-এর scenario) একইসাথে একটা dependency fail করানো (chaos engineering-এর technique) — এতে দেখা যায় system চাপের মধ্যে failure কীভাবে handle করে, যেটা বাস্তব incident-এর সাথে বেশি মিলে যায়।
@@ -353,7 +412,7 @@ graph TD
 
 **Hard failure** হলো স্পষ্ট, স্পষ্টভাবে detectable ব্যর্থতা — server সম্পূর্ণ down, process crash, connection refused। এগুলো standard health check/monitoring দিয়ে সহজে ধরা পড়ে (binary: up অথবা down)।
 
-**Gray failure** হলো একটা subtle, আংশিক ব্যর্থতা যেখানে component সম্পূর্ণভাবে down হয় না, বরং **আংশিকভাবে/অস্বাভাবিকভাবে কাজ করতে থাকে** — যেমন একটা server health check-এ "healthy" reply দিচ্ছে, কিন্তু আসল request গুলো handle করার সময় অস্বাভাবিকভাবে ধীর অথবা মাঝেমধ্যে ভুল response দিচ্ছে। উদাহরণ: একটা disk যেটা মাঝেমধ্যে read error দেয় কিন্তু পুরোপুরি fail করে না, একটা network link যেটা মাঝেমধ্যে ৫% packet drop করে, বা একটা server যার একটা নির্দিষ্ট CPU core নষ্ট কিন্তু বাকিগুলো ঠিকঠাক।
+**Gray failure** হলো একটা subtle, আংশিক ব্যর্থতা যেখানে component সম্পূর্ণভাবে down হয় না, বরং **আংশিকভাবে/অস্বাভাবিকভাবে কাজ করতে থাকে** — যেমন একটা server health check-এ "healthy" reply দিচ্ছে, কিন্তু আসল request গুলো handle করার সময় অস্বাভাবিকভাবে ধীর অথবা মাঝেমধ্যে ভুল response দিচ্ছে। উদাহরণ: একটা disk যেটা মাঝেমধ্যে read error দেয় কিন্তু পুরোপুরি fail করে না, একটা network link যেটা মাঝেমধ্যে 5% packet drop করে, বা একটা server যার একটা নির্দিষ্ট CPU core নষ্ট কিন্তু বাকিগুলো ঠিকঠাক।
 
 **কেন detect করা কঠিন:**
 - **Monitoring system-এর সাধারণ health check (ping/simple heartbeat) gray failure ধরতে পারে না** — কারণ component technically "respond" করছে, শুধু সঠিকভাবে বা সম্পূর্ণভাবে কাজ করছে না।

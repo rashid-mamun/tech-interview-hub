@@ -3,8 +3,7 @@ sidebar_position: 2
 title: 'Advanced SQL Queries'
 ---
 
-
-## **16. What is a Subquery?**
+## 17. What is a Subquery?
 
 ```mermaid
 flowchart LR
@@ -24,25 +23,28 @@ WHERE column1 = (SELECT column1 FROM table2 WHERE condition);
 
 #### Types of Subqueries:
 
-##### **1. Single Row Subquery:**
+#### 1. Single Row Subquery:
+
 ```sql
 -- Highest paid employee এর তথ্য
-SELECT name, salary 
-FROM employees 
+SELECT name, salary
+FROM employees
 WHERE salary = (SELECT MAX(salary) FROM employees);
 ```
 
-##### **2. Multiple Row Subquery:**
+#### 2. Multiple Row Subquery:
+
 ```sql
 -- IT department এর সব employees
-SELECT name, salary 
-FROM employees 
+SELECT name, salary
+FROM employees
 WHERE dept_id IN (SELECT dept_id FROM departments WHERE dept_name = 'IT');
 ```
 
-##### **3. Subquery in Different Clauses:**
+#### 3. Subquery in Different Clauses:
 
 **WHERE Clause:**
+
 ```sql
 SELECT name, salary
 FROM employees
@@ -50,6 +52,7 @@ WHERE salary > (SELECT AVG(salary) FROM employees);
 ```
 
 **FROM Clause (Derived Table):**
+
 ```sql
 SELECT dept_name, avg_salary
 FROM (
@@ -61,8 +64,9 @@ JOIN departments d ON dept_avg.dept_id = d.dept_id;
 ```
 
 **SELECT Clause:**
+
 ```sql
-SELECT 
+SELECT
     name,
     salary,
     (SELECT AVG(salary) FROM employees) AS company_avg_salary
@@ -71,7 +75,7 @@ FROM employees;
 
 ### Difference between Subquery and Correlated Subquery?
 
-#### **Regular Subquery (Independent):**
+#### Regular Subquery (Independent):
 
 Regular subquery একবার execute হয় এবং তার result main query তে ব্যবহৃত হয়।
 
@@ -86,7 +90,7 @@ WHERE dept_id = (SELECT dept_id FROM departments WHERE dept_name = 'IT');
 1. Inner query execute: `SELECT dept_id FROM departments WHERE dept_name = 'IT'` → Returns 101
 2. Main query execute: `SELECT name, salary FROM employees WHERE dept_id = 101`
 
-#### **Correlated Subquery (Dependent):**
+#### Correlated Subquery (Dependent):
 
 Correlated subquery main query এর প্রতিটি row এর জন্য execute হয়।
 
@@ -95,8 +99,8 @@ Correlated subquery main query এর প্রতিটি row এর জন্
 SELECT e1.name, e1.salary
 FROM employees e1
 WHERE e1.salary > (
-    SELECT AVG(e2.salary) 
-    FROM employees e2 
+    SELECT AVG(e2.salary)
+    FROM employees e2
     WHERE e2.dept_id = e1.dept_id  -- References outer query
 );
 ```
@@ -106,7 +110,7 @@ WHERE e1.salary > (
 2. Inner query execute হয় সেই row এর context এ
 3. Result compare করে condition check করে
 
-#### **Performance Comparison:**
+#### Performance Comparison:
 
 | বিষয় | Regular Subquery | Correlated Subquery |
 |-------|------------------|---------------------|
@@ -115,22 +119,24 @@ WHERE e1.salary > (
 | **Dependency** | Independent | Dependent on outer query |
 | **Optimization** | Easier to optimize | Harder to optimize |
 
-#### **Real-world Examples:**
+#### Real-world Examples:
 
 **Regular Subquery:**
+
 ```sql
 -- সবচেয়ে expensive product এর category
 SELECT category_name
 FROM categories
 WHERE category_id = (
-    SELECT category_id 
-    FROM products 
-    ORDER BY price DESC 
+    SELECT category_id
+    FROM products
+    ORDER BY price DESC
     LIMIT 1
 );
 ```
 
 **Correlated Subquery:**
+
 ```sql
 -- Each department এর highest paid employee
 SELECT e1.name, e1.salary, d.dept_name
@@ -145,7 +151,7 @@ WHERE e1.salary = (
 
 ### When would you use EXISTS vs IN with subqueries?
 
-#### **EXISTS Operator:**
+#### EXISTS Operator:
 
 EXISTS operator check করে যে subquery কোনো rows return করে কি না। এটি boolean result দেয় (TRUE/FALSE)।
 
@@ -154,13 +160,13 @@ EXISTS operator check করে যে subquery কোনো rows return কর�
 SELECT c.customer_name
 FROM customers c
 WHERE EXISTS (
-    SELECT 1 
-    FROM orders o 
+    SELECT 1
+    FROM orders o
     WHERE o.customer_id = c.customer_id
 );
 ```
 
-#### **IN Operator:**
+#### IN Operator:
 
 IN operator specific values এর list এর সাথে match করে।
 
@@ -169,34 +175,37 @@ IN operator specific values এর list এর সাথে match করে।
 SELECT customer_name
 FROM customers
 WHERE customer_id IN (
-    SELECT DISTINCT customer_id 
+    SELECT DISTINCT customer_id
     FROM orders
 );
 ```
 
-#### **Performance Comparison:**
+#### Performance Comparison:
 
-#### **EXISTS এর Advantages:**
+#### EXISTS এর Advantages:
 
 **1. NULL Handling:**
+
 ```sql
 -- EXISTS doesn't care about NULL values
 SELECT c.customer_name
 FROM customers c
 WHERE EXISTS (
-    SELECT 1 FROM orders o 
-    WHERE o.customer_id = c.customer_id 
+    SELECT 1 FROM orders o
+    WHERE o.customer_id = c.customer_id
     AND o.status IS NULL  -- NULL values don't affect EXISTS
 );
 ```
 
 **2. Early Termination:**
+
 ```sql
 -- EXISTS stops after finding first match
 -- More efficient for large datasets
 ```
 
 **3. Better for Correlated Queries:**
+
 ```sql
 -- Efficiently finds customers with orders in last 30 days
 SELECT c.customer_name
@@ -208,35 +217,38 @@ WHERE EXISTS (
 );
 ```
 
-#### **IN এর Advantages:**
+#### IN এর Advantages:
 
 **1. Simple Value Lists:**
+
 ```sql
 -- Direct value comparison
-SELECT * FROM products 
+SELECT * FROM products
 WHERE category_id IN (1, 2, 3, 4);
 ```
 
 **2. Readable for Simple Cases:**
+
 ```sql
 -- Easy to understand
-SELECT * FROM employees 
+SELECT * FROM employees
 WHERE dept_id IN (SELECT dept_id FROM departments WHERE location = 'Dhaka');
 ```
 
-#### **When to Use Which:**
+#### When to Use Which:
 
 | Scenario | Use | Reason |
 |----------|-----|---------|
-| **NULL values in subquery** | EXISTS | IN returns NULL with NULL values |
+| **NULL values in subquery** | EXISTS | NOT IN returns no rows (NULL) with NULL values |
 | **Large datasets** | EXISTS | Early termination, better performance |
 | **Simple value lists** | IN | More readable |
 | **Correlated subqueries** | EXISTS | Better optimization |
 | **Multiple columns** | EXISTS | IN doesn't support multiple columns well |
 
-#### **Examples with Performance Impact:**
+#### Examples with Performance Impact:
 
 **Large Table Scenario:**
+
 ```sql
 -- Table: customers (1M rows), orders (10M rows)
 
@@ -244,7 +256,7 @@ WHERE dept_id IN (SELECT dept_id FROM departments WHERE location = 'Dhaka');
 SELECT COUNT(*)
 FROM customers c
 WHERE EXISTS (
-    SELECT 1 FROM orders o 
+    SELECT 1 FROM orders o
     WHERE o.customer_id = c.customer_id
 );
 -- Execution time: ~2 seconds
@@ -260,7 +272,7 @@ WHERE c.customer_id IN (
 
 ### Performance Comparison: JOIN vs Subquery?
 
-#### **JOIN Approach:**
+#### JOIN Approach:
 
 ```sql
 -- Using JOIN
@@ -270,7 +282,7 @@ INNER JOIN orders o ON c.customer_id = o.customer_id
 WHERE o.order_date >= '2023-01-01';
 ```
 
-#### **Subquery Approach:**
+#### Subquery Approach:
 
 ```sql
 -- Using EXISTS subquery
@@ -283,11 +295,12 @@ WHERE EXISTS (
 );
 ```
 
-#### **Performance Analysis:**
+#### Performance Analysis:
 
-#### **JOIN Advantages:**
+#### JOIN Advantages:
 
 **1. Better Optimization:**
+
 ```sql
 -- Query optimizer can choose best execution plan
 -- Can use indexes efficiently
@@ -295,6 +308,7 @@ WHERE EXISTS (
 ```
 
 **2. Retrieving Related Data:**
+
 ```sql
 -- When you need data from both tables
 SELECT c.customer_name, o.order_date, o.total_amount
@@ -304,6 +318,7 @@ WHERE o.status = 'completed';
 ```
 
 **3. Set-based Operations:**
+
 ```sql
 -- Better for aggregations
 SELECT c.customer_name, COUNT(o.order_id) as order_count
@@ -312,9 +327,10 @@ LEFT JOIN orders o ON c.customer_id = o.customer_id
 GROUP BY c.customer_id, c.customer_name;
 ```
 
-#### **Subquery Advantages:**
+#### Subquery Advantages:
 
 **1. Existence Check:**
+
 ```sql
 -- Better when you only need to check existence
 SELECT customer_name
@@ -323,18 +339,19 @@ WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);
 ```
 
 **2. Complex Conditions:**
+
 ```sql
 -- Complex logic easier to read
 SELECT product_name
 FROM products p
 WHERE price > (
-    SELECT AVG(price) 
-    FROM products p2 
+    SELECT AVG(price)
+    FROM products p2
     WHERE p2.category_id = p.category_id
 );
 ```
 
-#### **Performance Benchmarks:**
+#### Performance Benchmarks:
 
 **Test Setup:** 100K customers, 1M orders
 
@@ -344,7 +361,7 @@ WHERE price > (
 | **EXISTS Subquery** | 1.2 seconds | 30MB |
 | **IN Subquery** | 3.5 seconds | 80MB |
 
-#### **Best Practices:**
+#### Best Practices:
 
 **Use JOIN when:**
 - Need data from multiple tables
@@ -358,6 +375,7 @@ WHERE price > (
 - Nested conditions
 
 **Example Decision Tree:**
+
 ```sql
 -- Need customer info + order details? → Use JOIN
 SELECT c.name, o.order_date, o.amount
@@ -373,14 +391,14 @@ WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);
 SELECT c.name
 FROM customers c
 WHERE c.id IN (
-    SELECT customer_id FROM orders 
+    SELECT customer_id FROM orders
     WHERE total_amount > (SELECT AVG(total_amount) FROM orders)
 );
 ```
 
 ---
 
-## **17. What is HAVING vs WHERE Clause?**
+## 18. What is HAVING vs WHERE Clause?
 
 WHERE এবং HAVING উভয়ই SQL এ filtering এর জন্য ব্যবহৃত হয়, কিন্তু তারা different stages এ apply হয় এবং different purposes serve করে।
 
@@ -415,6 +433,7 @@ HAVING AVG(salary) > 60000;  -- Filters groups after aggregation
 ```
 
 **Table Structure:**
+
 ```sql
 CREATE TABLE sales (
     id INT,
@@ -432,7 +451,8 @@ INSERT INTO sales VALUES
 (5, 'আয়েশা', 'চট্টগ্রাম', 22000, '2023-02-05');
 ```
 
-#### **WHERE Usage:**
+#### WHERE Usage:
+
 ```sql
 -- Individual sales > 15000 এর তথ্য
 SELECT salesperson, region, sale_amount
@@ -445,7 +465,8 @@ WHERE sale_amount > 15000;  -- Filters individual rows
 -- আয়েশা, চট্টগ্রাম, 22000
 ```
 
-#### **HAVING Usage:**
+#### HAVING Usage:
+
 ```sql
 -- Regions যাদের total sales > 30000
 SELECT region, SUM(sale_amount) as total_sales
@@ -458,22 +479,23 @@ HAVING SUM(sale_amount) > 30000;  -- Filters groups
 -- চট্টগ্রাম, 40000
 ```
 
-#### **Combined Usage:**
+#### Combined Usage:
+
 ```sql
 -- 2023 January এর sales, regions যাদের average > 15000
-SELECT 
-    region, 
+SELECT
+    region,
     COUNT(*) as sale_count,
     AVG(sale_amount) as avg_sale
 FROM sales
-WHERE sale_date >= '2023-01-01' 
+WHERE sale_date >= '2023-01-01'
   AND sale_date < '2023-02-01'  -- WHERE: filters rows first
 GROUP BY region
 HAVING AVG(sale_amount) > 15000;  -- HAVING: filters groups after
 
 -- Execution order:
 -- 1. WHERE filters January sales only
--- 2. GROUP BY groups by region  
+-- 2. GROUP BY groups by region
 -- 3. HAVING filters regions with avg > 15000
 ```
 
@@ -481,7 +503,7 @@ HAVING AVG(sale_amount) > 15000;  -- HAVING: filters groups after
 
 **হ্যাঁ, কিন্তু limited cases এ।** কিছু database systems এ HAVING without GROUP BY ব্যবহার করা যায়, কিন্তু এটি পুরো table কে একটি single group হিসেবে treat করে।
 
-#### **HAVING without GROUP BY:**
+#### HAVING without GROUP BY:
 
 ```sql
 -- Valid in some databases (MySQL, SQL Server)
@@ -495,7 +517,7 @@ FROM employees
 WHERE (SELECT COUNT(*) FROM employees) > 100;
 ```
 
-#### **Practical Example:**
+#### Practical Example:
 
 ```sql
 -- Check if company has more than 50 employees
@@ -507,26 +529,28 @@ HAVING COUNT(*) > 50;
 -- If condition true, returns the message
 ```
 
-#### **Why it's rarely used:**
+#### Why it's rarely used:
+
 ```sql
 -- More readable approach
-SELECT 
-    CASE 
-        WHEN (SELECT COUNT(*) FROM employees) > 50 
-        THEN 'Large Company' 
-        ELSE 'Small Company' 
+SELECT
+    CASE
+        WHEN (SELECT COUNT(*) FROM employees) > 50
+        THEN 'Large Company'
+        ELSE 'Small Company'
     END as company_size;
 ```
 
 ### Can you use column aliases in HAVING clause?
 
-**এটি database-dependent।** বেশিরভাগ modern databases এ column aliases HAVING clause এ ব্যবহার করা যায়।
+**এটি database-dependent।** Standard SQL এ HAVING clause এ SELECT alias ব্যবহার করা যায় না; MySQL (এবং SQLite) extension হিসেবে allow করে।
 
-#### **Supported Databases:**
+#### Database-wise Behaviour:
 
 **MySQL:**
+
 ```sql
-SELECT 
+SELECT
     department,
     AVG(salary) as avg_salary
 FROM employees
@@ -535,30 +559,32 @@ HAVING avg_salary > 60000;  -- ✓ Alias works
 ```
 
 **PostgreSQL:**
+
 ```sql
-SELECT 
+SELECT
     department,
     COUNT(*) as emp_count
 FROM employees
 GROUP BY department
-HAVING emp_count > 5;  -- ✓ Alias works
+HAVING emp_count > 5;  -- ✗ Error: column "emp_count" does not exist
 ```
 
 **SQL Server:**
+
 ```sql
-SELECT 
+SELECT
     region,
     SUM(sales) as total_sales
 FROM sales_data
 GROUP BY region
-HAVING total_sales > 100000;  -- ✓ Alias works
+HAVING total_sales > 100000;  -- ✗ Error: Invalid column name 'total_sales'
 ```
 
-#### **Alternative Approach (Universal):**
+#### Alternative Approach (Universal):
 
 ```sql
 -- If aliases don't work, repeat the expression
-SELECT 
+SELECT
     department,
     AVG(salary) as avg_salary
 FROM employees
@@ -566,32 +592,30 @@ GROUP BY department
 HAVING AVG(salary) > 60000;  -- Repeat the aggregate function
 ```
 
-
-
-#### **Execution Order এ Alias Usage:**
+#### Execution Order এ Alias Usage:
 
 ```sql
 -- SQL execution order:
 -- 1. FROM - Table selection
 -- 2. WHERE - Row filtering (aliases not available yet)
--- 3. GROUP BY - Grouping (aliases not available yet)  
--- 4. SELECT - Column calculation (aliases created here)
--- 5. HAVING - Group filtering (aliases available now)
+-- 3. GROUP BY - Grouping (aliases not available yet)
+-- 4. HAVING - Group filtering (standard SQL এ aliases not available yet; MySQL allows)
+-- 5. SELECT - Column calculation (aliases created here)
 -- 6. ORDER BY - Sorting (aliases available)
 
-SELECT 
+SELECT
     department,
     AVG(salary) as dept_avg_salary
 FROM employees
 WHERE salary > 30000           -- ❌ Can't use dept_avg_salary here
 GROUP BY department            -- ❌ Can't use dept_avg_salary here
-HAVING dept_avg_salary > 55000 -- ✓ Can use alias here
+HAVING dept_avg_salary > 55000 -- ✓ MySQL only (standard SQL এ ✗)
 ORDER BY dept_avg_salary DESC; -- ✓ Can use alias here
 ```
 
 ---
 
-## **18. What is UNION vs UNION ALL?**
+## 19. What is UNION vs UNION ALL?
 
 UNION এবং UNION ALL operators দুই বা ততোধিক SELECT statements এর results combine করার জন্য ব্যবহৃত হয়। তাদের মধ্যে main difference হল duplicate handling এ।
 
@@ -617,7 +641,8 @@ UNION ALL
 SELECT column1, column2 FROM table2;
 ```
 
-##### **Table Setup:**
+#### Table Setup:
+
 ```sql
 -- Dhaka customers
 CREATE TABLE dhaka_customers (
@@ -631,7 +656,7 @@ INSERT INTO dhaka_customers VALUES
 (2, 'করিম', 'ঢাকা'),
 (3, 'ফাতেমা', 'ঢাকা');
 
--- Chittagong customers  
+-- Chittagong customers
 CREATE TABLE chittagong_customers (
     id INT,
     name VARCHAR(50),
@@ -644,7 +669,8 @@ INSERT INTO chittagong_customers VALUES
 (5, 'আয়েশা', 'চট্টগ্রাম');
 ```
 
-##### **UNION Example:**
+#### UNION Example:
+
 ```sql
 SELECT name, city FROM dhaka_customers
 UNION
@@ -658,7 +684,8 @@ SELECT name, city FROM chittagong_customers;
 -- আয়েশা, চট্টগ্রাম
 ```
 
-##### **UNION ALL Example:**
+#### UNION ALL Example:
+
 ```sql
 SELECT name, city FROM dhaka_customers
 UNION ALL
@@ -675,7 +702,7 @@ SELECT name, city FROM chittagong_customers;
 
 ### When would you use UNION ALL instead of UNION?
 
-#### **1. Performance Reasons:**
+#### 1. Performance Reasons:
 
 UNION ALL significantly faster কারণ duplicate checking এর প্রয়োজন নেই।
 
@@ -688,14 +715,14 @@ UNION
 SELECT customer_id, name FROM customers_2023; -- 1M rows
 -- Execution time: ~15 seconds
 
--- UNION ALL (faster - no duplicate checking)  
+-- UNION ALL (faster - no duplicate checking)
 SELECT customer_id, name FROM customers_2022
-UNION ALL  
+UNION ALL
 SELECT customer_id, name FROM customers_2023;
 -- Execution time: ~3 seconds
 ```
 
-#### **2. When Duplicates are Wanted:**
+#### 2. When Duplicates are Wanted:
 
 ```sql
 -- Sales report: want to see all transactions including duplicates
@@ -706,20 +733,20 @@ SELECT sale_date, amount, 'Store' as channel FROM store_sales;
 -- Result shows all sales, even if same date/amount
 ```
 
-#### **3. Data Migration/ETL:**
+#### 3. Data Migration/ETL:
 
 ```sql
 -- Combining data from multiple sources
 SELECT emp_id, name, 'HR_SYSTEM' as source FROM hr_employees
 UNION ALL
 SELECT emp_id, name, 'PAYROLL_SYSTEM' as source FROM payroll_employees
-UNION ALL  
+UNION ALL
 SELECT emp_id, name, 'BENEFITS_SYSTEM' as source FROM benefits_employees;
 
 -- Need to see all records from all systems for analysis
 ```
 
-#### **4. Log/Audit Tables:**
+#### 4. Log/Audit Tables:
 
 ```sql
 -- Combining different log tables
@@ -734,19 +761,19 @@ SELECT timestamp, user_id, action FROM error_logs;
 
 ### Performance Difference Between Them:
 
-#### **UNION Performance Impact:**
+#### UNION Performance Impact:
 
 ```sql
 -- UNION process:
 -- 1. Execute first SELECT
--- 2. Execute second SELECT  
+-- 2. Execute second SELECT
 -- 3. Combine results
 -- 4. Sort/hash to identify duplicates (EXPENSIVE)
 -- 5. Remove duplicates
 -- 6. Return final result
 ```
 
-#### **UNION ALL Performance:**
+#### UNION ALL Performance:
 
 ```sql
 -- UNION ALL process:
@@ -756,7 +783,7 @@ SELECT timestamp, user_id, action FROM error_logs;
 -- 4. Return final result
 ```
 
-#### **Real Performance Numbers:**
+#### Real Performance Numbers:
 
 **Test Setup:** 2 tables with 500K rows each, 10% overlap
 
@@ -765,7 +792,7 @@ SELECT timestamp, user_id, action FROM error_logs;
 | **UNION** | 12.5 seconds | 450MB | 85% |
 | **UNION ALL** | 2.1 seconds | 180MB | 35% |
 
-#### **When Performance Matters Most:**
+#### When Performance Matters Most:
 
 ```sql
 -- Large dataset combination
@@ -782,7 +809,7 @@ SELECT product_id, sales_amount FROM sales_q4_2023; -- 2M rows
 
 ### What is INTERSECT and EXCEPT?
 
-#### **INTERSECT Operator:**
+#### INTERSECT Operator:
 
 INTERSECT returns rows যা **দুই SELECT statements এ common** আছে।
 
@@ -795,7 +822,7 @@ SELECT customer_id, name FROM premium_customers;
 -- Returns only customers who are both in Dhaka AND premium
 ```
 
-#### **EXCEPT (or MINUS) Operator:**
+#### EXCEPT (or MINUS) Operator:
 
 EXCEPT returns rows যা **first SELECT এ আছে কিন্তু second SELECT এ নেই**।
 
@@ -808,7 +835,7 @@ SELECT customer_id, name FROM premium_customers;
 -- Returns Dhaka customers who are NOT premium
 ```
 
-## **19. What is DISTINCT Keyword?**
+## 20. What is DISTINCT Keyword?
 
 DISTINCT keyword SQL এ duplicate values remove করার জন্য ব্যবহৃত হয়। এটি SELECT statement এ unique values শুধুমাত্র একবার return করে।
 
@@ -817,14 +844,15 @@ SELECT DISTINCT column1, column2, ...
 FROM table_name;
 ```
 
-#### **Without DISTINCT:**
+#### Without DISTINCT:
+
 ```sql
 -- Sample data in employees table
 SELECT department FROM employees;
 
 -- Result (with duplicates):
 -- IT
--- HR  
+-- HR
 -- IT
 -- Finance
 -- HR
@@ -832,7 +860,8 @@ SELECT department FROM employees;
 -- Finance
 ```
 
-#### **With DISTINCT:**
+#### With DISTINCT:
+
 ```sql
 SELECT DISTINCT department FROM employees;
 
@@ -841,11 +870,12 @@ SELECT DISTINCT department FROM employees;
 -- HR
 -- Finance
 ```
+
 ### Can DISTINCT be used across multiple columns?
 
 **হ্যাঁ, DISTINCT multiple columns এর combination এর জন্য ব্যবহার করা যায়।**
 
-#### **Multiple Column DISTINCT:**
+#### Multiple Column DISTINCT:
 
 ```sql
 -- Unique combinations of city and state
@@ -858,9 +888,10 @@ SELECT DISTINCT city, state FROM customers;
 -- কুমিল্লা, চট্টগ্রাম বিভাগ
 ```
 
-#### **Understanding Multi-column DISTINCT:**
+#### Understanding Multi-column DISTINCT:
 
 **Sample Data:**
+
 ```sql
 CREATE TABLE orders (
     customer_id INT,
@@ -899,21 +930,23 @@ SELECT DISTINCT customer_id, product_id, order_date, quantity FROM orders;
 
 ### How does DISTINCT work internally?
 
-#### **Internal Processing Steps:**
+#### Internal Processing Steps:
 
 **1. Sorting Method:**
+
 ```sql
 -- Database sorts all result rows
 SELECT DISTINCT department, salary FROM employees;
 
 -- Internal process:
 -- 1. Retrieve all rows: (IT, 50000), (HR, 45000), (IT, 50000), (Finance, 55000)
--- 2. Sort by all columns: (Finance, 55000), (HR, 45000), (IT, 50000), (IT, 50000)  
+-- 2. Sort by all columns: (Finance, 55000), (HR, 45000), (IT, 50000), (IT, 50000)
 -- 3. Remove consecutive duplicates: (Finance, 55000), (HR, 45000), (IT, 50000)
 -- 4. Return result
 ```
 
 **2. Hashing Method:**
+
 ```sql
 -- Database uses hash table to track seen combinations
 -- 1. Create empty hash table
@@ -923,9 +956,10 @@ SELECT DISTINCT department, salary FROM employees;
 -- 5. Return accumulated results
 ```
 
-#### **Performance Implications:**
+#### Performance Implications:
 
 **Memory Usage:**
+
 ```sql
 -- DISTINCT needs memory to track unique values
 SELECT DISTINCT customer_id FROM large_orders_table;  -- 10M rows
@@ -936,19 +970,21 @@ SELECT DISTINCT customer_id FROM large_orders_table;  -- 10M rows
 ```
 
 **Query Execution Plan:**
+
 ```sql
 -- Check execution plan
 EXPLAIN SELECT DISTINCT department FROM employees;
 
 -- Possible plans:
 -- 1. Sort + Remove Duplicates
--- 2. Hash Aggregate  
+-- 2. Hash Aggregate
 -- 3. Index Scan (if covering index exists)
 ```
 
-#### **Optimization Techniques:**
+#### Optimization Techniques:
 
 **1. Index Usage:**
+
 ```sql
 -- If index exists on department column
 CREATE INDEX idx_department ON employees (department);
@@ -959,6 +995,7 @@ SELECT DISTINCT department FROM employees;
 ```
 
 **2. Covering Index:**
+
 ```sql
 -- For multi-column DISTINCT
 CREATE INDEX idx_dept_salary ON employees (department, salary);
@@ -968,13 +1005,14 @@ SELECT DISTINCT department, salary FROM employees;
 ```
 
 **3. Limit Results:**
+
 ```sql
 -- When you don't need all distinct values
 SELECT DISTINCT category FROM products LIMIT 10;
 -- Database can stop after finding 10 unique values
 ```
 
-#### **DISTINCT vs GROUP BY Performance:**
+#### DISTINCT vs GROUP BY Performance:
 
 ```sql
 -- These queries are often equivalent internally:
@@ -989,9 +1027,10 @@ SELECT department FROM employees GROUP BY department;
 -- GROUP BY sometimes optimized better with indexes
 ```
 
-#### **Best Practices:**
+#### Best Practices:
 
 **1. Use Indexes:**
+
 ```sql
 -- Create appropriate indexes for DISTINCT queries
 CREATE INDEX idx_category ON products (category);
@@ -999,6 +1038,7 @@ SELECT DISTINCT category FROM products;  -- Fast with index
 ```
 
 **2. Limit Columns:**
+
 ```sql
 -- Bad: DISTINCT on many columns
 SELECT DISTINCT * FROM large_table;  -- Slow, memory intensive
@@ -1008,24 +1048,26 @@ SELECT DISTINCT category, brand FROM products;  -- Faster, less memory
 ```
 
 **3. Consider Alternatives:**
+
 ```sql
 -- Sometimes EXISTS is more efficient than DISTINCT
 -- Instead of:
 SELECT DISTINCT customer_id FROM orders;
 
 -- Consider:
-SELECT customer_id FROM customers c 
+SELECT customer_id FROM customers c
 WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);
 ```
 
 **4. Monitor Performance:**
+
 ```sql
 -- Use EXPLAIN to understand execution plan
 EXPLAIN SELECT DISTINCT department, location FROM employees;
 
 -- Look for:
 -- - Index usage
--- - Memory usage estimates  
+-- - Memory usage estimates
 -- - Sort operations
 -- - Hash operations
 ```

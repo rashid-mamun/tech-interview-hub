@@ -70,6 +70,55 @@ graph LR
 
 **Serverless computing** একটা broader term, যার মধ্যে FaaS একটা প্রধান অংশ, কিন্তু serverless-এ managed database (DynamoDB), managed storage (S3), managed API gateway — এসবও অন্তর্ভুক্ত থাকে, যেখানে server management সম্পূর্ণভাবে provider-এর দায়িত্ব, আর user শুধু usage অনুযায়ী pay করে।
 
+### What are the cloud deployment models and the shared responsibility model?
+
+**Deployment model** বলে cloud infrastructure কার মালিকানায় এবং কারা ব্যবহার করে:
+
+| Model | সংজ্ঞা | উদাহরণ / কখন |
+|---|---|---|
+| **Public cloud** | Third-party provider-এর infrastructure, অনেক customer (multi-tenant) share করে, pay-as-you-go | AWS, Azure, GCP — দ্রুত শুরু, CapEx নেই |
+| **Private cloud** | একটা organization-এর একার জন্য (on-premises বা hosted), self-service ও virtualization সহ | Bank/সরকারি data center-এ OpenStack, VMware — কঠোর compliance/data sovereignty |
+| **Hybrid cloud** | Private (বা on-prem) + public cloud একসাথে, দুটোর মধ্যে workload/data চলাচল করে | Sensitive data on-prem, burst traffic public cloud-এ (cloud bursting) |
+| **Community cloud** | একই ধরনের requirement-এর কয়েকটা organization মিলে share করে | একাধিক সরকারি সংস্থা বা হাসপাতালের shared cloud |
+| **Multi-cloud** | একাধিক public cloud provider একসাথে ব্যবহার | Vendor lock-in কমানো, best-of-breed service; তবে operational জটিলতা বেশি |
+
+**Shared responsibility model:** Cloud provider দায়ী "security **of** the cloud"-এর জন্য (physical data center, hardware, hypervisor, global network); customer দায়ী "security **in** the cloud"-এর জন্য — আর কে কতটা নেবে তা service model অনুযায়ী বদলায়:
+
+| Layer | On-premises | IaaS | PaaS | SaaS | FaaS |
+|---|---|---|---|---|---|
+| Data, user access/IAM | Customer | Customer | Customer | Customer | Customer |
+| Application code | Customer | Customer | Customer | Provider | Customer |
+| Runtime, middleware | Customer | Customer | Provider | Provider | Provider |
+| OS patching | Customer | Customer | Provider | Provider | Provider |
+| Virtualization, hardware, facility | Customer | Provider | Provider | Provider | Provider |
+
+উদাহরণ: EC2 (IaaS)-এ guest OS patch করা আপনার দায়িত্ব; RDS (managed/PaaS)-এ OS ও DB engine patch provider করে, কিন্তু DB user/password, security group এবং encryption enable করা আপনার দায়িত্ব; Gmail (SaaS)-এ শুধু data ও account access (MFA, sharing setting) আপনার।
+
+**Exam trap:** কোনো service model-এই data এবং access management (IAM, কাকে access দিচ্ছেন) provider-এর দায়িত্বে যায় না — public S3 bucket থেকে data leak হলে সেটা customer-এর ভুল, provider-এর না। আর "hybrid" (private + public) ও "multi-cloud" (একাধিক public provider) এক জিনিস নয়।
+
+### How do VMs, containers and serverless compare, and what autoscaling policies exist?
+
+| দিক | Virtual Machine (VM) | Container | Serverless (FaaS) |
+|---|---|---|---|
+| Isolation | Hypervisor-level, প্রতিটার নিজস্ব guest OS kernel — সবচেয়ে শক্ত | Process-level, host kernel share করে (namespaces, cgroups) | Provider-managed (যেমন Lambda-তে Firecracker microVM) |
+| Startup time | মিনিট | সেকেন্ড বা তার কম | ms থেকে সেকেন্ড (cold start) |
+| Size | GB (পুরো OS) | MB (শুধু app + dependency) | শুধু function code package |
+| কে manage করে | OS, runtime, scaling — আপনি | Image ও orchestration (Kubernetes/ECS) — আপনি | Provider; আপনি শুধু code |
+| Billing | চালু থাকলেই (per second/hour) | Underlying node বা task চালু থাকলেই | Per request + execution time |
+| উপযুক্ত | Legacy app, custom kernel, strong isolation | Microservices, portable deployment, CI/CD | Event-driven, spiky, short task |
+
+**Autoscaling policies** (যেমন AWS Auto Scaling group, Kubernetes HPA):
+
+- **Target tracking** — একটা metric একটা target-এ ধরে রাখা, যেমন "average CPU 50%"। Thermostat-এর মতো কাজ করে; সবচেয়ে সহজ ও সাধারণত default পছন্দ।
+- **Step scaling** — alarm breach-এর মাত্রা অনুযায়ী ধাপে ধাপে scale: যেমন CPU 60 থেকে 80% হলে +1 instance, 80%-এর বেশি হলে +3।
+- **Simple scaling** — একটা alarm-এ একটা fixed action, তারপর cooldown শেষ হওয়া পর্যন্ত অপেক্ষা (পুরনো, ধীর)।
+- **Scheduled scaling** — জানা pattern-এর জন্য নির্দিষ্ট সময়ে capacity পরিবর্তন, যেমন প্রতি weekday সকাল 9টায় min 10 instance, রাতে 2।
+- **Predictive scaling** — historical data (সাধারণত কয়েক সপ্তাহের) থেকে ML দিয়ে load forecast করে আগেভাগে scale out করা, যাতে instance boot time-এর delay না লাগে।
+
+**Worked example (target tracking):** Target CPU 50%, এখন 4টা instance-এ average CPU 80%। Load একই থাকলে দরকার 4 × 80 ÷ 50 = 6.4 → round up করে **7টা instance**। Scale-out দ্রুত আর scale-in ধীরে (cooldown/stabilization window দিয়ে) করা হয়, যাতে flapping না হয়।
+
+**Exam trap:** Container **VM নয়** — container host-এর kernel share করে, তাই Linux host-এ Windows container চালানো যায় না এবং isolation VM-এর চেয়ে দুর্বল। আর autoscaling instantaneous নয়: নতুন instance boot ও warm-up হতে সময় লাগে, তাই হঠাৎ spike-এর জন্য scheduled/predictive scaling বা কিছু headroom রাখা দরকার।
+
 ---
 
 ## 92. What is serverless computing and when is it appropriate?
@@ -136,7 +185,7 @@ exports.handler = async (event) => {
 
 ### What types of workloads are a poor fit for serverless?
 
-- **Long-running process**: বেশিরভাগ serverless platform-এ একটা execution time limit থাকে (যেমন AWS Lambda-তে ১৫ মিনিট) — video encoding, বড় batch processing-এর মতো দীর্ঘ কাজের জন্য উপযুক্ত না।
+- **Long-running process**: বেশিরভাগ serverless platform-এ একটা execution time limit থাকে (যেমন AWS Lambda-তে 15 মিনিট) — video encoding, বড় batch processing-এর মতো দীর্ঘ কাজের জন্য উপযুক্ত না।
 - **Consistently high, predictable traffic**: এখানে always-on server/reserved capacity তুলনামূলক সস্তা পড়ে (উপরে আলোচিত)।
 - **Low-latency-critical application**: Cold start latency এমন application-এ সমস্যা তৈরি করে যেখানে প্রতিটা millisecond গুরুত্বপূর্ণ (যেমন high-frequency trading)।
 - **Stateful application/WebSocket-heavy workload**: Serverless function সাধারণত stateless ও short-lived — persistent connection (WebSocket) বজায় রাখা বা in-memory state maintain করা কঠিন।
@@ -181,7 +230,7 @@ Network security design করার মূল principle:
 
 | দিক | Public Subnet | Private Subnet |
 |---|---|---|
-| Internet access | সরাসরি Internet Gateway এর মাধ্যমে inbound/outbound access আছে | সরাসরি inbound internet access নেই, outbound-এর জন্য NAT gateway লাগে |
+| Internet access | সরাসরি Internet Gateway এর মাধ্যমে inbound/outbound access আছে (তবে instance-এর একটা public IP বা Elastic IP থাকতে হয়) | সরাসরি inbound internet access নেই, outbound-এর জন্য NAT gateway লাগে |
 | উপযুক্ত resource | Load balancer, bastion host, public-facing web server | Application server, database, internal service — যেগুলো সরাসরি internet থেকে reachable হওয়া উচিত না |
 | Routing table | Internet Gateway-এর দিকে route থাকে (`0.0.0.0/0 → IGW`) | NAT Gateway-এর দিকে route থাকে outbound-এর জন্য, কোনো direct IGW route নেই |
 | Security posture | বেশি exposed, তাই strict security group প্রয়োজন | কম exposed, attack surface কম |
@@ -195,8 +244,8 @@ Network security design করার মূল principle:
 ```mermaid
 graph LR
     App["App Server
-    (private subnet)"] -->|outbound only| NAT[NAT Gateway
-    in public subnet]
+    (private subnet)"] -->|outbound only| NAT["NAT Gateway
+    in public subnet"]
     NAT --> IGW[Internet Gateway]
     IGW --> Internet((Internet))
     Internet -.->|"blocked - cannot
@@ -205,7 +254,7 @@ graph LR
 
 কখন দরকার:
 - Private subnet-এর application server-এর যখন external service call করতে হয় (যেমন third-party payment API, npm/pip package download, OS update) — কিন্তু সেই server-কে সরাসরি internet থেকে accessible রাখতে চাই না।
-- Database migration/patch-এর জন্য bastion বা background job-কে external resource access দিতে হলে।
+- Database migration/patch-এর জন্য private subnet-এর background job-কে external resource access দিতে হলে (bastion host নিজে public subnet-এ থাকে, তাই তার NAT লাগে না)।
 
 NAT gateway সাধারণত public subnet-এ বসানো হয় (কারণ নিজে internet gateway-এর সাথে সরাসরি connect থাকতে হয়), আর private subnet-এর route table-এ সেই NAT gateway-এর দিকে default route (`0.0.0.0/0`) দেওয়া হয়।
 
@@ -221,8 +270,8 @@ graph LR
     subgraph "VPC B (10.1.0.0/16)"
         B1[Service B]
     end
-    A1 <-->|VPC Peering Connection
-    private IP communication| B1
+    A1 <-->|"VPC Peering Connection
+    private IP communication"| B1
 ```
 
 Limitations:
@@ -346,6 +395,29 @@ graph TD
     R3 -.->|replication| R2
 ```
 
+### What is the difference between a region, an availability zone and an edge location?
+
+| Term | সংজ্ঞা | উদাহরণ |
+|---|---|---|
+| **Region** | একটা আলাদা geographic এলাকা, যেখানে একাধিক AZ থাকে; region-গুলো একে অপরের থেকে independent (data নিজে থেকে region-এর বাইরে যায় না) | `us-east-1` (N. Virginia), `ap-south-1` (Mumbai), `ap-southeast-1` (Singapore) |
+| **Availability Zone (AZ)** | একটা region-এর ভেতরে এক বা একাধিক data center-এর group, আলাদা power, cooling ও network সহ; একই region-এর AZ-গুলো low-latency (সাধারণত single-digit ms) private link দিয়ে যুক্ত | `ap-south-1a`, `ap-south-1b`, `ap-south-1c` |
+| **Edge location / PoP** | User-এর কাছাকাছি ছোট site, যেখানে CDN cache, DNS ও edge compute চলে — সাধারণ VM/database চালানো যায় না | CloudFront edge, Route 53 edge (Q96 দেখুন) |
+
+**Multi-AZ vs multi-region:**
+
+| দিক | Multi-AZ | Multi-region |
+|---|---|---|
+| যা থেকে রক্ষা করে | একটা data center/AZ failure (power, flood, hardware) | পুরো region outage, বড় disaster, regulatory/geo requirement |
+| Replication | সাধারণত **synchronous** সম্ভব (low latency), যেমন RDS Multi-AZ standby — RPO ≈ 0 | সাধারণত **asynchronous** (cross-region latency বেশি) — RPO > 0 |
+| Latency সুবিধা | নেই (সব একই region-এ) | আছে — user-এর কাছের region থেকে serve |
+| Cost ও complexity | কম — বেশিরভাগ production system-এর baseline | বেশি — data consistency, DNS failover, inter-region data transfer cost |
+
+**Worked example:** একটা AZ-এর availability 99.9% এবং AZ failure independent ধরে নিলে, 2টা AZ-এ active deployment-এর availability = 1 − (0.001)² = **99.9999%**; 3টা AZ-এ 1 − (0.001)³ = 99.9999999%। বাস্তবে shared dependency (একই region-এর control plane, ভুল deployment) থাকায় failure পুরোপুরি independent নয়, তাই প্রকৃত মান এর চেয়ে কম।
+
+সাধারণ guideline: production-এর জন্য **কমপক্ষে multi-AZ** (load balancer + 2 বা 3 AZ-এ instance + Multi-AZ database) baseline; multi-region তখনই, যখন region-level DR, global low latency বা data residency requirement থাকে।
+
+**Exam trap:** AZ মানে একটা data center নয় — একটা AZ-এ একাধিক data center থাকতে পারে; আর RDS Multi-AZ DB instance deployment-এর standby read traffic serve করে না (শুধু failover-এর জন্য; readable standby শুধু Multi-AZ DB cluster deployment-এ থাকে), read scaling-এর জন্য read replica আলাদা জিনিস।
+
 ### What is active-active vs active-passive multi-region deployment?
 
 | দিক | Active-Active | Active-Passive |
@@ -375,8 +447,8 @@ graph LR
 ### How do you handle data replication across regions?
 
 - **Asynchronous replication**: Primary region-এ write হওয়ার পর, সেই change অন্য region-এ asynchronously (কিছুটা delay সহ) propagate করা হয় — cross-region network latency বেশি বলে synchronous replication করলে write latency অনেক বেড়ে যায়, তাই বেশিরভাগ multi-region system eventual consistency মেনে নেয়।
-- **Conflict resolution strategy (active-active-এর ক্ষেত্রে)**: যদি দুইটা region একই data একই সময়ে ভিন্নভাবে update করে, conflict resolve করার জন্য strategy দরকার — যেমন **last-write-wins** (timestamp দেখে সাম্প্রতিকটা রাখা), **vector clocks**, বা application-specific merge logic (যেমন CRDT — Conflict-free Replicated Data Type)।
-- **Database-native multi-region feature ব্যবহার করা**: অনেক modern database built-in multi-region replication দেয় — যেমন DynamoDB Global Tables, Cosmos DB, CockroachDB, Spanner — এগুলো replication ও conflict resolution অনেকাংশে নিজে থেকেই handle করে।
+- **Conflict resolution strategy (active-active-এর ক্ষেত্রে)**: যদি দুইটা region একই data একই সময়ে ভিন্নভাবে update করে, conflict resolve করার জন্য strategy দরকার — যেমন **last-write-wins** (timestamp দেখে সাম্প্রতিকটা রাখা), **vector clocks** (এটা conflict detect করে — কোন দুইটা update concurrent তা ধরে — কিন্তু নিজে resolve করে না, resolve করতে তখনও merge logic লাগে), বা application-specific merge logic (যেমন CRDT — Conflict-free Replicated Data Type)।
+- **Database-native multi-region feature ব্যবহার করা**: অনেক modern database built-in multi-region replication দেয় — যেমন DynamoDB Global Tables, Cosmos DB, CockroachDB, Spanner — এগুলো replication ও conflict handling অনেকাংশে নিজে থেকেই করে (DynamoDB Global Tables/Cosmos DB conflict resolve করে, যেমন last-writer-wins; আর Spanner/CockroachDB consensus-based synchronous replication দিয়ে strong consistency দেয়, তাই conflict তৈরিই হতে দেয় না)।
 - **Read replica নিকটতম region থেকে সার্ভ করা**: সব write একটা primary region-এ পাঠিয়ে, read-heavy traffic-কে user-এর কাছের region-এর read replica থেকে সার্ভ করা — এতে write consistency সহজ থাকে, অথচ read latency কমে।
 
 ### How do you handle DNS failover for multi-region deployments?
@@ -410,7 +482,7 @@ sequenceDiagram
   - **Failover routing**: Primary region healthy থাকলে সব traffic সেখানে যায়, unhealthy হলে automatically secondary region-এ route হয়ে যায়।
   - **Latency-based routing**: User-এর geographic location অনুযায়ী সবচেয়ে কম latency দেয় এমন healthy region-এ route করা।
   - **Weighted routing**: Traffic-কে নির্দিষ্ট অনুপাতে একাধিক region-এ ভাগ করা (gradual rollout/canary testing-এর জন্যও ব্যবহৃত)।
-- **TTL (Time To Live) কম রাখা**: DNS record-এর TTL কম রাখলে (যেমন ৬০ সেকেন্ড), failover হলে client দ্রুত নতুন IP resolve করবে — তবে খুব কম TTL DNS server-এ query load বাড়িয়ে দিতে পারে, তাই একটা balance রাখা দরকার।
+- **TTL (Time To Live) কম রাখা**: DNS record-এর TTL কম রাখলে (যেমন 60 সেকেন্ড), failover হলে client দ্রুত নতুন IP resolve করবে — তবে খুব কম TTL DNS server-এ query load বাড়িয়ে দিতে পারে, তাই একটা balance রাখা দরকার।
 - **DNS caching limitation বোঝা**: কিছু client/ISP DNS TTL respect না করে বেশি সময় cache রাখতে পারে, তাই DNS failover-এর সাথে সাথে client-side retry logic বা connection-level health check ও রাখা ভালো, শুধু DNS-এর উপর সম্পূর্ণ নির্ভর না করে।
 
 ---
@@ -446,7 +518,7 @@ CDN-এ cache করা উচিত না: highly personalized data (user-spec
 
 ### How does a CDN reduce latency for a globally distributed user base?
 
-- **Geographic proximity**: User-এর সবচেয়ে কাছের edge node থেকে content সার্ভ করা হয়, ফলে physical distance কম থাকায় network round-trip time (RTT) কমে যায় — একটা user যদি origin server থেকে ১০,০০০ কিমি দূরে থাকে, কিন্তু CDN edge node মাত্র ৫০ কিমি দূরে, তাহলে latency drastically কমে যায়।
+- **Geographic proximity**: User-এর সবচেয়ে কাছের edge node থেকে content সার্ভ করা হয়, ফলে physical distance কম থাকায় network round-trip time (RTT) কমে যায় — একটা user যদি origin server থেকে 10,000 কিমি দূরে থাকে, কিন্তু CDN edge node মাত্র 50 কিমি দূরে, তাহলে latency drastically কমে যায়।
 - **Anycast routing**: একই CDN IP address multiple location থেকে announce করা হয়, user automatically network-level এ সবচেয়ে কাছের/দ্রুততম edge node-এ route হয়ে যায়, কোনো manual configuration ছাড়াই।
 - **Connection reuse ও TLS termination at edge**: CDN edge node-এ TLS handshake সম্পন্ন হয় (user-এর কাছাকাছি হওয়ায় দ্রুত), এবং edge-থেকে-origin connection persistent/reused রাখা হয়, ফলে প্রতিটা user request-এ পুরো handshake origin পর্যন্ত করতে হয় না।
 - **Caching reduces origin round-trip**: যদি content ইতিমধ্যে edge-এ cache করা থাকে (cache hit), তাহলে origin server পর্যন্ত request যাওয়ারই দরকার হয় না — পুরো response সরাসরি edge থেকে আসে, যা সবচেয়ে বড় latency reduction দেয়।

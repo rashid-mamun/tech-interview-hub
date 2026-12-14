@@ -53,25 +53,25 @@ flowchart LR
 
 **Cohesion এর Types (সবচেয়ে ভালো থেকে সবচেয়ে খারাপ ক্রমে):**
 
-**১. Functional Cohesion (সর্বোচ্চ)**
+**1. Functional Cohesion (সর্বোচ্চ)**
 Module এর সব element একসাথে মিলে **একটি single, well-defined task** সম্পন্ন করে। যেমন: একটি `calculateTax()` function শুধু tax calculation এর সাথে সম্পর্কিত কাজই করে।
 
-**২. Sequential Cohesion**
+**2. Sequential Cohesion**
 Module এর মধ্যে একাধিক কাজ থাকে, যেখানে **একটি কাজের output পরের কাজের input** হিসেবে ব্যবহৃত হয় — একটি pipeline এর মতো। যেমন: data read করা → validate করা → transform করা → save করা।
 
-**৩. Communicational Cohesion**
+**3. Communicational Cohesion**
 Module এর elements একই **data set বা input/output** নিয়ে কাজ করে, কিন্তু তাদের মধ্যে সরাসরি sequential dependency নাও থাকতে পারে। যেমন: একটি function যা একই customer record থেকে report generate এবং email পাঠানো — উভয় কাজ করে।
 
-**৪. Procedural Cohesion**
+**4. Procedural Cohesion**
 Module এর elements একটি নির্দিষ্ট **execution order/procedure** অনুসরণ করে group করা হয়েছে, কিন্তু তাদের মধ্যে data সম্পর্ক কম। যেমন: একটি function এ প্রথমে login validation, তারপর logging, তারপর UI update — এগুলো sequence অনুযায়ী একসাথে আছে, কিন্তু logically আলাদা concern।
 
-**৫. Temporal Cohesion**
+**5. Temporal Cohesion**
 Elements গুলো একসাথে group করা হয়েছে কারণ তারা **একই সময়ে execute হয়**, functionality এর মিল থাকার কারণে নয়। যেমন: একটি `initialize()` function, যা startup এ database connection খোলা, log file তৈরি করা, এবং config load করা — এই সব ভিন্ন কাজ একসাথে করে, শুধু কারণ সেগুলো app startup এ ঘটে।
 
-**৬. Logical Cohesion**
+**6. Logical Cohesion**
 Elements গুলো **logically similar কাজ** করে বলে একসাথে group করা হয়েছে, কিন্তু আসলে তারা ভিন্ন ভিন্ন কাজ, এবং কোনটা execute হবে তা সাধারণত একটি flag/parameter দিয়ে নির্ধারিত হয়। যেমন: একটি single `handleInput()` function, যেখানে parameter অনুযায়ী keyboard input, mouse input, বা file input — সব ধরনের input handle করা হয়।
 
-**৭. Coincidental Cohesion (সর্বনিম্ন)**
+**7. Coincidental Cohesion (সর্বনিম্ন)**
 Module এর elements গুলোর মধ্যে **কোনো অর্থবহ সম্পর্কই নেই** — তারা শুধু কাকতালীয়ভাবে একসাথে রাখা হয়েছে (যেমন কোড organize করার কোনো চেষ্টা ছাড়াই "utility" বা "misc" class এ যা খুশি ফেলে দেওয়া)।
 
 ---
@@ -92,34 +92,36 @@ Module এর elements গুলোর মধ্যে **কোনো অর্�
 
 ---
 
-
 ## 35. What is coupling, and what are its different types (content, common, control, stamp, data, message)?
 
 ```mermaid
 flowchart LR
-    High[Content coupling] --> Common --> Control --> Stamp --> Data --> Low[Message coupling]
+    High[Content coupling] --> Common --> External --> Control --> Stamp --> Data --> Low[Message coupling]
 ```
 
 **Coupling** বলতে বোঝায় দুটি module এর মধ্যে **আন্তঃনির্ভরতার (interdependency) মাত্রা** — অর্থাৎ একটি module কতটা অন্য module এর internal details জানে বা নির্ভর করে। Low coupling মানে module গুলো একে অপরের থেকে যতটা সম্ভব স্বাধীন।
 
 **Coupling এর Types (সবচেয়ে খারাপ থেকে সবচেয়ে ভালো ক্রমে):**
 
-**১. Content Coupling (সবচেয়ে খারাপ)**
+**1. Content Coupling (সবচেয়ে খারাপ)**
 একটি module সরাসরি অন্য module এর **internal data বা code modify** করে, encapsulation সম্পূর্ণভাবে ভেঙে। যেমন: একটি module সরাসরি অন্য module এর private variable access করে পরিবর্তন করছে।
 
-**২. Common Coupling**
+**2. Common Coupling**
 একাধিক module একটি **shared, global data** ব্যবহার করে। যেমন: একাধিক module একটি global variable বা shared database table এ সরাসরি read/write করছে, কোনো controlled interface ছাড়াই।
 
-**৩. Control Coupling**
+**2a. External Coupling**
+Module গুলো একটি **বাইরের (external) imposed format, protocol, device বা third-party interface** এর উপর একসাথে নির্ভর করে। যেমন: একাধিক module একই fixed file format, hardware device driver বা external API-এর data format সরাসরি ব্যবহার করছে — format বদলালে সব module বদলাতে হয়।
+
+**3. Control Coupling**
 একটি module অন্য module কে একটি **control flag/parameter** পাঠায়, যা receiving module এর internal logic/behavior নির্ধারণ করে। যেমন: একটি function এ `mode` parameter পাঠানো, যা অনুযায়ী function ভিন্ন ভিন্ন behavior করে।
 
-**৪. Stamp (Data-Structure) Coupling**
+**4. Stamp (Data-Structure) Coupling**
 Module গুলো একটি **সম্পূর্ণ data structure/object** share করে, যদিও receiving module হয়তো তার শুধু একটি অংশ ব্যবহার করে। যেমন: একটি সম্পূর্ণ `Customer` object পাঠানো, যদিও function এ শুধু customer এর নাম প্রয়োজন।
 
-**৫. Data Coupling (classical structured-design taxonomy-তে desirable)**
+**5. Data Coupling (classical structured-design taxonomy-তে desirable)**
 Module গুলো শুধু **প্রয়োজনীয় data (primitive value বা simple parameter)** exchange করে, কোনো internal structure বা control logic শেয়ার না করে। যেমন: `calculateDiscount(price, discountRate)` — শুধু প্রয়োজনীয় value গুলোই pass করা হচ্ছে।
 
-**৬. Message Coupling (object/distributed design context)**
+**6. Message Coupling (object/distributed design context)**
 Module সরাসরি internal reference share না করে **message/event** দিয়ে communicate করতে পারে। তবে schema, semantics, ordering ও delivery expectation coupling তৈরি করে; তাই transport asynchronous হলেই coupling সর্বনিম্ন হয় না।
 
 ---

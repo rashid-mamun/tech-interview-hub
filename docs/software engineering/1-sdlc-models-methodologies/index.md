@@ -59,43 +59,69 @@ Result:         clearer requirement before production bug.
 
 ### What are the key deliverables or artifacts typically produced at each phase of the SDLC?
 
-#### ১. Requirement Analysis (Planning)
+#### 1. Requirement Analysis (Planning)
+
 - **Software Requirement Specification (SRS)** document — এটি সবচেয়ে গুরুত্বপূর্ণ deliverable, যেখানে functional এবং non-functional requirements লেখা থাকে
 - **Feasibility Study Report** — project টি technically, economically এবং operationally সম্ভব কিনা তার analysis
 - **Project Plan** — timeline, resource allocation, budget estimation
 - **Use Case Documents** — user রা system এর সাথে কীভাবে interact করবে তার description
 
-#### ২. Design
+#### 2. Design
+
 - **High-Level Design (HLD)** document — overall system architecture, module breakdown, technology stack
 - **Low-Level Design (LLD)** document — প্রতিটি module এর internal logic, algorithm, class diagrams
 - **Database Design** (ER diagrams, schema)
 - **UI/UX Wireframes বা Mockups**
 - **System Architecture Diagrams**
 
-#### ৩. Implementation (Coding/Development)
+#### 3. Implementation (Coding/Development)
+
 - **Source Code** — actual codebase
 - **Unit Test Cases** — developer রা নিজেদের code test করার জন্য যে test লেখেন
 - **Code Documentation** — comments, technical documentation, API documentation
 - **Build files** এবং **version control commits** (Git repository)
 
-#### ৪. Testing
+#### 4. Testing
+
 - **Test Plan** document — কী কী test করা হবে তার outline
 - **Test Cases এবং Test Scripts**
 - **Bug/Defect Reports** — কোন কোন bug পাওয়া গেছে তার list
 - **Test Summary Report** — testing এর ফলাফল কী দাঁড়ালো
 - **UAT Sign-off** — client বা end-user দের approval
 
-#### ৫. Deployment
+#### 5. Deployment
+
 - **Deployment Plan/Checklist**
 - **Release Notes** — নতুন version-এ কী কী change বা feature আছে
 - **Installation/Configuration Guide**
 - **User Manual/Training Documents**
 
-#### ৬. Maintenance
+#### 6. Maintenance
+
 - **Bug Fix Logs**
 - **Change Request Documents**
 - **System Performance Reports**
 - **Updated Documentation** (নতুন feature বা patch অনুযায়ী)
+
+### What are the CMMI maturity levels?
+
+**CMMI (Capability Maturity Model Integration)** হলো একটি process improvement framework, যা মূল্যায়ন করে একটি organization-এর development process কতটা mature — অর্থাৎ কতটা predictable, measured এবং continuously improving। এটি Carnegie Mellon University-র **SEI (Software Engineering Institute)** তৈরি **CMM (Capability Maturity Model)** থেকে evolve করেছে; CMM ছিল মূলত software-কেন্দ্রিক, আর CMMI software, systems engineering ইত্যাদি একাধিক discipline-এর model integrate করে।
+
+কেন maturity গুরুত্বপূর্ণ: নিচের level-এ project-এর সাফল্য নির্ভর করে কয়েকজন "hero" developer-এর উপর, তাই repeat করা যায় না; উপরের level-এ সাফল্য নির্ভর করে documented ও measured process-এর উপর, তাই নতুন project-এও একই result পাওয়া যায়।
+
+| Level | নাম | Characteristics | Key focus |
+|---|---|---|---|
+| 1 | **Initial** | Process ad hoc ও chaotic; success individual effort-নির্ভর; schedule ও budget প্রায়ই overrun | কোনো stable process নেই |
+| 2 | **Managed** | Project level-এ requirement, plan, cost, schedule track করা হয়; আগের সফল practice repeat করা যায় | Basic project management — requirements management, project planning, configuration management |
+| 3 | **Defined** | Organization-wide standard process documented; প্রতিটি project সেটি tailor করে ব্যবহার করে | Process standardization, organizational training, process definition |
+| 4 | **Quantitatively Managed** | Process ও product quality statistically measure ও control করা হয় | Metrics, statistical process control, measurable quality goal |
+| 5 | **Optimizing** | Quantitative data-র ভিত্তিতে continuous process improvement; defect-এর root cause বের করে প্রতিরোধ | Causal analysis, innovation, continuous improvement |
+
+- Level skip করা যায় না — প্রতিটি level আগের level-এর foundation-এর উপর দাঁড়ায়
+- পুরনো CMM-এ Level 2-এর নাম ছিল **Repeatable** এবং Level 4-এর নাম **Managed**; CMMI-তে এগুলো যথাক্রমে **Managed** ও **Quantitatively Managed**
+- **Staged vs Continuous representation:** Staged-এ পুরো organization একটি maturity level (1–5) পায়; Continuous-এ প্রতিটি process area আলাদাভাবে capability level পায়, যাতে organization নিজের priority অনুযায়ী নির্দিষ্ট area improve করতে পারে
+
+**Exam trap:** CMM/CMMI তৈরি করেছে SEI (Carnegie Mellon), ISO বা IEEE নয়; level সংখ্যা 5, এবং "statistical/quantitative control" মানে Level 4, "continuous improvement" মানে Level 5 — CMM-এর "Repeatable" আর CMMI-এর "Managed" একই Level 2।
 
 ---
 
@@ -194,6 +220,7 @@ flowchart TD
 - Waterfall এর মতোই V-Model ও **rigid এবং sequential**, তাই flexibility এর দিক থেকে একই ধরনের limitation থেকে যায়, কিন্তু quality assurance অনেক বেশি strong হয়
 
 ---
+
 ## 3. What is the Iterative and Incremental model, and how does it differ from Waterfall?
 
 ```mermaid
@@ -228,25 +255,25 @@ flowchart LR
 
 Increment আকারে software deliver করলে risk কমার পেছনে কয়েকটি কারণ কাজ করে:
 
-**১. Early এবং Frequent Feedback**
+**1. Early এবং Frequent Feedback**
 প্রতিটি increment এর পরে client বা end-user রা actual working software দেখতে পান এবং feedback দিতে পারেন। ফলে requirement misunderstanding থাকলে সেটা প্রথম দিকেই ধরা পড়ে, পুরো project শেষ হওয়ার পর নয়।
 
-**২. Early Detection of Technical Problems**
+**2. Early Detection of Technical Problems**
 Design flaw, architecture issue, বা integration problem গুলো প্রথম কয়েকটি increment-এই সামনে চলে আসে, যেখানে সেগুলো fix করা তুলনামূলক সহজ এবং কম খরচের। Waterfall-এ এই ধরনের সমস্যা শেষ দিকে ধরা পড়লে fix করা অনেক costly এবং time-consuming হয়ে যায়।
 
-**৩. Small, Manageable Chunks**
+**3. Small, Manageable Chunks**
 পুরো project কে ছোট ছোট increment-এ ভাগ করার ফলে প্রতিটি অংশ নিয়ে কাজ করা এবং manage করা সহজ হয়। একটি increment fail করলে পুরো project এর উপর সেটার প্রভাব সীমিত থাকে, পুরো project ভেঙে পড়ে না।
 
-**৪. Flexibility to Adapt**
+**4. Flexibility to Adapt**
 Market condition, business priority, বা technology change হলে পরবর্তী increment গুলোতে সেই change সহজেই accommodate করা যায়। Waterfall-এ requirement change মানেই বড় ধরনের rework।
 
-**৫. Continuous Testing**
+**5. Continuous Testing**
 প্রতিটি increment আলাদাভাবে test হওয়ার কারণে bug গুলো ছোট ছোট আকারে ধরা পড়ে এবং early fix করা যায়, যার ফলে শেষ দিকে বড় ধরনের critical bug জমা হয়ে যাওয়ার সম্ভাবনা কমে যায়।
 
-**৬. Demonstrable Progress এবং Stakeholder Confidence**
+**6. Demonstrable Progress এবং Stakeholder Confidence**
 Regular increment deliver হওয়ার কারণে stakeholder রা project এর actual progress দেখতে পান, যা confidence বাড়ায় এবং project cancel বা budget cut হওয়ার risk কমায়।
 
-**৭. Reduced "All Eggs in One Basket" Risk**
+**7. Reduced "All Eggs in One Basket" Risk**
 Waterfall-এ পুরো project এর success নির্ভর করে শেষে একবারে সবকিছু ঠিকঠাক কাজ করার উপর। Iterative approach-এ risk টা বিভিন্ন increment জুড়ে distribute হয়ে যায়, ফলে একটি single point of failure এর কারণে পুরো project ব্যর্থ হওয়ার সম্ভাবনা কমে যায়।
 
 ## 4. What is the Spiral model, and how does it incorporate risk management into the SDLC?
@@ -268,18 +295,18 @@ Spiral Model-এ risk management টা কোনো আলাদা বা opti
 
 ### How many "loops" or iterations does the Spiral model typically involve, and what activities happen in each?
 
-Spiral Model-এ কোনো fixed সংখ্যক loop নির্ধারিত নেই — project এর size, complexity, এবং risk এর উপর ভিত্তি করে loop এর সংখ্যা কম-বেশি হতে পারে। তবে সাধারণত একটি typical project-এ **৪ থেকে ৬টি loop** দেখা যায়। প্রতিটি loop-এর মধ্যে সাধারণত চারটি quadrant বা activity থাকে:
+Spiral Model-এ কোনো fixed সংখ্যক loop নির্ধারিত নেই — project এর size, complexity, এবং risk এর উপর ভিত্তি করে loop এর সংখ্যা কম-বেশি হতে পারে। তবে সাধারণত একটি typical project-এ **4 থেকে 6টি loop** দেখা যায়। প্রতিটি loop-এর মধ্যে সাধারণত চারটি quadrant বা activity থাকে:
 
-**Quadrant ১: Objectives Determination (Planning)**
+**Quadrant 1: Objectives Determination (Planning)**
 এই ধাপে সেই particular iteration এর জন্য objectives, requirements, এবং alternative solutions চিহ্নিত করা হয়। Constraints (cost, schedule, resource) ও নির্ধারণ করা হয়।
 
-**Quadrant ২: Risk Analysis and Resolution**
+**Quadrant 2: Risk Analysis and Resolution**
 সম্ভাব্য risk গুলো identify এবং analyze করা হয়। প্রয়োজনে **prototype তৈরি করা হয়** risk verify করার জন্য। এটি Spiral Model এর সবচেয়ে গুরুত্বপূর্ণ এবং distinctive quadrant।
 
-**Quadrant ৩: Development and Testing**
+**Quadrant 3: Development and Testing**
 এই ধাপে actual product develop করা হয় (design, coding) এবং সেটা test করা হয় — অনেকটা একটি mini Waterfall বা Iterative cycle এর মতো।
 
-**Quadrant ৪: Review and Planning for Next Iteration**
+**Quadrant 4: Review and Planning for Next Iteration**
 তৈরি হওয়া product/prototype client বা stakeholder দের কাছে review করানো হয়, feedback নেওয়া হয়, এবং পরবর্তী loop এর জন্য planning করা হয়।
 
 এভাবে প্রতিটি loop শেষে project একটু একটু করে আরও matured এবং complete হতে থাকে, যতক্ষণ না final product সম্পূর্ণভাবে তৈরি হয়ে যায়।
@@ -298,9 +325,10 @@ Spiral Model-এ কোনো fixed সংখ্যক loop নির্ধা�
 | **Decision Point** | সাধারণত প্রতিটি iteration শেষে continue করার সিদ্ধান্ত হয় | প্রতিটি loop এর risk analysis এর পর project **continue করবে না বন্ধ করবে** সেই সিদ্ধান্তও নেওয়া হয় |
 | **Cost এবং Documentation** | তুলনামূলক কম | বেশি, কারণ risk analysis, prototype তৈরি ইত্যাদির জন্য বাড়তি সময় ও খরচ লাগে |
 
->সব Spiral project-ই iterative, কিন্তু সব iterative project Spiral নয় — কারণ Spiral Model-এ **risk-driven approach** টাই মূল ভিত্তি, যা এটিকে সাধারণ Iterative/Incremental model থেকে আলাদা করে তোলে। এই কারণে Spiral Model সাধারণত সেইসব project-এ ব্যবহার করা হয় যেখানে **budget বেশি, risk বেশি, এবং failure এর cost অনেক বড়** — যেমন বড় ধরনের enterprise system বা mission-critical software।
+> সব Spiral project-ই iterative, কিন্তু সব iterative project Spiral নয় — কারণ Spiral Model-এ **risk-driven approach** টাই মূল ভিত্তি, যা এটিকে সাধারণ Iterative/Incremental model থেকে আলাদা করে তোলে। এই কারণে Spiral Model সাধারণত সেইসব project-এ ব্যবহার করা হয় যেখানে **budget বেশি, risk বেশি, এবং failure এর cost অনেক বড়** — যেমন বড় ধরনের enterprise system বা mission-critical software।
 
 ---
+
 ## 5. What is the Prototype model, and when is it useful?
 
 ```mermaid
@@ -352,6 +380,7 @@ flowchart LR
 - এটি একটি **iterative process**, যেখানে প্রতিটি version আগের version এর উপর build হয়
 - Time এবং resource তুলনামূলক বেশি লাগে, কারণ শুরু থেকেই production-quality standard বজায় রাখতে হয়
 - **উদাহরণ:** একটি web application এর basic version release করে user feedback নেওয়া, তারপর ধাপে ধাপে feature যোগ করে সেই একই codebase কে পূর্ণাঙ্গ product-এ রূপান্তর করা
+
 ---
 
 ## 6. What is the Rapid Application Development (RAD) model?
@@ -407,9 +436,7 @@ RAD Model সাধারণত নিচের ধরনের project-এ ভ�
 - Budget সীমিত থাকলে, কারণ RAD-এর জন্য skilled developer এবং advanced tools দরকার হয়, যা costly হতে পারে
 - যেখানে client বা user দের regular involvement পাওয়া সম্ভব নয়
 
-
 ---
-
 
 ## 7. How would you compare Waterfall, Spiral, Iterative, and Agile models in terms of flexibility, risk handling, and customer involvement?
 
@@ -442,19 +469,45 @@ flowchart TB
 
 এই ধরনের project এর জন্য আমি **Agile Model** recommend করবো। এর কারণগুলো হলো:
 
-**১. Built-in Flexibility for Change**
+**1. Built-in Flexibility for Change**
 Agile Manifesto “responding to change over following a plan” value করে। Scrum ব্যবহার করলে Sprint boundary-তে backlog re-evaluate করা যায়; অন্য Agile approach continuous flow ব্যবহার করতে পারে। Change-এর rework/cost থাকতে পারে, তবে early feedback সেটি ছোট রাখতে সাহায্য করে।
 
-**২. Continuous Customer Feedback**
+**2. Continuous Customer Feedback**
 Scrum-এ Product Owner accountable থাকেন এবং Sprint Review stakeholder feedback-এর formal opportunity। অন্য Agile framework-এ role ও feedback event আলাদা হতে পারে; গুরুত্বপূর্ণ হলো নিয়মিত বাস্তব feedback।
 
-**৩. Frequent, Incremental Delivery**
+**3. Frequent, Incremental Delivery**
 Scrum Sprint-এ Definition of Done পূরণ করা usable increment তৈরি হয়। Requirement change হলে backlog reprioritize করা যায়, তবে architecture/data migration বা discarded behavior-এর rework এখনও হতে পারে।
 
-**৪. Reduced Risk of Building the Wrong Thing**
+**4. Reduced Risk of Building the Wrong Thing**
 যেহেতু Waterfall বা Spiral এর মতো শুরুতেই সব requirement lock করে ফেলার প্রয়োজন হয় না, তাই "wrong product" তৈরি হয়ে যাওয়ার risk অনেক কম থাকে — কারণ ভুল দিক ধরা পড়লে সাথে সাথেই course-correct করা যায়।
 
-**৫. Prioritization Flexibility**
+**5. Prioritization Flexibility**
 Agile এর **Product Backlog** সবসময় dynamic — নতুন priority আসলে সহজেই top এ নিয়ে আসা যায়, পুরোনো বা কম গুরুত্বপূর্ণ item গুলো পিছিয়ে দেওয়া যায়। এটি rapidly changing business environment এর জন্য অত্যন্ত উপযোগী।
 
 **তুলনামূলক ব্যাখ্যা:** Iterative model ও কিছুটা flexibility দেয়, কিন্তু Agile এ change management টা অনেক বেশি **formalized এবং structured** (যেমন: Scrum এর Sprint Planning, Backlog Grooming, Daily Standup) — যা frequent change কে systematic ভাবে handle করতে সাহায্য করে। অন্যদিকে Waterfall এবং Spiral উভয়েই তুলনামূলক rigid, এবং বারবার requirement change হলে এই দুই model এ significant rework এবং cost overrun এর ঝুঁকি অনেক বেশি।
+
+---
+
+### How do you choose the right SDLC model?
+
+"Best model" বলে কিছু নেই; আছে context-এর সাথে মানানসই model। মূল তিনটি প্রশ্ন: requirement কতটা stable, risk কতটা বেশি, এবং customer কত ঘন ঘন feedback দিতে পারবেন। কারণ প্রতিটি model আসলে **change-এর cost** এবং **feedback-এর frequency** এর মধ্যে একটি trade-off — requirement যত অনিশ্চিত, feedback loop তত ছোট হওয়া দরকার।
+
+| Model | Requirement stability | Risk | Project size | Customer involvement | Time-to-market | Typical example |
+|---|---|---|---|---|---|---|
+| **Waterfall** | High (fixed, well-understood) | Low | Small–medium | কম (শুরু ও শেষে) | ধীর (শেষে একবারে release) | Tender-based payroll system |
+| **V-model** | High | Medium–high (quality/safety-critical) | Medium | কম | ধীর | Medical device, railway signalling software |
+| **Incremental** | Core stable, বাকি অংশ পরে | Medium | Medium–large | মাঝারি (প্রতি increment-এ) | দ্রুত (প্রথম increment আগে যায়) | E-commerce: আগে catalog, পরে payment |
+| **Iterative** | আংশিক clear, ধীরে স্পষ্ট হয় | Medium | Medium–large | মাঝারি | মাঝারি | ERP module ধাপে ধাপে refine করা |
+| **Spiral** | Unclear বা evolving | High (technical/financial) | Large, costly | মাঝারি–বেশি (প্রতি loop review) | ধীর | Defense system, নতুন technology-ভিত্তিক product |
+| **Prototype** | Unclear, user নিজেও নিশ্চিত নন | Medium (requirement risk) | Small–medium | বেশি | মাঝারি | UI-heavy নতুন app-এর requirement বের করা |
+| **RAD** | মোটামুটি clear, modular | Low–medium | Small–medium | বেশি (workshop-based) | খুব দ্রুত (সাধারণত 60–90 দিন) | Internal CRM, inventory tool |
+| **Agile** | Frequently changing | Medium | যেকোনো (team ছোট রাখা হয়) | খুব বেশি (continuous) | দ্রুত ও ঘন ঘন | Startup product, mobile banking app |
+
+**Rule of thumb:**
+- Requirement unclear বা user নিজেই জানেন না কী চান → **Prototype** (requirement বের করতে) বা **Agile** (চলতে চলতে refine করতে)
+- Technical বা financial risk খুব বেশি, budget বড় → **Spiral**, কারণ প্রতি loop-এ formal risk analysis বাধ্যতামূলক
+- Safety-critical এবং requirement fixed → **V-model**, কারণ প্রতিটি development phase-এর test plan আগেই তৈরি হয় এবং verification traceable থাকে
+- Requirement fixed, ছোট project, fixed-price contract → **Waterfall**
+- দ্রুত market-এ যেতে হবে এবং reusable component ও skilled team আছে → **RAD** বা **Incremental**
+
+**Exam trap:** "User requirement unclear" প্রশ্নে উত্তর Prototype (বা Agile), কখনো Waterfall/V-model নয়; "risk-driven model" মানে Spiral (Boehm), আর "verification and validation model" মানে V-model।

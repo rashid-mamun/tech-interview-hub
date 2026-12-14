@@ -3,7 +3,6 @@ sidebar_position: 5
 title: 'Linked List'
 ---
 
-
 ## 21. What is a linked list, and how does it differ from an array?
 
 **Linked List** হলো একটা linear data structure যেখানে element গুলো (যাদের **node** বলা হয়) memory তে **contiguous** না থেকে, বরং scattered ভাবে store হয়, এবং প্রতিটি node তার পরবর্তী node এর memory address (**pointer/reference**) ধরে রাখে। প্রতিটি node এ থাকে দুইটা অংশ: **data** এবং **pointer(s)** (next node এর দিকে নির্দেশ করে)।
@@ -55,7 +54,6 @@ Linked List:
 | Size | Fixed (static) বা resizing overhead (dynamic) | Dynamically grow/shrink করে, কোনো resize overhead নেই |
 | Extra memory | লাগে না | প্রতিটি node এ pointer store করার জন্য extra memory লাগে |
 
-
 ### What is the difference between a singly linked list, doubly linked list, and circular linked list?
 
 **Singly Linked List**: প্রতিটি node শুধু **পরবর্তী node** এর দিকে নির্দেশ করে (এক দিকে traverse করা যায়)।
@@ -101,7 +99,6 @@ head -> 10 -> 20 -> 30
 শেষ node 30 আবার head 10 কে point করছে।
 ```
 
-
 ### What are the trade-offs of linked lists vs arrays in terms of memory and access time?
 
 **Memory:**
@@ -122,6 +119,116 @@ head -> 10 -> 20 -> 30
 - Array এর contiguous memory এর কারণে **cache locality** ভালো (sequential access দ্রুত হয়)
 - Linked list এর scattered memory এর কারণে cache miss বেশি হয়, যা practical performance এ array কে প্রায়ই দ্রুত করে তোলে, যদিও theoretical complexity ভালো না হতে পারে
 
+### How do you insert and delete nodes in a singly linked list (beginning, end, position, by value)?
+
+Exam এ সাধারণত এই ছয়টা basic operation এর code বা pointer diagram চাওয়া হয়। নিচের code এ `head` কে reference (`Node*&`) হিসেবে পাঠানো হয়েছে, যাতে head পরিবর্তন হলে caller ও তা দেখতে পায়।
+
+```cpp
+void insertAtBeginning(Node*& head, int x) {
+    Node* n = new Node(x);
+    n->next = head;          // নতুন node পুরনো head কে point করে
+    head = n;
+}
+
+void insertAtEnd(Node*& head, int x) {
+    Node* n = new Node(x);
+    if (head == nullptr) { head = n; return; }
+    Node* cur = head;
+    while (cur->next != nullptr) cur = cur->next;   // শেষ node পর্যন্ত যাওয়া
+    cur->next = n;
+}
+
+void insertAtPosition(Node*& head, int x, int pos) {   // pos 1-based
+    if (pos <= 1 || head == nullptr) { insertAtBeginning(head, x); return; }
+    Node* cur = head;
+    for (int i = 1; i < pos - 1 && cur->next != nullptr; i++) cur = cur->next;  // (pos-1) তম node
+    Node* n = new Node(x);
+    n->next = cur->next;     // আগে নতুন node এর next set করতে হবে
+    cur->next = n;           // তারপর আগের node কে নতুন node এ point করানো
+}
+
+void deleteAtBeginning(Node*& head) {
+    if (head == nullptr) return;          // underflow
+    Node* temp = head;
+    head = head->next;
+    delete temp;
+}
+
+void deleteAtEnd(Node*& head) {
+    if (head == nullptr) return;
+    if (head->next == nullptr) { delete head; head = nullptr; return; }
+    Node* cur = head;
+    while (cur->next->next != nullptr) cur = cur->next;   // শেষের আগের node
+    delete cur->next;
+    cur->next = nullptr;
+}
+
+void deleteByValue(Node*& head, int x) {
+    if (head == nullptr) return;
+    if (head->data == x) { deleteAtBeginning(head); return; }
+    Node* cur = head;
+    while (cur->next != nullptr && cur->next->data != x) cur = cur->next;
+    if (cur->next == nullptr) return;     // value পাওয়া যায়নি
+    Node* temp = cur->next;
+    cur->next = temp->next;               // target node কে bypass করা
+    delete temp;
+}
+```
+
+**Dry run:**
+
+```text
+insertAtBeginning(20)      : 20
+insertAtBeginning(10)      : 10 -> 20
+insertAtEnd(40)            : 10 -> 20 -> 40
+insertAtPosition(30, 3)    : 10 -> 20 -> 30 -> 40
+deleteAtBeginning()        : 20 -> 30 -> 40
+deleteAtEnd()              : 20 -> 30
+deleteByValue(30)          : 20
+```
+
+| Operation | Singly (শুধু head) | Singly (head + tail pointer) | Doubly (head + tail) |
+|---|---|---|---|
+| Insert at beginning | `O(1)` | `O(1)` | `O(1)` |
+| Insert at end | `O(n)` | `O(1)` | `O(1)` |
+| Insert at position k | `O(k)` | `O(k)` | `O(k)` |
+| Delete at beginning | `O(1)` | `O(1)` | `O(1)` |
+| Delete at end | `O(n)` | `O(n)` (আগের node খুঁজতে হয়) | `O(1)` |
+| Delete by value / search | `O(n)` | `O(n)` | `O(n)` |
+
+**Exam trap:** Insert এর সময় `n->next = cur->next;` আগে, তারপর `cur->next = n;` — order উল্টালে বাকি list হারিয়ে যায়। আর tail pointer থাকলেও singly list এ delete at end `O(n)`, কারণ শেষের আগের node খুঁজতে হয়।
+
+### How do you delete a given node from a doubly linked list?
+
+Doubly linked list এ node এর `prev` pointer থাকায় predecessor খুঁজতে হয় না, তাই node pointer জানা থাকলে delete `O(1)`। শুধু চারটা case খেয়াল রাখতে হয়: node টা head কিনা, এবং node টা tail কিনা।
+
+```cpp
+struct DNode {
+    int data;
+    DNode* prev;
+    DNode* next;
+    DNode(int v) : data(v), prev(nullptr), next(nullptr) {}
+};
+
+void deleteNode(DNode*& head, DNode* del) {
+    if (head == nullptr || del == nullptr) return;
+    if (head == del) head = del->next;                       // head delete হলে head সরানো
+    if (del->next != nullptr) del->next->prev = del->prev;   // পরের node এর prev ঠিক করা
+    if (del->prev != nullptr) del->prev->next = del->next;   // আগের node এর next ঠিক করা
+    delete del;
+}
+```
+
+```text
+Before: NULL <- 10 <-> 20 <-> 30 -> NULL      deleteNode(head, node 20)
+
+20->next->prev = 20->prev   =>  30->prev = 10
+20->prev->next = 20->next   =>  10->next = 30
+
+After:  NULL <- 10 <-> 30 -> NULL             Time O(1), Space O(1)
+```
+
+**Exam trap:** Doubly list এ delete করতে **দুইটা** link update করতে হয় (`prev->next` এবং `next->prev`); একটা বাদ পড়লে backward traversal ভেঙে যায়। আর head node delete করলে `head` pointer ও update করতে হয়।
 
 ## 22. How do you reverse a linked list?
 
@@ -213,13 +320,15 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Original list: 1 -> 2 -> 3 -> 4
 Reversed list: 4 -> 3 -> 2 -> 1
 ```
-**Time Complexity**: `O(n)` **Space Complexity**: `O(1)`
 
+**Time Complexity**: `O(n)` **Space Complexity**: `O(1)`
 
 ### How would you do it iteratively vs recursively?
 
@@ -260,12 +369,14 @@ Node* reverseRecursive(Node* head) {
     return newHead;
 }
 ```
+
 **Sample Output (একই input দিয়ে চালালে):**
-```
+
+```text
 Reversed list: 4 -> 3 -> 2 -> 1
 ```
-**Time Complexity**: `O(n)` **Space Complexity**: `O(n)` (recursion call stack এর কারণে — iterative approach এর তুলনায় এটা একটা disadvantage)
 
+**Time Complexity**: `O(n)` **Space Complexity**: `O(n)` (recursion call stack এর কারণে — iterative approach এর তুলনায় এটা একটা disadvantage)
 
 ### How would you reverse a linked list in groups of k?
 
@@ -358,15 +469,17 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Original list: 1 -> 2 -> 3 -> 4 -> 5
 Reversed in groups of 2: 2 -> 1 -> 4 -> 3 -> 5
 ```
+
 (লক্ষ্য করুন: শেষের `5` একা থাকায় (k=2 পূরণ হয় না) সেটা unchanged থেকে গেছে)
 
 **Time Complexity**: `O(n)` **Space Complexity**: `O(n/k)` (recursion stack depth এর জন্য)
-
 
 ## 23. How do you detect a cycle in a linked list?
 
@@ -433,10 +546,13 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Has cycle: Yes
 ```
+
 **Time Complexity**: `O(n)` **Space Complexity**: `O(1)` (কোনো extra data structure লাগে না, যেখানে hashset ব্যবহার করলে `O(n)` space লাগত)
 
 ### How would you find the starting node of the cycle once detected?
@@ -493,10 +609,10 @@ Node* detectCycleStart(Node* head) {
     return slow;  // এটাই cycle এর starting node
 }
 ```
+
 **কেন এটা কাজ করে (সংক্ষিপ্ত ব্যাখ্যা):** ধরা যাক head থেকে cycle এর entry point পর্যন্ত distance = `a`, এবং entry point থেকে meeting point পর্যন্ত distance = `b`। গাণিতিকভাবে প্রমাণ করা যায় যে, meeting point থেকে entry point এ ফিরে আসার distance ঠিক `a` এর সমান — তাই head থেকে এবং meeting point থেকে একই গতিতে (এক ঘর করে) move করলে তারা ঠিক **entry point** এ মিলবে।
 
 **Time Complexity**: `O(n)` **Space Complexity**: `O(1)`
-
 
 ## 24. How do you find the middle of a linked list in a single pass?
 
@@ -561,10 +677,13 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Middle node value: 3
 ```
+
 **Time Complexity**: `O(n)` (একটা মাত্র pass) **Space Complexity**: `O(1)`
 
 ### How does the slow/fast pointer technique work here?
@@ -662,12 +781,56 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Is palindrome: Yes
 ```
+
 **Time Complexity**: `O(n)` **Space Complexity**: `O(1)` (in-place reverse ব্যবহার করা হয়েছে, কোনো extra array/stack লাগেনি)
 
+### How do you remove the nth node from the end in one pass (two-pointer)?
+
+**Idea:** `fast` pointer কে প্রথমে `n` ঘর এগিয়ে দিন, তারপর `slow` এবং `fast` কে একসাথে এক ঘর করে move করুন। `fast` যখন শেষ node এ পৌঁছাবে, `slow` তখন target node এর **ঠিক আগের** node এ থাকবে। শুরুতে একটা `dummy` node রাখলে head delete করার case আলাদা handle করতে হয় না।
+
+```cpp
+Node* removeNthFromEnd(Node* head, int n) {
+    Node dummy(0);
+    dummy.next = head;
+    Node* fast = &dummy;
+    Node* slow = &dummy;
+
+    for (int i = 0; i < n; i++) fast = fast->next;   // fast কে n ঘর এগিয়ে রাখা (ধরা হচ্ছে n <= length)
+
+    while (fast->next != nullptr) {                  // fast শেষ node এ না পৌঁছানো পর্যন্ত
+        fast = fast->next;
+        slow = slow->next;
+    }
+
+    Node* target = slow->next;
+    slow->next = target->next;                       // target node bypass করা
+    delete target;
+    return dummy.next;
+}
+```
+
+**Dry run** (`1 -> 2 -> 3 -> 4 -> 5`, `n = 2`):
+
+```text
+fast কে 2 ঘর এগোনো:  slow = dummy, fast = 2
+একসাথে move:
+slow = 1, fast = 3
+slow = 2, fast = 4
+slow = 3, fast = 5   <- fast->next == NULL, থামুন
+slow->next (= 4) remove
+
+Result: 1 -> 2 -> 3 -> 5
+```
+
+**Time Complexity**: `O(L)` (একটা pass, `L` = list length) **Space Complexity**: `O(1)`
+
+**Exam trap:** `dummy` ছাড়া `n == L` হলে (অর্থাৎ head নিজেই delete হবে) `slow` এর কোনো আগের node থাকে না — তখন আলাদা করে `head = head->next` করতে হয়। দুই-pass approach (প্রথমে length গুনে তারপর `L - n + 1` তম node) ও `O(L)`, কিন্তু interviewer সাধারণত one-pass চায়।
 
 ## 25. How would you merge two sorted linked lists?
 
@@ -757,8 +920,10 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Merged list: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 ```
 
@@ -766,7 +931,6 @@ Merged list: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 - **Time Complexity**: `O(n + m)`, যেখানে `n` এবং `m` হলো দুইটা list এর length (প্রতিটি node একবার করে visit করা হয়)
 - **Space Complexity**: `O(1)` — কোনো নতুন node তৈরি করা হয়নি, শুধু existing node গুলোর pointer পুনরায় সাজানো হয়েছে (in-place merge)
-
 
 ### How would you merge k sorted linked lists efficiently?
 
@@ -783,6 +947,7 @@ l3: 2 -> 6
 
 Initial heap contains heads:
 [1(l1), 1(l2), 2(l3)]
+(দুইটা 1 এর tie এ কোনটা আগে pop হবে priority_queue guarantee করে না; result একই থাকে)
 
 pop 1(l1), push 4(l1)
 result: 1
@@ -869,8 +1034,10 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Merged k lists: 1 -> 1 -> 2 -> 3 -> 4 -> 4 -> 5 -> 6
 ```
 
@@ -881,16 +1048,16 @@ Merged k lists: 1 -> 1 -> 2 -> 3 -> 4 -> 4 -> 5 -> 6
 
 > **Alternative:** Lists-কে balanced divide-and-conquer pairs-এ merge করলে heap ছাড়াও `O(N log k)` time এবং `O(log k)` recursion space পাওয়া যায়। `O(N × k)` bound মূলত sequentially growing result-এর সঙ্গে একটির পর একটি list merge করার loose worst-case।
 
-
 ## 26. What is a skip list, and how does it improve search performance over a regular linked list?
 
 **Skip List** হলো একটা **probabilistic data structure** যেটা sorted linked list এর উপর ভিত্তি করে তৈরি, কিন্তু এতে **multiple levels** থাকে — প্রতিটি উপরের level এ কম সংখ্যক node থাকে, যেগুলো নিচের level এর কিছু node কে "skip" করে সরাসরি অনেক দূরের node এ পৌঁছাতে সাহায্য করে (অনেকটা একটা "express lane" এর মতো)।
 
 **Structure:**
-```
+
+```text
 Level 3:  1 ------------------> 9
 Level 2:  1 -------> 5 -------> 9
-Level 1:  1 -> 3 --> 5 -> 7 --> 9
+Level 1:  1 -------> 5 -> 7 --> 9
 Level 0:  1 -> 3 -> 5 -> 7 -> 9  (সব element, base list)
 ```
 
@@ -901,7 +1068,7 @@ Level 3:  head ----> 1 ------------------------> 9
                     |
 Level 2:            1 ----------> 5 ----------> 9
                                   |
-Level 1:            1 -> 3 -----> 5 -> 7 -----> 9
+Level 1:            1 ----------> 5 -> 7 -----> 9
                                            |
 Level 0:            1 -> 3 -> 5 -> 7 -> 9
 
@@ -992,12 +1159,13 @@ int main() {
     return 0;
 }
 ```
+
 **Sample Output:**
-```
+
+```text
 Search 7: Found
 Search 10: Not Found
 ```
-
 
 ### What is the expected time complexity of search, insert, and delete in a skip list?
 

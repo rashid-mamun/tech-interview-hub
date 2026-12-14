@@ -3,12 +3,11 @@ sidebar_position: 8
 title: 'Abstraction'
 ---
 
-
 # Data Abstraction
 
 Data abstraction হলো database system এর complexity hide করে user এবং application developer দের simplified view প্রদান করার mechanism।
 
-## ৮. What is data abstraction?
+## 9. What is data abstraction?
 
 ```mermaid
 flowchart TD
@@ -20,6 +19,7 @@ flowchart TD
 **Data Abstraction** হলো database system এ data এর representation এবং access mechanism এর multiple layer তৈরি করা, যাতে user দের শুধুমাত্র প্রয়োজনীয় information access করতে হয় এবং underlying complexity hide থাকে।
 
 #### Data Abstraction এর মূল উদ্দেশ্য:
+
 - **Complexity Hiding**: Technical implementation detail user থেকে hide করা
 - **Ease of Use**: User-friendly interface প্রদান করা
 - **Data Security**: Sensitive information এর access control
@@ -27,6 +27,7 @@ flowchart TD
 - **Modularity**: Independent layer যা separately maintain করা যায়
 
 #### উদাহরণ:
+
 ```sql
 -- Physical level: How data is actually stored
 -- Files, indexes, storage structures
@@ -41,17 +42,18 @@ CREATE TABLE customers (
 
 -- View level: User-specific data presentation
 CREATE VIEW customer_contact AS
-SELECT name, email, phone 
-FROM customers 
+SELECT name, email, phone
+FROM customers
 WHERE status = 'active';
 
 -- User interacts only with the view, not aware of:
 -- - Physical storage details
--- - Full table structure  
+-- - Full table structure
 -- - Implementation complexity
 ```
 
 #### Benefits of Data Abstraction:
+
 - **Simplified Development**: Developer দের data structure এর detail জানতে হয় না
 - **Data Independence**: Physical changes যা logical structure affect করে না
 - **Security**: Layer-wise access control implement করা যায়
@@ -61,7 +63,7 @@ WHERE status = 'active';
 
 Database system এ তিনটি distinct abstraction level আছে যা hierarchical structure follow করে:
 
-#### ১. **Physical Level (Internal Level)**:
+#### 1. Physical Level (Internal Level):
 
 Physical level হলো সবচেয়ে lowest level যেখানে data actually storage device এ কিভাবে stored হয় তা define করা হয়।
 
@@ -87,16 +89,16 @@ CREATE TABLE large_table (
     id INT PRIMARY KEY,
     data TEXT,
     created_at TIMESTAMP
-) ENGINE=InnoDB 
-ROW_FORMAT=COMPRESSED 
+) ENGINE=InnoDB
+ROW_FORMAT=COMPRESSED
 KEY_BLOCK_SIZE=8;
 
 -- Index creation with physical hints
-CREATE INDEX idx_created_at ON large_table(created_at) 
+CREATE INDEX idx_created_at ON large_table(created_at)
 USING BTREE;
 ```
 
-#### ২. **Logical Level (Conceptual Level)**:
+#### 2. Logical Level (Conceptual Level):
 
 Logical level describe করে database এ কি data stored হয়, data এর structure এবং relationship।
 
@@ -147,7 +149,7 @@ CREATE TABLE order_items (
 );
 ```
 
-#### ৩. **View Level (External Level)**:
+#### 3. View Level (External Level):
 
 View level হলো highest level যেখানে different user group এর জন্য customized data presentation তৈরি করা হয়।
 
@@ -156,7 +158,7 @@ View level হলো highest level যেখানে different user group এ�
 
 -- 1. Customer Service Representative View
 CREATE VIEW customer_service_view AS
-SELECT 
+SELECT
     c.customer_id,
     CONCAT(c.first_name, ' ', c.last_name) AS full_name,
     c.email,
@@ -169,9 +171,9 @@ LEFT JOIN orders o ON c.customer_id = o.customer_id
 WHERE c.status = 'active'
 GROUP BY c.customer_id;
 
--- 2. Sales Manager View  
+-- 2. Sales Manager View
 CREATE VIEW sales_summary_view AS
-SELECT 
+SELECT
     DATE(o.order_date) AS sale_date,
     COUNT(o.order_id) AS total_orders,
     SUM(o.total_amount) AS daily_revenue,
@@ -183,11 +185,11 @@ ORDER BY sale_date DESC;
 
 -- 3. Inventory Manager View
 CREATE VIEW inventory_status_view AS
-SELECT 
+SELECT
     p.product_id,
     p.name,
     p.stock_quantity,
-    CASE 
+    CASE
         WHEN p.stock_quantity = 0 THEN 'Out of Stock'
         WHEN p.stock_quantity < 10 THEN 'Low Stock'
         ELSE 'In Stock'
@@ -200,7 +202,7 @@ GROUP BY p.product_id;
 
 -- 4. Financial Analyst View
 CREATE VIEW financial_analysis_view AS
-SELECT 
+SELECT
     YEAR(o.order_date) AS year,
     MONTH(o.order_date) AS month,
     SUM(o.total_amount) AS monthly_revenue,
@@ -212,7 +214,7 @@ WHERE o.status = 'delivered'
 GROUP BY YEAR(o.order_date), MONTH(o.order_date);
 ```
 
-#### **Three-Level Architecture Benefits**:
+#### Three-Level Architecture Benefits:
 
 | Level | Purpose | Audience | Example |
 |-------|---------|----------|---------|
@@ -220,7 +222,7 @@ GROUP BY YEAR(o.order_date), MONTH(o.order_date);
 | **Logical** | Data structure | Database Designer, Developer | Table schema, relationships |
 | **View** | User interface | End Users, Application | Custom reports, filtered data |
 
-#### **Level Interaction Example**:
+#### Level Interaction Example:
 
 ```sql
 -- How levels work together:
@@ -240,22 +242,22 @@ CREATE TABLE employees (
 
 -- VIEW LEVEL 1: HR Manager View (access to salary, SSN)
 CREATE VIEW hr_employee_view AS
-SELECT emp_id, first_name, last_name, email, salary, 
+SELECT emp_id, first_name, last_name, email, salary,
        department_id, hire_date, social_security_number
 FROM employees;
 
 -- VIEW LEVEL 2: Department Manager View (no salary, no SSN)
 CREATE VIEW manager_employee_view AS
-SELECT emp_id, first_name, last_name, email, 
+SELECT emp_id, first_name, last_name, email,
        department_id, hire_date, performance_rating
 FROM employees
 WHERE department_id = @current_user_department;
 
 -- VIEW LEVEL 3: Employee Self-Service View
 CREATE VIEW employee_self_view AS
-SELECT emp_id, first_name, last_name, email, 
+SELECT emp_id, first_name, last_name, email,
        department_id, hire_date
-FROM employees  
+FROM employees
 WHERE emp_id = @current_user_id;
 
 -- PHYSICAL LEVEL: Database automatically handles
@@ -269,7 +271,7 @@ WHERE emp_id = @current_user_id;
 
 Data abstraction database design এ multiple significant benefit প্রদান করে:
 
-#### ১. **Modularity এবং Separation of Concerns**:
+#### 1. Modularity এবং Separation of Concerns:
 
 ```sql
 -- Each layer has specific responsibility
@@ -286,7 +288,7 @@ CREATE TABLE users (
 
 -- VIEW LAYER: Security and presentation
 CREATE VIEW public_user_profile AS
-SELECT 
+SELECT
     user_id,
     username,
     JSON_EXTRACT(profile_data, '$.display_name') AS display_name,
@@ -298,7 +300,7 @@ WHERE JSON_EXTRACT(profile_data, '$.is_public') = TRUE;
 -- Application can use view without knowing internal structure
 ```
 
-#### ২. **Data Security এবং Access Control**:
+#### 2. Data Security এবং Access Control:
 
 ```sql
 -- Role-based views for security
@@ -308,7 +310,7 @@ SELECT * FROM users;
 
 -- Customer Service View (limited sensitive data)
 CREATE VIEW cs_user_support AS
-SELECT 
+SELECT
     user_id,
     username,
     email,
@@ -318,7 +320,7 @@ FROM users;
 
 -- Public API View (minimal data)
 CREATE VIEW api_user_basic AS
-SELECT 
+SELECT
     user_id,
     username,
     JSON_EXTRACT(profile_data, '$.display_name') AS display_name
@@ -330,7 +332,7 @@ GRANT SELECT ON api_user_basic TO 'api_user'@'%';
 GRANT SELECT ON cs_user_support TO 'support_team'@'%';
 ```
 
-#### ৩. **Simplified Application Development**:
+#### 3. Simplified Application Development:
 
 ```sql
 -- Complex business logic abstracted into views
@@ -343,7 +345,7 @@ CREATE TABLE customers (customer_id INT, name VARCHAR(100), email VARCHAR(100));
 
 -- Abstracted view for application use
 CREATE VIEW order_summary AS
-SELECT 
+SELECT
     o.order_id,
     c.name AS customer_name,
     c.email AS customer_email,
@@ -363,7 +365,7 @@ GROUP BY o.order_id;
 -- Instead of complex join queries
 ```
 
-#### ৪. **Schema Evolution এবং Backward Compatibility**:
+#### 4. Schema Evolution এবং Backward Compatibility:
 
 ```sql
 -- Original table structure
@@ -381,13 +383,13 @@ FROM employees_v1;
 
 -- Later: Schema evolution
 -- Split name into first_name and last_name
-ALTER TABLE employees_v1 
+ALTER TABLE employees_v1
 ADD COLUMN first_name VARCHAR(50),
 ADD COLUMN last_name VARCHAR(50);
 
 -- Update view to maintain compatibility
 CREATE OR REPLACE VIEW employees AS
-SELECT 
+SELECT
     id,
     CONCAT(first_name, ' ', last_name) AS name,
     department,
@@ -397,7 +399,7 @@ FROM employees_v1;
 -- Existing applications continue to work without modification
 ```
 
-#### ৫. **Performance Optimization through Abstraction**:
+#### 5. Performance Optimization through Abstraction:
 
 ```sql
 -- Materialized views for performance
@@ -411,7 +413,7 @@ CREATE TABLE sales_data (
 
 -- Abstract complex aggregation into materialized view
 CREATE MATERIALIZED VIEW monthly_sales_summary AS
-SELECT 
+SELECT
     YEAR(sale_date) AS year,
     MONTH(sale_date) AS month,
     product_id,
@@ -425,7 +427,7 @@ GROUP BY YEAR(sale_date), MONTH(sale_date), product_id;
 -- SELECT * FROM monthly_sales_summary WHERE year = 2024;
 ```
 
-#### ৬. **Data Transformation এবং Presentation**:
+#### 6. Data Transformation এবং Presentation:
 
 ```sql
 -- Raw data in different formats
@@ -437,7 +439,7 @@ CREATE TABLE user_preferences (
 
 -- Abstract into user-friendly view
 CREATE VIEW user_settings AS
-SELECT 
+SELECT
     user_id,
     MAX(CASE WHEN preference_key = 'theme' THEN preference_value END) AS theme,
     MAX(CASE WHEN preference_key = 'language' THEN preference_value END) AS language,
@@ -449,14 +451,14 @@ GROUP BY user_id;
 -- Application works with structured data instead of key-value pairs
 ```
 
-#### ৭. **Multi-Application Support**:
+#### 7. Multi-Application Support:
 
 ```sql
 -- Same data, different abstractions for different applications
 
 -- E-commerce application view
 CREATE VIEW ecommerce_products AS
-SELECT 
+SELECT
     product_id,
     name,
     price,
@@ -469,7 +471,7 @@ WHERE is_active = TRUE AND stock_quantity > 0;
 
 -- Analytics application view
 CREATE VIEW analytics_products AS
-SELECT 
+SELECT
     product_id,
     name,
     category,
@@ -484,10 +486,10 @@ LEFT JOIN product_statistics ps ON p.product_id = ps.product_id;
 
 -- Inventory management view
 CREATE VIEW inventory_products AS
-SELECT 
+SELECT
     product_id,
     name,
-    current_stock: stock_quantity,
+    stock_quantity AS current_stock,
     reorder_level,
     supplier_id,
     last_restocked,
@@ -497,7 +499,7 @@ FROM products p
 JOIN inventory_details i ON p.product_id = i.product_id;
 ```
 
-#### **Best Practices for Database Abstraction**:
+#### Best Practices for Database Abstraction:
 
 1. **Layer Responsibility**: প্রতিটি layer এর clear responsibility define করা
 2. **Minimal Interface**: View এ শুধুমাত্র প্রয়োজনীয় data expose করা
@@ -507,10 +509,11 @@ JOIN inventory_details i ON p.product_id = i.product_id;
 6. **Version Control**: Schema change এর জন্য backward compatibility maintain করা
 7. **Testing**: Different abstraction level আলাদা আলাদা test করা
 
-#### **Summary**:
+#### Summary:
+
 Data abstraction database design কে করে তোলে:
 - **More Secure** - Role-based data access
 - **More Maintainable** - Layer-wise modification
-- **More Scalable** - Independent layer optimization  
+- **More Scalable** - Independent layer optimization
 - **More User-Friendly** - Simplified interface
 - **More Flexible** - Multiple application support

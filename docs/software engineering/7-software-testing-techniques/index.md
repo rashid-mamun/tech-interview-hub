@@ -14,16 +14,16 @@ flowchart TB
 
 Testing কে সাধারণত চারটি স্তরে ভাগ করা হয়, যা একটি **pyramid/hierarchy** আকারে কাজ করে — ছোট, isolated অংশ থেকে শুরু করে পুরো system পর্যন্ত ধীরে ধীরে বিস্তৃত হয়:
 
-**১. Unit Testing**
+**1. Unit Testing**
 সবচেয়ে ছোট, isolated অংশ (একটি function, method, বা class) কে individually test করা হয়, বাকি system থেকে আলাদা করে।
 
-**২. Integration Testing**
+**2. Integration Testing**
 একাধিক unit/module একসাথে যুক্ত হয়ে ঠিকমতো কাজ করছে কিনা তা test করা হয় — module গুলোর মধ্যে **interface এবং data flow** এ কোনো সমস্যা আছে কিনা যাচাই করা হয়।
 
-**৩. System Testing**
+**3. System Testing**
 সম্পূর্ণ integrated system-কে নির্ধারিত test environment-এ functional এবং non-functional requirement-এর বিরুদ্ধে যাচাই করা হয়। এটি system boundary-কেন্দ্রিক; সব production dependencyসহ end-to-end test হওয়া বাধ্যতামূলক নয়।
 
-**৪. Acceptance Testing**
+**4. Acceptance Testing**
 Client/end-user এর দৃষ্টিকোণ থেকে system টি তাদের **business requirement এবং প্রয়োজন** পূরণ করছে কিনা তা যাচাই করা হয়, production এ release করার আগে চূড়ান্ত ধাপ হিসেবে।
 
 ---
@@ -120,7 +120,7 @@ flowchart TD
 ### What is statement coverage, branch coverage, and path coverage, and how do they differ?
 
 **Statement Coverage:**
-পরিমাপ করে যে code এর **প্রতিটি executable statement/line কমপক্ষে একবার execute** হয়েছে কিনা। এটি সবচেয়ে basic/weak ধরনের coverage — একটি if-else এ শুধু একটি branch test করলেও সব statement cover হয়ে যেতে পারে যদি সব লাইনই কোনো না কোনো path এ পড়ে।
+পরিমাপ করে যে code এর **প্রতিটি executable statement/line কমপক্ষে একবার execute** হয়েছে কিনা। এটি সবচেয়ে basic/weak ধরনের coverage — একটি else-বিহীন if এ শুধু true branch test করলেও সব statement cover হয়ে যেতে পারে যদি সব লাইনই কোনো না কোনো path এ পড়ে।
 
 **Branch Coverage (Decision Coverage):**
 পরিমাপ করে যে প্রতিটি **decision point (if, while, switch)** এর **প্রতিটি সম্ভাব্য outcome (true এবং false)** কমপক্ষে একবার execute হয়েছে কিনা। এটি Statement Coverage এর চেয়ে শক্তিশালী, কারণ এটি নিশ্চিত করে উভয় branch (যেমন `if` এবং `else` — উভয়ই) test হয়েছে।
@@ -129,6 +129,7 @@ flowchart TD
 পরিমাপ করে যে code এর মধ্য দিয়ে যাওয়া **প্রতিটি সম্ভাব্য execution path (unique combination of decisions)** কমপক্ষে একবার test করা হয়েছে কিনা। এটি সবচেয়ে **thorough এবং শক্তিশালী** coverage, কিন্তু বাস্তবে জটিল code এ path এর সংখ্যা exponentially বেড়ে যায় (বিশেষত loop থাকলে), যার ফলে সম্পূর্ণ path coverage অর্জন করা প্রায়ই **impractical**।
 
 **উদাহরণ দিয়ে পার্থক্য:**
+
 ```java
 if (a > 0) {
     x = 1;   // Statement 1
@@ -137,6 +138,7 @@ if (b > 0) {
     y = 1;   // Statement 2
 }
 ```
+
 - **Statement Coverage** অর্জনের জন্য শুধু একটি test case (a>0, b>0) যথেষ্ট, যা উভয় statement execute করবে
 - **Branch Coverage** এর জন্য একাধিক test case দরকার, যাতে `a>0`/`a<=0` এবং `b>0`/`b<=0` — উভয় সম্ভাবনা cover হয়
 - **Path Coverage** এর জন্য এই দুই condition এর **সব সম্ভাব্য combination** (4টি path: TT, TF, FT, FF) আলাদাভাবে test করতে হবে
@@ -148,10 +150,68 @@ if (b > 0) {
 **Basis Path Testing** হলো একটি white-box technique, যা Tom McCabe প্রস্তাব করেছিলেন, যেখানে code এর **control flow graph** থেকে একটি **"basis set"** of independent path বের করা হয়, এবং প্রতিটি path এর জন্য অন্তত একটি test case ডিজাইন করা হয় — যাতে সব সম্ভাব্য জটিল path না করেও reasonable, systematic coverage অর্জন করা যায়।
 
 **Cyclomatic Complexity** এর সাথে সম্পর্ক:
-- **Cyclomatic Complexity (V(G))** হলো একটি metric, যা একটি program এর control flow এর **জটিলতা পরিমাপ করে** — এটি মূলত বলে দেয় একটি program এ **কতগুলো independent, linearly separate path** আছে
+- **Cyclomatic Complexity (V(G))** হলো একটি metric, যা একটি program এর control flow এর **জটিলতা পরিমাপ করে** — এটি মূলত বলে দেয় একটি program এ **কতগুলো linearly independent path** আছে
 - Formula: `V(G) = E - N + 2P` (যেখানে E = edges, N = nodes, P = connected components), অথবা সহজভাবে: `V(G) = decision points এর সংখ্যা + 1`
-- Basis Path Testing এ, **Cyclomatic Complexity এর মান নির্ধারণ করে দেয় ঠিক কতগুলো independent test case (basis path) দরকার** — যদি একটি function এর cyclomatic complexity ৪ হয়, তাহলে সেই function এর জন্য **কমপক্ষে ৪টি independent test case** ডিজাইন করতে হবে, যাতে সব basis path cover হয়
-- উচ্চ cyclomatic complexity মানে বেশি জটিল code, যার জন্য বেশি test case দরকার, এবং সেটা maintain/debug করা কঠিন — তাই এই metric প্রায়ই code quality এবং **refactoring priority** নির্ধারণেও ব্যবহৃত হয় (সাধারণত ১০ এর বেশি complexity হলে সেই function কে সরল/ভেঙে ফেলার পরামর্শ দেওয়া হয়)
+- Basis Path Testing এ, **Cyclomatic Complexity এর মান নির্ধারণ করে দেয় ঠিক কতগুলো independent test case (basis path) দরকার** — যদি একটি function এর cyclomatic complexity 4 হয়, তাহলে সেই function এর জন্য **কমপক্ষে 4টি independent test case** ডিজাইন করতে হবে, যাতে সব basis path cover হয়
+- উচ্চ cyclomatic complexity মানে বেশি জটিল code, যার জন্য বেশি test case দরকার, এবং সেটা maintain/debug করা কঠিন — তাই এই metric প্রায়ই code quality এবং **refactoring priority** নির্ধারণেও ব্যবহৃত হয় (সাধারণত 10 এর বেশি complexity হলে সেই function কে সরল/ভেঙে ফেলার পরামর্শ দেওয়া হয়)
+
+### How do you compute cyclomatic complexity from code? (worked example)
+
+প্রথমে code থেকে **control flow graph (CFG)** আঁকতে হয়: প্রতিটি statement block একটি node, আর control যাওয়ার প্রতিটি সম্ভাব্য পথ একটি edge। Loop-এর condition-ও একটি decision node।
+
+```java
+int process(int[] a) {
+    int sum = 0;                          // N1
+    for (int i = 0; i < a.length; i++) {  // N2 (loop condition)
+        if (a[i] > 0)                     // N3
+            sum += a[i];                  // N4
+        else
+            sum -= 1;                     // N5
+    }                                     // N6 (i++, loop back)
+    if (sum > 100)                        // N7
+        sum = 100;                        // N8
+    return sum;                           // N9
+}
+```
+
+```text
+Nodes (N = 9): N1 ... N9
+Edges (E = 11):
+N1->N2   N2->N3 (true)   N2->N7 (false)
+N3->N4   N3->N5   N4->N6   N5->N6   N6->N2 (back edge)
+N7->N8   N7->N9   N8->N9
+Decision nodes: N2 (for), N3 (if), N7 (if) = 3
+```
+
+তিনভাবে V(G):
+
+```text
+1) V(G) = E - N + 2P = 11 - 9 + 2(1) = 4
+2) V(G) = decision points + 1 = 3 + 1 = 4
+3) V(G) = regions = 3 bounded + 1 outer = 4
+   R1: N3-N4-N6-N5 (if-else diamond)
+   R2: N2-N3-...-N6-N2 (loop)
+   R3: N7-N8-N9
+   R4: graph-এর বাইরের region
+```
+
+তিনটি পদ্ধতিই 4 দেয়। অর্থাৎ 4টি **linearly independent path** আছে, এবং basis path coverage-এর জন্য **কমপক্ষে 4টি test case** লাগবে:
+
+| Path | Route | Test input | Expected |
+|---|---|---|---|
+| P1 | N1-N2-N7-N9 | `a = []` | 0 |
+| P2 | N1-N2-N3-N4-N6-N2-N7-N9 | `a = [5]` | 5 |
+| P3 | N1-N2-N3-N5-N6-N2-N7-N9 | `a = [-5]` | -1 |
+| P4 | N1-N2-N3-N4-N6-N2-N7-N8-N9 | `a = [150]` | 100 |
+
+| V(G) | Risk |
+|---|---|
+| 1–10 | simple, low risk |
+| 11–20 | moderate complexity, moderate risk |
+| 21–50 | complex, high risk |
+| 50-এর বেশি | untestable, very high risk |
+
+**Exam trap:** P হলো connected component-এর সংখ্যা (একটি function-এ 1), আর compound condition (`a && b`) থাকলে প্রতিটি simple condition আলাদা decision হিসেবে গোনা হয় — region গোনার সময় বাইরের region-টিও যোগ করতে হয়।
 
 ---
 
@@ -179,10 +239,10 @@ flowchart LR
 **Equivalence Partitioning** হলো একটি technique, যেখানে input data কে কয়েকটি **"equivalence class/partition"** এ ভাগ করা হয় — যেখানে একই partition এর সব value **একই ধরনের system behavior** produce করবে বলে ধরে নেওয়া হয়। তারপর প্রতিটি partition থেকে **শুধু একটি representative value** নিয়ে test করা হয়, পুরো partition এর প্রতিটি সম্ভাব্য value আলাদাভাবে test না করে।
 
 **কীভাবে Coverage বজায় রেখে Test Case কমায়:**
-- ধরা যাক একটি field এ ১-১০০ এর মধ্যে বয়স input নেওয়া হয়। যদি একে একে সব সম্ভাব্য value (১, ২, ৩ ... ১০০) test করা হয়, তাহলে ১০০টি test case লাগবে
+- ধরা যাক একটি field এ 1-100 এর মধ্যে বয়স input নেওয়া হয়। যদি একে একে সব সম্ভাব্য value (1, 2, 3 ... 100) test করা হয়, তাহলে 100টি test case লাগবে
 - Equivalence Partitioning ব্যবহার করে, এই input কে তিনটি class এ ভাগ করা যায়: **Invalid (< 1)**, **Valid (1-100)**, **Invalid (> 100)**
 - প্রতিটি class থেকে একটি করে representative value নিলেই যথেষ্ট (যেমন -5, 50, 150) — কারণ যুক্তিসঙ্গতভাবে ধরে নেওয়া হয় যে একই class এর মধ্যে সব value একইরকম আচরণ করবে (যেমন 50 valid হলে 60, 70 ও valid হবে, আলাদা করে সব test করার দরকার নেই)
-- এতে মাত্র **৩টি test case** দিয়েই যুক্তিসঙ্গত coverage অর্জন করা যায়, ১০০টির বদলে — যা সময় এবং effort উল্লেখযোগ্যভাবে কমিয়ে দেয়
+- এতে মাত্র **3টি test case** দিয়েই যুক্তিসঙ্গত coverage অর্জন করা যায়, 100টির বদলে — যা সময় এবং effort উল্লেখযোগ্যভাবে কমিয়ে দেয়
 
 ---
 
@@ -190,7 +250,7 @@ flowchart LR
 
 **Boundary Value Analysis (BVA)** হলো একটি technique, যেখানে test case গুলো ডিজাইন করা হয় input range এর **সীমানা (boundary) এর ঠিক আশেপাশের value** গুলো নিয়ে — যেমন একটি valid range এর **just below minimum, exact minimum, exact maximum, এবং just above maximum** value গুলো।
 
-**উদাহরণ:** যদি valid age range ১-১০০ হয়, তাহলে BVA test করবে: `0` (just below min), `1` (exact min), `100` (exact max), `101` (just above max)।
+**উদাহরণ:** যদি valid age range 1-100 হয়, তাহলে BVA test করবে: `0` (just below min), `1` (exact min), `100` (exact max), `101` (just above max)।
 
 **কেন Boundaries একটি সাধারণ Defect Source:**
 - Developer রা প্রায়ই **off-by-one error** করেন — যেমন `<=` এর বদলে `<` ব্যবহার করা, বা `>=` এর বদলে `>` ব্যবহার করা, যার ফলে boundary value ভুলভাবে handle হয়
@@ -237,7 +297,6 @@ flowchart LR
 এটি Alpha Testing এর পরের ধাপ, যেখানে software টি **actual, real-world end-user দের একটি সীমিত group** এর কাছে পাঠানো হয়, তাদের নিজস্ব environment এ ব্যবহার করার জন্য, official release এর আগে।
 
 ---
-
 
 ### Who performs each, and what is the primary goal of each?
 
@@ -321,7 +380,7 @@ System **কীভাবে কাজ করে** (how well the system performs)
 ### Can you give examples of non-functional testing types (load testing, stress testing, usability testing, security testing, compatibility testing)?
 
 **Load Testing:**
-System একটি **প্রত্যাশিত (normal থেকে peak) পরিমাণ user/traffic** handle করতে পারে কিনা তা যাচাই করা হয় — যেমন ১০,০০০ concurrent user একসাথে site browse করলে system কেমন performance দেখায়।
+System একটি **প্রত্যাশিত (normal থেকে peak) পরিমাণ user/traffic** handle করতে পারে কিনা তা যাচাই করা হয় — যেমন 10,000 concurrent user একসাথে site browse করলে system কেমন performance দেখায়।
 
 **Stress Testing:**
 System কে **তার normal capacity এর বাইরে, extreme load** এ পরীক্ষা করা হয়, যাতে দেখা যায় system কোন পয়েন্টে গিয়ে **fail করে**, এবং fail করার পর সেটা **gracefully recover** করে কিনা।
@@ -403,6 +462,7 @@ flowchart LR
 BDD TDD থেকে প্রভাবিত একটি collaborative specification approach। TDD developer-এর design feedback loop-এ focused; BDD concrete business behavior ও shared examples দিয়ে discovery, specification এবং automation যুক্ত করে। BDD ব্যবহার মানেই প্রতিটি scenario unit-level TDD test নয়।
 
 **BDD এর একটি typical scenario (Given-When-Then format এ):**
+
 ```gherkin
 Given a user is on the login page
 When they enter valid credentials
@@ -483,7 +543,7 @@ flowchart LR
     Product -->|validation with users| Need
 ```
 
-**Example:** Requirement-এ “OTP ৫ মিনিট valid” লেখা হলে code সত্যিই ৫ মিনিট enforce করছে কি না verification। কিন্তু বাস্তব banking user-এর জন্য ৫ মিনিট যথেষ্ট ও নিরাপদ কি না validation। দুটোই দরকার—ভুল requirement নিখুঁতভাবে implement করলেও useful product হবে না।
+**Example:** Requirement-এ “OTP 5 মিনিট valid” লেখা হলে code সত্যিই 5 মিনিট enforce করছে কি না verification। কিন্তু বাস্তব banking user-এর জন্য 5 মিনিট যথেষ্ট ও নিরাপদ কি না validation। দুটোই দরকার—ভুল requirement নিখুঁতভাবে implement করলেও useful product হবে না।
 
 ## 57. What is the difference between a test scenario, test case, and test plan?
 
