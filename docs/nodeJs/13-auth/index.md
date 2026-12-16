@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'Authentication and Authorization'
 ---
 
-## 1. What is the difference between authentication and authorization?
+## 57. What is the difference between authentication and authorization?
 
 - **Authentication (প্রমাণীকরণ):** আপনি কে? — এটি User-এর Identity verify করে (যেমন: Login করা, Password বা Token চেক করা)।
 - **Authorization (অনুমতি):** আপনি কী করতে পারবেন? — এটি User-এর Permission/Role চেক করে (যেমন: Admin vs Regular User)।
@@ -14,7 +14,11 @@ title: 'Authentication and Authorization'
 async function authenticate(req, res, next) {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) return res.status(401).json({ error: 'Unauthenticated' });
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    try {
+        req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    } catch {
+        return res.status(401).json({ error: 'Invalid token' });
+    }
     next();
 }
 
@@ -42,7 +46,7 @@ router.delete('/users/:id', authenticate, authorize('admin'), deleteUser);
 
 ---
 
-## 2. How do you implement JWT authentication in Node.js?
+## 58. How do you implement JWT authentication in Node.js?
 
 JWT (JSON Web Token) হলো একটি secure token format যা API authentication-এর জন্য সর্বাধিক ব্যবহৃত হয়।
 
@@ -54,7 +58,7 @@ const jwt = require('jsonwebtoken');
 const accessToken = jwt.sign(
     { userId: user.id, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: '15m', algorithm: 'HS256' } // ১৫ মিনিট পর expire হবে
+    { expiresIn: '15m', algorithm: 'HS256' } // 15 মিনিট পর expire হবে
 );
 
 // Token যাচাই (Verify) - Protected route-এর জন্য Middleware
@@ -63,7 +67,7 @@ function verifyJWT(req, res, next) {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'No token provided' });
         
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
         req.user = decoded;
         next();
     } catch (err) {
@@ -79,7 +83,7 @@ function verifyJWT(req, res, next) {
 
 ---
 
-## 3. What is OAuth 2.0 and how do you implement it in Node.js?
+## 59. What is OAuth 2.0 and how do you implement it in Node.js?
 
 OAuth 2.0 হলো একটি authorization framework যা ইউজারদের তাদের পাসওয়ার্ড না দিয়েই কোনো থার্ড-পার্টি অ্যাপ্লিকেশনকে তাদের ডেটা অ্যাক্সেস করার অনুমতি দেয় (যেমন: "Login with Google")।
 
@@ -118,7 +122,7 @@ app.get('/auth/callback', async (req, res) => {
 
 ---
 
-## 4. What is Passport.js and how does it work?
+## 60. What is Passport.js and how does it work?
 
 Passport.js হলো Node.js-এর সবচেয়ে জনপ্রিয় authentication middleware। এটি বিভিন্ন "Strategies"-এর মাধ্যমে authentication process-কে modular এবং সহজ করে। (যেমন: Local Strategy, JWT Strategy, Google Strategy)।
 
@@ -154,9 +158,9 @@ app.post('/login', passport.authenticate('local', { session: false }), (req, res
 
 ---
 
-## 5. How do you implement refresh token rotation in Node.js?
+## 61. How do you implement refresh token rotation in Node.js?
 
-JWT Access Token-এর মেয়াদ সাধারণত কম (যেমন ১৫ মিনিট) থাকে security-র জন্য। Refresh Token-এর মেয়াদ বেশি (যেমন ৭-৩০ দিন) থাকে, যা দিয়ে নতুন Access Token নেওয়া যায়। **Refresh Token Rotation** মানে হলো, যখনই Refresh Token ব্যবহার করা হবে, তখন আগেরটিকে revoke করে সম্পূর্ণ নতুন একটি Refresh Token ইউজারকে দেওয়া। এটি security অনেক বাড়িয়ে দেয়।
+JWT Access Token-এর মেয়াদ সাধারণত কম (যেমন 15 মিনিট) থাকে security-র জন্য। Refresh Token-এর মেয়াদ বেশি (যেমন 7-30 দিন) থাকে, যা দিয়ে নতুন Access Token নেওয়া যায়। **Refresh Token Rotation** মানে হলো, যখনই Refresh Token ব্যবহার করা হবে, তখন আগেরটিকে revoke করে সম্পূর্ণ নতুন একটি Refresh Token ইউজারকে দেওয়া। এটি security অনেক বাড়িয়ে দেয়।
 
 **Implementation Flow:**
 ```javascript
@@ -164,26 +168,29 @@ async function refreshTokens(req, res) {
     const rawToken = req.cookies.refreshToken;
     if (!rawToken) return res.status(401).json({ error: 'No refresh token' });
 
-    // Database থেকে token find করা
-    const stored = await RefreshToken.findOne({ 
-        userId: req.body.userId, 
-        expiresAt: { $gt: new Date() } 
-    });
+    // Token-এর SHA-256 hash দিয়ে database থেকে find করা (client-এর পাঠানো userId-এর উপর নির্ভর না করে)
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const stored = await RefreshToken.findOne({ tokenHash });
 
-    if (!stored || !await bcrypt.compare(rawToken, stored.token)) {
-        // Warning: Token Reuse Detected!
-        await RefreshToken.deleteMany({ userId: req.body.userId });
+    if (!stored || stored.expiresAt <= new Date()) {
+        return res.status(401).json({ error: 'Invalid refresh token' });
+    }
+
+    if (stored.used) {
+        // Warning: Token Reuse Detected! (আগেই ব্যবহার হওয়া token আবার এসেছে)
+        await RefreshToken.deleteMany({ userId: stored.userId });
         return res.status(401).json({ error: 'Refresh token reuse detected. Login again.' });
     }
 
-    // Rotation: পুরানো token delete এবং নতুন তৈরি
-    await stored.deleteOne();
+    // Rotation: পুরানো token used mark করা এবং নতুন তৈরি
+    stored.used = true;
+    await stored.save();
     
     const newAccessToken = jwt.sign({ userId: stored.userId }, process.env.JWT_SECRET, { expiresIn: '15m' });
     const newRefreshToken = crypto.randomBytes(64).toString('hex'); // Opaque String
 
     await RefreshToken.create({ 
-        token: await bcrypt.hash(newRefreshToken, 10), // Database-এ hash করে রাখা
+        tokenHash: crypto.createHash('sha256').update(newRefreshToken).digest('hex'), // Database-এ hash করে রাখা
         userId: stored.userId, 
         expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) 
     });
@@ -196,14 +203,14 @@ async function refreshTokens(req, res) {
 
 ---
 
-## 6. What is session management in Node.js and how do you implement it securely?
+## 62. What is session management in Node.js and how do you implement it securely?
 
 Session Management হলো ইউজারের state বা identity সার্ভার-সাইডে (যেমন Memory বা Redis-এ) ধরে রাখার প্রক্রিয়া। Node.js-এ এটি সাধারণত `express-session` লাইব্রেরির মাধ্যমে করা হয়।
 
 **Secure Implementation:**
 ```javascript
 const session = require('express-session');
-const RedisStore = require('connect-redis').default;
+const RedisStore = require('connect-redis').default; // connect-redis v7; v8+-এ: const { RedisStore } = require('connect-redis')
 
 app.use(session({
     store: new RedisStore({ client: redisClient }), // Production-এ MemoryStore ব্যবহার করা যাবে না
@@ -213,10 +220,10 @@ app.use(session({
     saveUninitialized: false,
     rolling: true,          // User activity থাকলে Age reset হবে
     cookie: {
-        httpOnly: true,     // XSS attack ঠেকানোর জন্য
+        httpOnly: true,     // XSS দিয়ে cookie চুরি ঠেকানোর জন্য
         secure: process.env.NODE_ENV === 'production', // HTTPS only
         sameSite: 'strict', // CSRF attack প্রতিরোধ করে
-        maxAge: 24 * 60 * 60 * 1000 // ২৪ ঘণ্টার সেশন
+        maxAge: 24 * 60 * 60 * 1000 // 24 ঘণ্টার সেশন
     }
 }));
 
@@ -234,7 +241,7 @@ app.post('/login', async (req, res) => {
 
 ---
 
-## 7. What is RBAC (Role-Based Access Control) and how do you implement it?
+## 63. What is RBAC (Role-Based Access Control) and how do you implement it?
 
 RBAC হলো একটি authorization পদ্ধতি যেখানে ইউজারদের বিভিন্ন `Role` (যেমন: Admin, Manager, User) দেওয়া হয় এবং প্রতিটি Role-এর নির্দিষ্ট কিছু `Permission` থাকে।
 
@@ -272,7 +279,7 @@ app.delete('/posts/:id',
 
 ---
 
-## 8. What is multi-factor authentication (MFA) and how do you implement it in Node.js?
+## 64. What is multi-factor authentication (MFA) and how do you implement it in Node.js?
 
 MFA হলো সিকিউরিটির একটি এক্সট্রা লেয়ার যেখানে পাসওয়ার্ড ছাড়াও ইউজারকে দ্বিতীয় কোনো প্রমাণ (যেমন SMS OTP বা Google Authenticator code) দিতে হয়। Node.js-এ Time-based One-Time Password (TOTP) ব্যবহার করে MFA তৈরি করা যায় `otplib` লাইব্রেরি দিয়ে।
 
@@ -290,7 +297,7 @@ app.post('/auth/mfa/setup', authenticate, async (req, res) => {
 
     await User.update(req.user.id, { mfaSecret: secret });
 
-    // QR Code জেনারেট করে User-কে দেওয়া (যা সে ২FA App-এ স্ক্যান করবে)
+    // QR Code জেনারেট করে User-কে দেওয়া (যা সে 2FA App-এ স্ক্যান করবে)
     const qrImage = await QRCode.toDataURL(otpauthUrl);
     res.json({ qrCode: qrImage });
 });
@@ -313,7 +320,7 @@ app.post('/auth/login', async (req, res) => {
 
 ---
 
-## 9. How do you implement social login (Google, GitHub) in a Node.js application?
+## 65. How do you implement social login (Google, GitHub) in a Node.js application?
 
 সোশ্যাল লগিন implement করার জন্য `Passport.js` এবং এর স্ট্র্যাটেজিগুলো (যেমন: `passport-google-oauth20`) সবচেয়ে স্ট্যান্ডার্ড পদ্ধতি।
 
@@ -351,16 +358,18 @@ app.get('/auth/google', passport.authenticate('google'));
 app.get('/auth/google/callback',
     passport.authenticate('google', { session: false, failureRedirect: '/login' }),
     (req, res) => {
-        // সফল হলে নিজেদের JWT Token দিয়ে Frontend-এ Redirect করা
+        // সফল হলে নিজেদের JWT httpOnly cookie-তে দিয়ে Frontend-এ Redirect করা
+        // (token URL query-তে দিলে browser history, server log ও Referer header-এ leak হয়)
         const token = jwt.sign({ userId: req.user.id }, process.env.JWT_SECRET);
-        res.redirect(`https://myapp.com/dashboard?token=${token}`);
+        res.cookie('token', token, { httpOnly: true, secure: true, sameSite: 'lax' });
+        res.redirect('https://myapp.com/dashboard');
     }
 );
 ```
 
 ---
 
-## 10. How do you protect API endpoints from unauthorized access?
+## 66. How do you protect API endpoints from unauthorized access?
 
 আপনার Node.js API-কে সিকিউর রাখার জন্য একাধিক লেয়ারে প্রটেকশন দেওয়া উচিত।
 
@@ -372,7 +381,7 @@ const authMiddleware = async (req, res, next) => {
     if (!token) return res.status(401).json({ error: 'Unauthorized' });
     
     try {
-        req.user = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
         next();
     } catch {
         res.status(401).json({ error: 'Invalid token' });
@@ -396,11 +405,11 @@ const apiKeyMiddleware = async (req, res, next) => {
 // নোট: CIDR range (যেমন '10.0.0.0/8') এর সাথে exact-match Array.includes() কাজ করে না,
 // কারণ এটি শুধু string equality চেক করে, subnet calculation করে না।
 // তাই একটি CIDR-aware লাইব্রেরি (যেমন `ip-range-check` বা `ipaddr.js`) ব্যবহার করতে হয়।
-const { ipRangeCheck } = require('ip-range-check'); // npm i ip-range-check
+const ipRangeCheck = require('ip-range-check'); // npm i ip-range-check (default export)
 const ipWhitelist = ['10.0.0.0/8', '192.168.0.0/16'];
 
 const ipWhitelistMiddleware = (req, res, next) => {
-    const clientIp = req.ip || req.connection.remoteAddress;
+    const clientIp = req.ip || req.socket.remoteAddress; // proxy-র পেছনে হলে app.set('trust proxy', ...) লাগবে
     if (!ipRangeCheck(clientIp, ipWhitelist)) {
         return res.status(403).json({ error: 'Access denied from this network' });
     }

@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'This Keyword'
 ---
 
-## 1. What is this in JavaScript?
+## 35. What is this in JavaScript?
 `this` হলো JavaScript-এর একটি special keyword যা **কোন object-এর context-এ বর্তমান code চলছে** তা refer করে। অন্য অনেক language-এ `this` সবসময় class-এর instance কে বোঝায়, কিন্তু JavaScript-এ `this`-এর value **function কীভাবে call হয়েছে** তার উপর নির্ভর করে — কোথায় define হয়েছে তার উপর নয়।
 
 ```js
@@ -17,13 +17,15 @@ obj.show();  // → { name: 'Alice', show: fn }
 ```
 ---
 ### How is this determined at runtime?
-JavaScript-এ `this` নির্ধারণের **৪টি binding rule** আছে। Engine এই rules গুলো priority অনুযায়ী check করে।
-```
+JavaScript-এ `this` নির্ধারণের **4টি binding rule** আছে। Engine এই rules গুলো priority অনুযায়ী check করে।
+
 **this নির্ধারণের priority:**
-1. new binding          ← সর্বোচ্চ priority
-2. Explicit binding     ← call/apply/bind
-3. Implicit binding     ← object method call
-4. Default binding      ← সর্বনিম্ন priority
+
+```text
+Rule 4 — new binding          ← সর্বোচ্চ priority
+Rule 3 — Explicit binding     ← call/apply/bind
+Rule 2 — Implicit binding     ← object method call
+Rule 1 — Default binding      ← সর্বনিম্ন priority
 ─────────────────────────
 ★ Arrow function        ← উপরের কোনো rule প্রযোজ্য নয়,
                           lexical scope থেকে নেয়
@@ -156,7 +158,7 @@ const user = {
   }
 };
 
-setTimeout(user.greet, 1000); // ❌ undefined
+setTimeout(user.greet, 1000); // ❌ undefined (Node.js); browser-এ '' (window.name)
 // setTimeout শুধু function reference নেয়, object context নেয় না
 ```
 ---
@@ -241,7 +243,7 @@ console.log(bob);         // undefined — কিছু return হয়নি
 ```
 ---
 
-## 2. How does this behave in different contexts?
+## 36. How does this behave in different contexts?
 
 `this`-এর value **context** অনুযায়ী পরিবর্তন হয় — কোথায় code লেখা হয়েছে তার উপর নয়, **কীভাবে call হয়েছে** তার উপর।
 
@@ -273,9 +275,9 @@ function showContext() {
 // Non-strict mode:
 showContext();           // Window / global object (default binding)
 
-// Strict mode:
-'use strict';
-showContext();           // undefined
+// Strict mode (file বা function-এর একদম শুরুতে 'use strict' থাকলে):
+// showContext();        // undefined
+// ⚠️ মাঝখানে লেখা 'use strict' কোনো effect ফেলে না — এটি শুধু শুরুতে কাজ করে
 ```
 
 > **💡 মনে রাখুন:** Global context এবং function context-এ `this` আলাদা। Function-এর ভেতরে `this` automatic ভাবে global হয় না — binding rule প্রযোজ্য হয়।
@@ -416,7 +418,7 @@ bike.describe(); // Honda চলে 80 km/h বেগে   → this = bike
 
 **Class-এ `this` হারানোর সমস্যা (callback):**
 
-এই সমস্যাটা দুটো আলাদা case-এ ভাগ করে দেখা যাক — কারণ regular function callback আসলে error throw করে, তাই দুটো একসাথে run করানো ঠিক হবে না।
+এই সমস্যাটা দুটো আলাদা case-এ ভাগ করে দেখা যাক — regular function callback-এ `this` instance থাকে না, তাই ভুল result আসে।
 
 ```js
 class Timer {
@@ -427,14 +429,15 @@ class Timer {
   // ❌ ভুল উপায় — regular function callback-এ this হারায়
   startBroken() {
     setTimeout(function () {
-      this.seconds++; // TypeError: Cannot read properties of undefined
-      // কারণ class body সবসময় strict mode-এ চলে, তাই এখানে this = undefined
+      this.seconds++; // ❌ this = Timer instance নয়
+      // setTimeout নিজে this set করে: Node.js-এ Timeout object, browser-এ window
+      // তাই undefined++ → NaN হয়, কোনো error হয় না, instance-এর seconds বদলায় না
     }, 1000);
   }
 }
 
 const t1 = new Timer();
-t1.startBroken(); // 💥 Uncaught TypeError (callback চলার সময়)
+t1.startBroken(); // ❌ t1.seconds এখনো 0 (নীরব bug)
 ```
 
 ```js
@@ -456,7 +459,7 @@ const t2 = new Timer();
 t2.start(); // 1
 ```
 
-> ⚠️ **সতর্কতা:** যদি একই method-এর ভেতর regular function callback আর arrow function callback একসাথে schedule করা হয় (দুটোই `setTimeout(..., 1000)`), তাহলে প্রথমে schedule হওয়া callback-টাই আগে চলে (FIFO order same delay-তে)। Regular function callback যদি আগে থাকে এবং সেটা error throw করে, Node.js-এ সেই uncaught exception default ভাবে পুরো process বন্ধ করে দেয় — ফলে পরের (সঠিক) arrow function callback-টা চলার সুযোগই পায় না। তাই broken আর working example সবসময় আলাদা করে দেখানো/test করা উচিত।
+> ⚠️ **সতর্কতা:** যদি একই method-এর ভেতর regular function callback আর arrow function callback একসাথে schedule করা হয় (দুটোই `setTimeout(..., 1000)`), তাহলে প্রথমে schedule হওয়া callback-টাই আগে চলে (FIFO order same delay-তে)। উপরের setTimeout-এর ক্ষেত্রে regular callback error throw করে না (শুধু NaN), কিন্তু যদি কোনো callback error throw করে (যেমন Promise `.then(function…)`-এ `this` = `undefined` হলে), Node.js-এ সেই uncaught exception default ভাবে পুরো process বন্ধ করে দেয় — ফলে পরের (সঠিক) arrow function callback-টা চলার সুযোগই পায় না। তাই broken আর working example সবসময় আলাদা করে দেখানো/test করা উচিত।
 
 **Constructor function vs Class — তুলনা:**
 
@@ -470,7 +473,7 @@ t2.start(); // 1
 
 > **💡 সুপারিশ:** নতুন code-এ সবসময় `class` ব্যবহার করুন — এটি readable, strict mode-এ চলে এবং inheritance সহজ।
 
-## 3. What is the difference between arrow functions and regular functions in terms of `this`?
+## 37. What is the difference between arrow functions and regular functions in terms of `this`?
 
 Arrow function এবং regular function-এর মধ্যে সবচেয়ে বড় পার্থক্য হলো **`this` কীভাবে নির্ধারণ হয়**।
 
@@ -562,7 +565,7 @@ team.printMembers(); // Alice is in undefined, Bob is in undefined
 
 Arrow function **সব জায়গায় ব্যবহার করা উচিত নয়**। নিচের ক্ষেত্রে regular function ব্যবহার করুন:
 
-**১. Object method হিসেবে:**
+**1. Object method হিসেবে:**
 
 ```js
 const user = {
@@ -581,7 +584,7 @@ user.greet();        // undefined
 user.greetCorrect(); // Alice
 ```
 
-**২. Constructor function হিসেবে:**
+**2. Constructor function হিসেবে:**
 
 ```js
 // ❌ arrow function দিয়ে new করা যায় না
@@ -589,14 +592,16 @@ const Person = (name) => {
   this.name = name;
 };
 const p = new Person('Alice'); // TypeError: Person is not a constructor
+```
 
+```js
 // ✅ regular function বা class ব্যবহার করুন
 function Person(name) {
   this.name = name;
 }
 ```
 
-**৩. `prototype` method হিসেবে:**
+**3. `prototype` method হিসেবে:**
 
 ```js
 function Dog(name) {
@@ -617,7 +622,7 @@ const rex = new Dog('Rex');
 rex.bark();
 ```
 
-**৪. Dynamic `this` দরকার হলে (event handler-এ element access):**
+**4. Dynamic `this` দরকার হলে (event handler-এ element access):**
 
 ```js
 const button = document.querySelector('button');
@@ -636,7 +641,7 @@ button.addEventListener('click', function () {
 
 ---
 
-## 4. What are `call`, `apply`, and `bind`?
+## 38. What are `call`, `apply`, and `bind`?
 
 `call()`, `apply()`, `bind()` — এই তিনটি method দিয়ে **explicit binding** করা হয়, অর্থাৎ `this` কী হবে তা সরাসরি নির্ধারণ করে দেওয়া যায়।
 
@@ -737,7 +742,7 @@ bound();          // undefined
 
 ---
 
-## 5. What happens to `this` in asynchronous callbacks?
+## 39. What happens to `this` in asynchronous callbacks?
 
 Asynchronous code (setTimeout, setInterval, fetch, event listener) — এই সব ক্ষেত্রে `this` হারিয়ে যাওয়া JavaScript-এর সবচেয়ে **common bug**।
 
@@ -745,7 +750,7 @@ Asynchronous code (setTimeout, setInterval, fetch, event listener) — এই �
 
 ### Why does `this` get lost in callbacks?
 
-Callback function গুলো **পরে** এবং **আলাদা context-এ** call হয়। যখন callback execute হয়, original object-এর সাথে কোনো সংযোগ থাকে না — তাই `this` default binding-এ চলে যায়।
+Callback function গুলো **পরে** এবং **আলাদা context-এ** call হয়। যখন callback execute হয়, original object-এর সাথে কোনো সংযোগ থাকে না — তাই `this` default binding-এ (`undefined`/global) চলে যায়, অথবা caller নিজে যা set করে তা হয় (যেমন `setTimeout`: Node.js-এ Timeout object, browser-এ `window`)।
 
 ```js
 class Stopwatch {
@@ -756,14 +761,14 @@ class Stopwatch {
   start() {
     // ❌ Regular function callback — this হারায়
     setTimeout(function () {
-      this.elapsed += 1; // TypeError: Cannot set properties of undefined
-      // এখানে this = undefined (strict) বা window (non-strict)
+      this.elapsed += 1; // ❌ NaN — this = Stopwatch instance নয়
+      // এখানে this = Timeout object (Node.js) বা window (browser)
     }, 1000);
   }
 }
 
 const sw = new Stopwatch();
-sw.start(); // 💥 Error
+sw.start(); // ❌ sw.elapsed এখনো 0 (error নেই, নীরব bug)
 ```
 
 **কেন হারায়?** `setTimeout`-এর callback-টি JavaScript engine নিজে call করে, `sw` object নয়। তাই কোনো implicit binding তৈরি হয় না।
@@ -852,7 +857,7 @@ class UserProfile {
 
 Arrow function ছাড়াও `this` ঠিক রাখার দুটি classic পদ্ধতি আছে:
 
-**সমাধান ১ — `bind()` দিয়ে `this` fix করা:**
+**সমাধান 1 — `bind()` দিয়ে `this` fix করা:**
 
 ```js
 class Counter {
@@ -876,7 +881,7 @@ const c = new Counter();
 c.start(); // 1, 2, 3, ...
 ```
 
-**সমাধান ২ — `self = this` (closure) pattern:**
+**সমাধান 2 — `self = this` (closure) pattern:**
 
 ```js
 class Poller {

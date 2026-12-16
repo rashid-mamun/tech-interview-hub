@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'Advanced Node.js Topics'
 ---
 
-## 97. What is the `child_process` module, and when is it useful?
+## 96. What is the `child_process` module, and when is it useful?
 
 Node.js সাধারণত single-threaded হয়। কিন্তু যদি আপনার এমন কোনো কাজ থাকে যা CPU-তে অনেক চাপ ফেলে (যেমন image processing, video encoding, বা large data parsing), অথবা যদি আপনি system-এর অন্য কোনো CLI command বা script (যেমন Python script, shell command) চালাতে চান, তখন `child_process` module ব্যবহার করা হয়। এটি Node.js-কে নতুন process তৈরি করার ক্ষমতা দেয়, ফলে main event loop block হয় না।
 
@@ -14,7 +14,7 @@ Node.js সাধারণত single-threaded হয়। কিন্তু �
 
 ### What is the difference between `fork`, `spawn`, `exec`, and `execFile`?
 
-Node.js-এ child process তৈরি করার জন্য ৪টি প্রধান method রয়েছে:
+Node.js-এ child process তৈরি করার জন্য 4টি প্রধান method রয়েছে:
 
 | Method | কীভাবে কাজ করে | Output | Use Case |
 |---|---|---|---|
@@ -58,7 +58,7 @@ exec(`ls -l ${userFolder}`, (err, stdout) => { ... });
 উপরের উদাহরণে, user যদি `mydir; rm -rf /` input দেয়, তবে `ls -l mydir` চলার পরপরই `rm -rf /` command চলে যাবে, যা পুরো server delete করে দিতে পারে।
 
 **প্রতিরোধের উপায়:**
-- **`execFile` বা `spawn` ব্যবহার করুন:** এগুলো shell open করে না, বরং argument গুলোকে raw data হিসেবে pass করে, ফলে injection সম্ভব হয় না।
+- **`execFile` বা `spawn` ব্যবহার করুন:** এগুলো shell open করে না (যদি `shell: true` না দেওয়া হয়), বরং argument গুলোকে raw data হিসেবে pass করে, ফলে shell injection সম্ভব হয় না। তবে argument injection (যেমন input `--some-flag`) তখনও সম্ভব — user input-এর আগে `--` দিন এবং input validate করুন।
 - **Input sanitize করুন:** User input-কে validate এবং escape করুন।
 - **`spawn` Example:**
 ```javascript
@@ -69,11 +69,11 @@ const userFolder = req.query.folder; // "mydir; rm -rf /"
 const ls = spawn('ls', ['-l', userFolder]);
 ```
 
-## 98. What is the `fs` module, and how do you use it?
+## 97. What is the `fs` module, and how do you use it?
 
 `fs` (File System) module হলো Node.js-এর একটি core module যা file এবং directory-র সাথে interact করার জন্য ব্যবহৃত হয়। এর মাধ্যমে file read, write, update, delete, এবং directory manage করা যায়।
 
-`fs` module-এ প্রতিটি operation-এর ৩ ধরনের API আছে:
+`fs` module-এ প্রতিটি operation-এর 3 ধরনের API আছে:
 1. **Synchronous:** `fs.readFileSync()` - এটি event loop block করে। শুধুমাত্র app startup-এর সময় ব্যবহার করা উচিত।
 2. **Callback-based:** `fs.readFile()` - Non-blocking, কিন্তু callback hell তৈরি করতে পারে।
 3. **Promise-based:** `fs.promises.readFile()` - Modern approach, `async/await` ব্যবহার করা যায় এবং recommended।
@@ -109,7 +109,7 @@ async function fileOperations() {
 | বৈশিষ্ট্য | `fs.readFile` | `fs.createReadStream` |
 |---|---|---|
 | **কীভাবে কাজ করে?** | পুরো file-টি একসাথে memory (RAM)-তে load করে এবং তারপর data return করে। | File-টিকে ছোট ছোট chunks (সাধারণত 64KB) আকারে পড়ে এবং stream হিসেবে পাঠায়। |
-| **Memory Usage** | High. ২GB file পড়লে ২GB RAM দখল করবে। | Low. নির্দিষ্ট chunk size অনুযায়ী সামান্য RAM ব্যবহার করে। |
+| **Memory Usage** | High. পুরো file size-এর সমান RAM লাগে; 2 GiB-এর বড় file-এ `fs.readFile` সরাসরি `ERR_FS_FILE_TOO_LARGE` error দেয়। | Low. নির্দিষ্ট chunk size অনুযায়ী সামান্য RAM ব্যবহার করে। |
 | **Speed/Latency** | পুরো file load না হওয়া পর্যন্ত অপেক্ষা করতে হয়। | প্রথম chunk পড়ার সাথে সাথেই data process করা শুরু করা যায়। |
 | **Use Case** | ছোট file (যেমন config files, JSON data) পড়ার জন্য। | বড় file (যেমন video, large CSV, logs) এবং network-এ stream করার জন্য। |
 
@@ -126,7 +126,7 @@ const chunkStream = fs.createReadStream('largeVideo.mp4');
 chunkStream.pipe(res); // Memory efficient, সাথে সাথে client data পাওয়া শুরু করবে
 ```
 
-## 99. What is the `http` module in Node.js?
+## 98. What is the `http` module in Node.js?
 
 `http` module হলো Node.js-এর core module যা দিয়ে HTTP server তৈরি করা এবং external HTTP request (REST calls) পাঠানো যায়। Express.js বা Fastify-এর মতো জনপ্রিয় framework-গুলো মূলত এই `http` module-এর উপর ভিত্তি করেই তৈরি।
 
@@ -150,7 +150,7 @@ server.listen(3000, () => {
 ```
 *নোট:* Production-এ raw `http` module দিয়ে server বানানো অনেক জটিল (routing, body parsing ইত্যাদি নিজে করতে হয়)। তাই `Express` বা `Fastify` ব্যবহার করা হয়।
 
-## 100. What is the `crypto` module, and how do you use it?
+## 99. What is the `crypto` module, and how do you use it?
 
 `crypto` module Node.js-এ cryptographic functionality প্রদান করে। এটি OpenSSL-এর উপর ভিত্তি করে তৈরি এবং এর মাধ্যমে hashing, encryption/decryption, signatures তৈরি এবং validation, এবং secure random bytes generate করা যায়।
 
@@ -178,22 +178,25 @@ const hmac = crypto.createHmac('sha256', 'my_secret_key')
 
 4. **Symmetric Encryption/Decryption (AES-256):**
 ```javascript
-const algorithm = 'aes-256-cbc';
+// aes-256-gcm — encryption + integrity (auth tag); CBC-তে tamper detection নেই
+const algorithm = 'aes-256-gcm';
 const key = crypto.randomBytes(32);
-const iv = crypto.randomBytes(16);
+const iv = crypto.randomBytes(12); // GCM-এ 12-byte IV, প্রতিবার নতুন
 
 // Encrypt
 const cipher = crypto.createCipheriv(algorithm, key, iv);
 let encrypted = cipher.update('Confidential Message', 'utf8', 'hex');
 encrypted += cipher.final('hex');
+const authTag = cipher.getAuthTag(); // ciphertext-এর সাথে সংরক্ষণ করুন
 
 // Decrypt
 const decipher = crypto.createDecipheriv(algorithm, key, iv);
+decipher.setAuthTag(authTag); // data বদলালে final()-এ error throw করবে
 let decrypted = decipher.update(encrypted, 'hex', 'utf8');
 decrypted += decipher.final('utf8');
 ```
 
-## 101. What is the `zlib` module, and when is it useful?
+## 100. What is the `zlib` module, and when is it useful?
 
 `zlib` module data compression এবং decompression-এর জন্য ব্যবহৃত হয়। এটি Gzip, Deflate এবং Brotli-এর মতো compression algorithm সাপোর্ট করে।
 
@@ -221,13 +224,13 @@ Compression-এর ক্ষেত্রে দুটি প্রধান fact
 
 - **High Compression Level (Level 9):** Data-কে সর্বোচ্চ পরিমাণ compress করে, ফলে file size খুব ছোট হয় এবং network bandwidth বাঁচে। কিন্তু এই level-এ compress করতে **CPU-তে প্রচুর চাপ পড়ে** এবং সময় বেশি লাগে (Latency বাড়ে)।
 - **Low Compression Level (Level 1):** দ্রুত compress করে এবং CPU usage কম হয়, কিন্তু file size খুব একটা ছোট হয় না।
-- **Default/Balanced (Level 6):** Node.js `zlib` default-ভাবে level 6 ব্যবহার করে, যা speed এবং compression ratio-এর মধ্যে চমৎকার balance দেয়।
+- **Default/Balanced (Level 6):** Node.js `zlib` default-ভাবে gzip/deflate-এ level 6 ব্যবহার করে, যা speed এবং compression ratio-এর মধ্যে চমৎকার balance দেয়। কিন্তু **Brotli-র default quality 11 (সর্বোচ্চ)** — dynamic response-এ এটি অনেক CPU খায়, তাই quality কমিয়ে (যেমন 4-5) দিন।
 
 **সিদ্ধান্ত:**
 - **Static Files (CSS/JS):** একবার compress করে বারবার serve করা হয়, তাই সর্বোচ্চ compression (Level 9) ব্যবহার করা উচিত।
 - **Dynamic API Responses:** প্রতি request-এ real-time compress করতে হয়, তাই CPU বাঁচাতে Level 4-6 ব্যবহার করা বুদ্ধিমানের কাজ।
 
-## 102. What is the `net` module in Node.js?
+## 101. What is the `net` module in Node.js?
 
 `net` module ব্যবহার করে Node.js-এ asynchronous, event-driven network wrapper তৈরি করা যায়। এটি মূলত TCP (Transmission Control Protocol) সার্ভার এবং ক্লায়েন্ট তৈরি করার জন্য ব্যবহৃত হয়। HTTP module-ও নিজে internal-ভাবে এই `net` module-টিই ব্যবহার করে।
 
@@ -255,7 +258,7 @@ server.listen(8080, () => {
 });
 ```
 
-## 103. What are Buffers in Node.js?
+## 102. What are Buffers in Node.js?
 
 **Buffer** হলো Node.js-এর একটি global object যা fixed-size raw binary data store করার জন্য ব্যবহৃত হয়। JavaScript ঐতিহাসিকভাবে binary data (0 এবং 1) নিয়ে কাজ করতে পারতো না (শুধু text/unicode নিয়ে কাজ করতো)। কিন্তু file system বা network socket দিয়ে যখন stream-এ data আসে, তখন তা binary format-এই আসে। এই data-কে efficiently handle করতেই Buffer তৈরি করা হয়েছে।
 
@@ -281,11 +284,20 @@ const emptyBuf = Buffer.alloc(10);
 
 সাধারণত একটি file read করে HTTP response-এ পাঠাতে হলে data প্রথমে **Kernel Context** থেকে **User Context** (Node.js application memory) এ copy হয়, এবং তারপর আবার Network Interface-এ copy হয়। এতে memory ও CPU খরচ হয়।
 
-Zero-copy operation-এ kernel সরাসরি disk থেকে network buffer-এ data পাঠিয়ে দেয়। Node.js-এ যখন আপনি `streams` ব্যবহার করে একটি file (e.g., `fs.createReadStream`) অন্য একটি writable stream-এ (e.g., `res`) `.pipe()` করেন, এবং data যদি `Buffer` হিসেবে থাকে (না string-এ convert করে), তখন OS level-এ zero-copy mechanism ব্যবহৃত হতে পারে। এর ফলে large file streaming-এর সময় dramatically performance বৃদ্ধি পায়।
+Zero-copy operation-এ kernel সরাসরি disk থেকে network buffer-এ data পাঠিয়ে দেয় (যেমন Linux-এর `sendfile`)। তবে Node.js-এ `fs.createReadStream().pipe(res)` **kernel zero-copy নয়** — প্রতিটি chunk user-space-এ একটি `Buffer`-এ পড়া হয়, তারপর socket-এ write হয়। Stream শুধু memory কম রাখে (পুরো file একসাথে load করে না)। সত্যিকারের `sendfile` zero-copy পেতে সাধারণত OS/proxy level-এ (যেমন nginx) static file serve করা হয়।
+
+**Buffer যেভাবে zero-copy দেয়:** `buf.subarray()` / `buf.slice()` এবং `Buffer.from(arrayBuffer)` নতুন memory copy না করে একই memory-র উপর **view** তৈরি করে — তাই বড় binary data-র অংশ নিয়ে কাজ করতে copy খরচ হয় না (তবে view-এ পরিবর্তন করলে মূল Buffer-ও বদলে যায়)।
+
+```javascript
+const buf = Buffer.from('Hello');
+const view = buf.subarray(0, 2); // copy নয়, একই memory
+view[0] = 0x4a; // 'J'
+console.log(buf.toString()); // 'Jello'
+```
 
 ---
 
-## 104. What is the `cluster` module and how does it work internally?
+## 103. What is the `cluster` module and how does it work internally?
 
 Node.js single-threaded হওয়ায় এটি ডিফল্টভাবে মাল্টি-কোর CPU-র মাত্র একটি কোর (Core) ব্যবহার করতে পারে। **`cluster`** module এই সীমাবদ্ধতা দূর করে। এটি main application-এর একাধিক child process (যাদের **Worker** বলা হয়) তৈরি করে এবং মেশিনটির সব কটি CPU কোর ব্যবহার করে।
 
@@ -293,7 +305,7 @@ Node.js single-threaded হওয়ায় এটি ডিফল্টভা
 - একটি **Primary (বা Master) Process** তৈরি হয়, যা request গ্রহণ করার জন্য একটি পোর্ট (যেমন 3000) listen করে।
 - Primary process, `cluster.fork()` ব্লকের মাধ্যমে একাধিক **Worker Process** তৈরি করে।
 - প্রতিটি Worker Process আসলে Node.js-এর এক একটি স্বাধীন instance (নিজস্ব v8, memory এবং event loop সহ)।
-- Primary process একটি load balancer (Round-robin algorithm) হিসেবে কাজ করে এবং incoming HTTP request-গুলোকে Worker-দের মাঝে distribute করে দেয়।
+- Primary process একটি load balancer (Round-robin algorithm) হিসেবে কাজ করে এবং incoming TCP connection-গুলোকে (আলাদা আলাদা HTTP request নয়) Worker-দের মাঝে distribute করে দেয়। Round-robin Windows বাদে সব OS-এ default; Windows-এ default হলো `SCHED_NONE` (OS-ই distribute করে)।
 
 **উদাহরণ:**
 ```javascript
@@ -309,7 +321,7 @@ if (cluster.isPrimary) {
     cluster.fork();
   }
 
-  // কোনো worker ক্র্যাশ করলে নতুন একটি চালু করো (Resilience)
+  // কোনো worker ক্র্যাশ করলে নতুন একটি চালু করুন (Resilience)
   cluster.on('exit', (worker, code, signal) => {
     console.log(`Worker ${worker.process.pid} died. Restarting...`);
     cluster.fork();
@@ -333,9 +345,9 @@ if (cluster.isPrimary) {
 2. **Inter-Process Communication (IPC):**
    Primary process এবং Worker-এর মধ্যে messaging-এর মাধ্যমে ডেটা শেয়ার করা। Worker `process.send({ msg: 'update' })` পাঠিয়ে Primary-কে জানাবে এবং Primary `cluster.workers` লুপ করে অন্য সব worker-কে তা জানিয়ে দেবে। (তবে এটি স্কেল করা কঠিন এবং slow)।
 3. **Sticky Sessions (Socket.io-এর ক্ষেত্রে):**
-   State sharing এড়ানোর জন্য Load Balancer-এ `Sticky Session` কনফিগার করা হয়, যাতে নির্দিষ্ট কোনো User-এর সব request সবসময় একই Worker-এর কাছেই যায়। এ পদ্ধতিতে memory share করার প্রয়োজন পড়ে না।
+   State sharing এড়ানোর জন্য Load Balancer-এ `Sticky Session` কনফিগার করা হয়, যাতে নির্দিষ্ট কোনো User-এর সব request সবসময় একই Worker-এর কাছেই যায়। এতে per-connection state (যেমন Socket.io HTTP long-polling) ঠিক থাকে। তবে built-in `cluster` round-robin sticky routing করে না (`@socket.io/sticky` বা sticky LB লাগে), এবং অন্য worker-এর client-দের কাছে broadcast করতে তখনও Redis adapter-এর মতো shared layer দরকার।
 
-## 105. What are native addons in Node.js (N-API)?
+## 104. What are native addons in Node.js (N-API)?
 
 **Native Addons** হলো C বা C++ এ লেখা ডাইনামিকলি লিঙ্ক করা shared object, যেগুলোকে `require()` function ব্যবহার করে সরাসরি Node.js-এ সাধারণ JavaScript module-এর মতো লোড এবং ব্যবহার করা যায়।
 
@@ -344,7 +356,7 @@ JavaScript-এ সব কাজ করা সম্ভব হলেও, কি�
 ### When would you write a native C++ addon for Node.js?
 
 আপনার কখন C++ Addon লেখা প্রয়োজন হতে পারে:
-1. **CPU-Intensive Computation:** Machine Learning algorithm, video processing, image manipulation, বা custom cryptographic calculation-এর মতো কাজ যা JavaScript-এ অনেক ধীরগতিতে হয়। C++ Addon ব্যবহার করলে পারফরম্যান্স ১০-৫০ গুণ পর্যন্ত বাড়তে পারে।
+1. **CPU-Intensive Computation:** Machine Learning algorithm, video processing, image manipulation, বা custom cryptographic calculation-এর মতো কাজ যা JavaScript-এ অনেক ধীরগতিতে হয়। C++ Addon ব্যবহার করলে (SIMD, multithreading, existing optimized library-র কারণে) পারফরম্যান্স অনেক বাড়তে পারে — তবে V8-এর JIT-এর কারণে সাধারণ code-এ পার্থক্য প্রায়ই কম, আর JS↔C++ call-এর নিজস্ব overhead আছে; তাই আগে benchmark করুন।
 2. **Integrating with existing C/C++ Libraries:** আপনার কাছে যদি আগে থেকেই C/C++ এ লেখা কোনো লিগ্যাসি লাইব্রেরি (যেমন OpenCV, SQLite C API) থাকে, তবে সেটি নতুন করে JavaScript-এ না লিখে সরাসরি Addon বানিয়ে ব্যবহার করা যায়।
 3. **OS/Hardware Level Access:** অপারেটিং সিস্টেম বা হার্ডওয়্যারের এমন কিছু লো-লেভেল ফিচার ব্যবহার করা, যা Node.js-এর স্ট্যান্ডার্ড লাইব্রেরিতে নেই (যেমন সরাসরি USB port বা hardware driver এক্সেস করা)।
 
@@ -356,4 +368,4 @@ JavaScript-এ সব কাজ করা সম্ভব হলেও, কি�
 আগে Native Addon-গুলো সরাসরি Google-এর V8 ইঞ্জিন API ব্যবহার করে লেখা হতো। এর সমস্যা ছিল, যখনই Node.js-এর নতুন ভার্সন আসতো এবং V8 ইঞ্জিন আপডেট হতো, তখন Addon-গুলো ভেঙে যেতো। ডেভেলপারদের প্রতিটি Node Version-এর জন্য অ্যাডঅনটি রি-কম্পাইল (Re-compile) করতে হতো।
 
 **N-API এই সমস্যার সমাধান করেছে:**
-এটি V8 এবং Addon-এর মাঝখানে একটি "abstraction layer" তৈরি করে দেয়। ফলে, আপনি একবার C++ কোড লিখে কম্পাইল করলে সেটি **ABI-stable** হয়ে যায়। এর মানে হলো, Node.js-এর ভার্সন (যেমন v14 থেকে v18) পরিবর্তন বা আপগ্রেড হলেও আপনার Compiled Addon-টি ব্রেক করবে না এবং কোনো Re-compilation ছাড়াই কাজ করবে।
+এটি V8 এবং Addon-এর মাঝখানে একটি "abstraction layer" তৈরি করে দেয়। ফলে, আপনি একবার C++ কোড লিখে কম্পাইল করলে সেটি **ABI-stable** হয়ে যায়। এর মানে হলো, Node.js-এর ভার্সন (যেমন v14 থেকে v18) পরিবর্তন বা আপগ্রেড হলেও আপনার Compiled Addon-টি ব্রেক করবে না এবং কোনো Re-compilation ছাড়াই কাজ করবে। (শর্ত: addon শুধু Node-API ব্যবহার করবে — সরাসরি V8/libuv API নয়; আর stability forward-only — যে Node-API version target করে build করা, সেটি support করে এমন পরের সব Node version-এ চলবে, পুরনো version-এ নয়।)

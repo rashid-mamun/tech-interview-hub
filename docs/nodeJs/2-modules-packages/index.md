@@ -3,14 +3,14 @@ sidebar_position: 1
 title: 'Modules and Packages'
 ---
 
-## 15. `dependencies` আর `peerDependencies`-এর পার্থক্য কী?
+## 11. `dependencies` আর `peerDependencies`-এর পার্থক্য কী?
 
-**`dependencies`** হলো সেইসব package যেগুলো তোমার project runtime-এ সরাসরি দরকার হয়। যেমন `express`, `react` ইত্যাদি। `npm install` করলে এগুলো তোমার `node_modules`-এ install হয়।
+**`dependencies`** হলো সেইসব package যেগুলো আপনার project runtime-এ সরাসরি দরকার হয়। যেমন `express`, `react` ইত্যাদি। `npm install` করলে এগুলো আপনার `node_modules`-এ install হয়।
 
-**`peerDependencies`** হলো এমন package যেগুলো তোমার library বা plugin-এর জন্য দরকার, কিন্তু তুমি চাও সেগুলো **host project** নিজে install করুক — তুমি করবে না। উদাহরণ: তুমি একটা React component library বানাচ্ছো। তুমি `react`-কে `peerDependency` হিসেবে রাখবে, কারণ user-এর project-এ React আলরেডি থাকবে — দুইটা আলাদা copy থাকলে conflict হবে।
+**`peerDependencies`** হলো এমন package যেগুলো আপনার library বা plugin-এর জন্য দরকার, কিন্তু আপনি চান সেগুলো **host project** নিজে install করুক — আপনি করবেন না। উদাহরণ: আপনি একটা React component library বানাচ্ছেন। আপনি `react`-কে `peerDependency` হিসেবে রাখবেন, কারণ user-এর project-এ React আলরেডি থাকবে — দুইটা আলাদা copy থাকলে conflict হবে।
 
 ```json
-// তোমার library-র package.json
+// আপনার library-র package.json
 {
   "peerDependencies": {
     "react": ">=17.0.0"
@@ -27,7 +27,7 @@ title: 'Modules and Packages'
 
 ---
 
-## 16. Yarn কী, এবং npm থেকে কীভাবে আলাদা?
+## 12. Yarn কী, এবং npm থেকে কীভাবে আলাদা?
 
 **Yarn** হলো Facebook-এর তৈরি একটি alternative package manager, যেটা npm-এর কিছু সমস্যা সমাধানের জন্য আনা হয়েছিল।
 
@@ -44,30 +44,30 @@ Yarn-এর `yarn.lock` file exact versions lock করে রাখে, ফল�
 
 ---
 
-## 17. `node_modules` folder-এর কাজ কী?
+## 13. `node_modules` folder-এর কাজ কী?
 
-`node_modules` হলো সেই folder যেখানে তোমার project-এর সব installed dependency-গুলো রাখা হয়। `npm install` দিলে `package.json`-এ listed সব package এখানে download হয়।
+`node_modules` হলো সেই folder যেখানে আপনার project-এর সব installed dependency-গুলো রাখা হয়। `npm install` দিলে `package.json`-এ listed সব package এখানে download হয়।
 
 এটা usually `.gitignore`-এ রাখা হয়, কারণ এটা অনেক বড় হয় এবং যে কেউ `npm install` দিয়ে recreate করতে পারে।
 
-### Production-এ `node_modules` size কীভাবে optimize করবে?
+### Production-এ `node_modules` size কীভাবে optimize করবেন?
 
 কয়েকটা কার্যকর উপায়:
 
-**১. শুধু production dependency install করো:**
+**১. শুধু production dependency install করুন:**
 ```bash
 npm install --omit=dev
 # অথবা আগের syntax
 npm install --production
 ```
 
-**২. `devDependencies` সঠিকভাবে আলাদা রাখো** — testing tools, bundler, linter এগুলো `devDependencies`-এ রাখো, `dependencies`-এ না।
+**২. `devDependencies` সঠিকভাবে আলাদা রাখুন** — testing tools, bundler, linter এগুলো `devDependencies`-এ রাখুন, `dependencies`-এ না।
 
-**৩. Bundle করো** — Webpack, esbuild, Rollup ব্যবহার করে সব code একটা optimized file-এ নিয়ে আসো, তাহলে production-এ `node_modules` আর লাগে না।
+**৩. Bundle করুন** — Webpack, esbuild, Rollup ব্যবহার করে সব code একটা optimized file-এ নিয়ে আসুন, তাহলে production-এ `node_modules` আর লাগে না।
 
 **৪. `npm prune`** — unnecessary package remove করে।
 
-**৫. Package audit করো** — `depcheck` দিয়ে unused dependency খুঁজে বের করো।
+**৫. Package audit করুন** — `depcheck` দিয়ে unused dependency খুঁজে বের করুন।
 
 ---
 
@@ -77,7 +77,7 @@ npm install --production
 
 npm আগে dependency-গুলো nested করে রাখত। মানে:
 
-```
+```text
 node_modules/
   package-A/
     node_modules/
@@ -99,7 +99,7 @@ node_modules/
 
 npm v3 থেকে **hoisting** চালু হলো। সব package যতটা সম্ভব top-level `node_modules`-এ রাখা হয়:
 
-```
+```text
 node_modules/
   lodash@3.0/     ← একটাই copy, সবাই share করে
   package-A/
@@ -109,7 +109,7 @@ node_modules/
 
 শুধুমাত্র **version conflict** হলে nested রাখে:
 
-```
+```text
 node_modules/
   lodash@4.0/       ← package-A এর জন্য (top-level)
   package-A/
@@ -118,4 +118,4 @@ node_modules/
       lodash@3.0/   ← package-B এর আলাদা version দরকার, তাই nested
 ```
 
-এতে duplication কমে, path ছোট থাকে, এবং performance ভালো হয়। উপরের diagram-এ দেখতে পাচ্ছো npm v1/v2-তে `lodash` দুইবার install হচ্ছে, কিন্তু npm v3+-এ একবারই top-level-এ রাখা হয়েছে এবং সবাই সেটা share করছে।
+এতে duplication কমে, path ছোট থাকে, এবং performance ভালো হয়। উপরের diagram-এ দেখতে পাচ্ছেন npm v1/v2-তে `lodash` দুইবার install হচ্ছে, কিন্তু npm v3+-এ একবারই top-level-এ রাখা হয়েছে এবং সবাই সেটা share করছে।

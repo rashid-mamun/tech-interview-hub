@@ -3,25 +3,25 @@ sidebar_position: 1
 title: 'Hoisting'
 ---
 
-## 1. What is hoisting in JavaScript?
+## 40. What is hoisting in JavaScript?
 
 **Hoisting** হলো JavaScript engine-এর একটি behavior যেখানে variable এবং function declaration গুলো **code execute হওয়ার আগে** তাদের containing scope-এর শীর্ষে তুলে নেওয়া হয়। এটি physically code move করে না — engine **compilation phase-এ** এই declaration গুলো আগে process করে।
 
 ```js
 // আপনি যা লেখেন:
 console.log(greet()); // 'Hello!' — কাজ করে, যদিও নিচে define
-console.log(name);    // undefined — error নয়, কিন্তু value নেই
+console.log(userName);    // undefined — error নয়, কিন্তু value নেই
 
 function greet() { return 'Hello!'; }
-var name = 'Ali';
+var userName = 'Ali';
 ```
 ```js
 // Engine যেভাবে দেখে (conceptually):
 function greet() { return 'Hello!'; }  // ← উপরে উঠে আসে
-var name;                               // ← declaration উঠে আসে
+var userName;                           // ← declaration উঠে আসে
 console.log(greet()); // 'Hello!'
-console.log(name);    // undefined
-name = 'Ali';         // assignment নিচেই থাকে
+console.log(userName);    // undefined
+userName = 'Ali';         // assignment নিচেই থাকে
 ```
 
 ---
@@ -66,7 +66,9 @@ let city = 'Dhaka';
 // ❌ var দিয়ে — undefined, call করলে TypeError
 greetUser(); // TypeError: greetUser is not a function
 var greetUser = function() { console.log('Hello'); };
+```
 
+```js
 // ❌ let/const দিয়ে — TDZ error
 greetUser(); // ReferenceError
 const greetUser = () => console.log('Hello');
@@ -88,7 +90,7 @@ const greetUser = () => console.log('Hello');
 
 JavaScript code চলে **দুটো phase-এ:**
 
-```
+```text
 Phase 1 — Creation (Compilation):
   → Scope তৈরি হয়
   → সব var declaration খুঁজে বের করে → undefined দিয়ে initialize
@@ -142,7 +144,7 @@ console.log(isEven(4)); // true
 
 ---
 
-## 2. What is the difference between `var`, `let`, and `const`?
+## 41. What is the difference between `var`, `let`, and `const`?
 
 `var`, `let`, `const` — তিনটিই variable declare করে, কিন্তু **scope**, **hoisting**, এবং **reassignment-এ** গুরুত্বপূর্ণ পার্থক্য আছে।
 
@@ -292,7 +294,7 @@ console.log(arr); // [1, 2, 3, 4]
 
 ---
 
-## 3. What is the Temporal Dead Zone (TDZ)?
+## 42. What is the Temporal Dead Zone (TDZ)?
 
 **Temporal Dead Zone (TDZ)** হলো `let` এবং `const` variable-এর **hoisting হওয়া থেকে শুরু করে declaration line execute হওয়া পর্যন্ত** সময়কাল যেখানে ঐ variable access করলে `ReferenceError` হয়।
 
@@ -409,7 +411,7 @@ function greet(name, greeting = name.toUpperCase()) {
 greet('ali'); // 'ALI' ✅
 
 // ❌ নিজেকে নিজে default হিসেবে ব্যবহার করা যায় না:
-function broken(x = x) { // ReferenceError — x TDZ-এ থেকে নিজেই নিজের default
+function broken(x = x) { // define করা OK; argument ছাড়া call করলে ReferenceError — x TDZ-এ থেকে নিজেই নিজের default
   return x;
 }
 // broken(5); // ✅ কাজ করবে কারণ x = 5 পাস করা হয়েছে

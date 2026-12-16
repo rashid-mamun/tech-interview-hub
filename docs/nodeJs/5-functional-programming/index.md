@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'Functional Programming'
 ---
 
-## 1. What is a pure function?
+## 46. What is a pure function?
 
 **Pure function** হলো এমন একটি function যা:
 1. **একই input-এ সবসময় একই output** দেয়
@@ -78,13 +78,13 @@ displayTotal(total);                      // side effect step
 ### Why are pure functions important?
 
 ```js
-// ১. Predictable — debug করা সহজ:
+// 1. Predictable — debug করা সহজ:
 function formatName(first, last) {
   return `${first} ${last}`.trim();
 }
 // যেকোনো সময় call করুন — একই result, কোনো surprise নেই
 
-// ২. Memoizable — একই input-এ cache করা যায়:
+// 2. Memoizable — একই input-এ cache করা যায়:
 function memoize(fn) {
   const cache = new Map();
   return function (...args) {
@@ -104,9 +104,9 @@ const expensiveCalc = memoize((n) => {
 expensiveCalc(100); // calculate হয়
 expensiveCalc(100); // cache থেকে instant ✅
 
-// ৩. Parallelizable — race condition নেই:
-// Pure function-এ shared state নেই, তাই parallel চালানো safe
-const results = [1, 2, 3, 4, 5].map(n => n * n); // parallel-safe
+// 3. Parallelizable — race condition নেই:
+// Pure function-এ shared state নেই, তাই parallel চালানো safe (যেমন worker thread-এ)
+const results = [1, 2, 3, 4, 5].map(n => n * n); // map নিজে sequential চলে, কিন্তু logic parallel-safe
 ```
 
 ---
@@ -133,7 +133,7 @@ console.assert(calculateAge(2000, 2024) === 24, 'Age calculation correct');
 
 ---
 
-## 2. What are higher-order functions?
+## 47. What are higher-order functions?
 
 **Higher-order function (HOF)** হলো এমন function যা:
 - অন্য function-কে **argument হিসেবে নেয়**, অথবা
@@ -300,7 +300,7 @@ const result = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 ---
 
-## 3. What is currying?
+## 48. What is currying?
 
 **Currying** হলো একটি technique যেখানে multiple argument-এর একটি function কে **একটি করে argument নেওয়া** nested function-এর chain-এ রূপান্তর করা হয়।
 
@@ -350,10 +350,10 @@ console.log(triple(5));  // 15
 function curry(fn) {
   return function curried(...args) {
     if (args.length >= fn.length) {
-      // সব argument পাওয়া গেছে → execute করো
+      // সব argument পাওয়া গেছে → execute করুন
       return fn.apply(this, args);
     }
-    // আরো argument দরকার → নতুন function return করো
+    // আরো argument দরকার → নতুন function return করুন
     return function (...moreArgs) {
       return curried.apply(this, args.concat(moreArgs));
     };
@@ -361,8 +361,8 @@ function curry(fn) {
 }
 
 // ⚠️ সীমাবদ্ধতা: curry() শুধু fixed-arity function-এ কাজ করে।
-// Default parameter বা rest parameter (...args) ব্যবহার করলে
-// fn.length = 0 হয়ে যায়, তাই curry() সঠিকভাবে কাজ করবে না।
+// Rest parameter (...args) থাকলে fn.length = 0, আর default parameter থাকলে
+// শুধু প্রথম default-এর আগের parameter গোনা হয় — তাই curry() সঠিকভাবে কাজ করবে না।
 
 function sum(a, b, c) { return a + b + c; }
 
@@ -378,7 +378,7 @@ curriedSum(1, 2, 3);      // 6 — সব একসাথে
 
 ### What are real-world use cases?
 
-**১. Reusable validator:**
+**1. Reusable validator:**
 
 ```js
 const validate = (rule) => (value) => rule(value);
@@ -393,7 +393,7 @@ console.log(minLength(6)('hello'));   // false (length 5 < 6)
 console.log(minLength(3)('Ali'));     // true
 ```
 
-**২. Event handler factory:**
+**2. Event handler factory:**
 
 ```js
 const handleEvent = (type) => (payload) => {
@@ -407,7 +407,7 @@ button.addEventListener('click',  e => handleClick(e.target.id));
 form.addEventListener('submit',   e => handleSubmit(e.target.value));
 ```
 
-**৩. API request builder:**
+**3. API request builder:**
 
 ```js
 const request = (baseUrl) => (endpoint) => (params) =>
@@ -428,7 +428,7 @@ productApi({ method: 'POST', body: '...' });     // POST /products
 | | Currying | Partial Application |
 |---|---|---|
 | Argument | একটি করে নেয় | একাধিক একসাথে fix করা যায় |
-| Return | সবসময় unary function | যেকোনো arity-র function |
+| Return | unary function (strict currying; উপরের generic `curry()` একসাথে একাধিক argument-ও নেয়) | যেকোনো arity-র function |
 | Tool | `curry(fn)` | `fn.bind(null, a, b)` বা closure |
 | পদ্ধতি | প্রতিটি argument-এর জন্য আলাদা function chain (systematic) | কিছু argument manually আগেই fix করা হয়, বাকি পরে দেওয়া হয় |
 
@@ -453,7 +453,7 @@ curriedAdd10(5)(3); // 18
 
 ---
 
-## 4. What is immutability?
+## 49. What is immutability?
 
 **Immutability** মানে হলো একটি data structure তৈরি হওয়ার পর সেটি **পরিবর্তন করা যায় না**। পরিবর্তনের দরকার হলে original-টি রেখে **নতুন copy** তৈরি করা হয়।
 
@@ -474,7 +474,7 @@ console.log(updatedUser.age); // 26 — নতুন object
 
 ### Why is immutability important?
 
-**১. Predictability — state history track করা যায়:**
+**1. Predictability — state history track করা যায়:**
 
 ```js
 // ✅ Immutable state — undo/redo সহজ
@@ -495,7 +495,7 @@ console.log(history[1]); // { count: 1, name: 'Ali' }
 console.log(state);       // { count: 2, name: 'Ali' }
 ```
 
-**২. Bug prevention — unexpected mutation এড়ানো:**
+**2. Bug prevention — unexpected mutation এড়ানো:**
 
 ```js
 // ❌ Mutable — function অজান্তে caller-এর data বদলায়:
@@ -512,17 +512,22 @@ console.log(myCart.total); // 90 — original বদলে গেছে!
 function addDiscountImmutable(cart) {
   return { ...cart, total: cart.total * 0.9 }; // নতুন object
 }
-console.log(myCart.total); // 100 — অপরিবর্তিত ✅ (নতুন কল থেকে)
+const freshCart = { total: 100, items: ['Book'] };
+const newCart = addDiscountImmutable(freshCart);
+console.log(freshCart.total); // 100 — অপরিবর্তিত ✅
+console.log(newCart.total);   // 90
 ```
 
-**৩. Concurrent safety — Node.js async code-এ:**
+**3. Concurrent safety — Node.js async code-এ:**
 
 ```js
 // ❌ Shared mutable state — async-এ race condition:
 let sharedData = { requests: 0 };
 
 async function handleRequest() {
-  sharedData.requests++; // ❌ multiple async handlers একই object মিউটেট
+  const current = sharedData.requests;  // read
+  await saveLog();                      // ⚠️ এই await-এর সময় অন্য handler চলতে পারে
+  sharedData.requests = current + 1;    // ❌ write — lost update (শুধু sync ++ হলে race হতো না)
 }
 
 // ✅ Immutable — কোনো shared state নেই:
@@ -623,7 +628,7 @@ const bigArray = new Array(100000).fill(0);
 const updatedBig = [...bigArray, 1]; // O(n) time ও memory
 ```
 
-**সমাধান ১ — Structural sharing (Persistent Data Structures):**
+**সমাধান 1 — Structural sharing (Persistent Data Structures):**
 
 ```js
 // Immer.js — mutable syntax-এ immutable update:
@@ -641,7 +646,7 @@ console.log(newState.users[0].score); // 95 ✅
 // Immer internally structural sharing করে — শুধু changed part copy
 ```
 
-**সমাধান ২ — Batch update:**
+**সমাধান 2 — Batch update:**
 
 ```js
 // ❌ প্রতি step-এ নতুন object:

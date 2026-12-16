@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'Async Programming'
 ---
 
-## 📌 21. What are callbacks in Node.js, and what is callback hell?
+## 📌 14. What are callbacks in Node.js, and what is callback hell?
 
 **Callback** হলো এমন একটি function যেটাকে argument হিসেবে অন্য একটি function-এ pass করা হয়, এবং সেই function তার কাজ শেষ করার পরে এটিকে execute করে। Node.js-এ যেহেতু সবকিছু **asynchronous** এবং **non-blocking**, তাই callback হলো asynchronous operations handle করার সবচেয়ে পুরনো এবং মৌলিক পদ্ধতি।
 
@@ -87,7 +87,7 @@ fs.readFile("file.txt", "utf8", function (err, data) {
     console.error("File পড়তে সমস্যা হয়েছে:", err);
     return;
   }
-  // error না থাকলে data নিয়ে কাজ করো
+  // error না থাকলে data নিয়ে কাজ করুন
   console.log(data);
 });
 ```
@@ -162,13 +162,13 @@ delayAsync(2000).then((msg) => console.log(msg));
 
 > **গুরুত্বপূর্ণ নোট:** `util.promisify` শুধুমাত্র **error-first callback convention** follow করা functions-এ কাজ করে। যদি কোনো library ভিন্ন pattern ব্যবহার করে, তাহলে manually Promise wrap করতে হবে।
 
-## 📌 22. What are Promises in Node.js, and how do they work?
+## 📌 15. What are Promises in Node.js, and how do they work?
 
 **Promise** হলো একটি object যেটি একটি asynchronous operation-এর ভবিষ্যৎ completion বা failure-কে represent করে। সহজ ভাষায়, এটি একটি "প্রতিশ্রুতি" — হয় কাজটি সফলভাবে শেষ হবে, নয়তো কোনো error দেবে।
 
 **Promise-এর তিনটি State**
 
-```
+```text
 pending  ──→  fulfilled (resolve হয়েছে)
          ──→  rejected  (error হয়েছে)
 ```
@@ -315,13 +315,19 @@ step1()
 
 // ✅ সঠিক — specific error handling
 step1()
-  .then(() => step2())
-  .catch((err) => {
-    console.error("step2-এ সমস্যা:", err);
-    throw err; // re-throw করে পরের .catch()-এও পাঠানো যায়
-  })
-  .then(() => step3())
-  .catch((err) => console.error("step3-এ সমস্যা:", err));
+  .then(() =>
+    step2().catch((err) => {
+      console.error("step2-এ সমস্যা:", err);
+      throw err; // re-throw করে পরের .catch()-এও পাঠানো যায়
+    }),
+  )
+  .then(() =>
+    step3().catch((err) => {
+      console.error("step3-এ সমস্যা:", err);
+      throw err;
+    }),
+  )
+  .catch(() => {}); // উপরে log হয়ে গেছে — chain থামানো হলো, step2 fail করলে step3 চলবে না
 ```
 
 **Pitfall ৪: `.catch()` ছাড়াই chain শেষ করা**
@@ -331,7 +337,7 @@ step1()
 getUserFromDB(userId).then((user) => processUser(user));
 // .catch() নেই!
 
-// ✅ সবসময় .catch() দিয়ে শেষ করো
+// ✅ সবসময় .catch() দিয়ে শেষ করুন
 getUserFromDB(userId)
   .then((user) => processUser(user))
   .catch((err) => console.error("Error:", err));
@@ -348,7 +354,7 @@ async function fetchData() {
   });
 }
 
-// ✅ পরিষ্কার — শুধু async/await ব্যবহার করো
+// ✅ পরিষ্কার — শুধু async/await ব্যবহার করুন
 async function fetchData() {
   const user = await getUserFromDB(userId);
   return user;
@@ -425,16 +431,16 @@ app.use((err, req, res, next) => {
 });
 ```
 
-> **Node.js v15+ থেকে:** Unhandled Promise rejection হলে Node.js automatically process crash করে। তাই `unhandledRejection` handler রাখা production-এ অপরিহার্য।
+> **Node.js v15+ থেকে:** Unhandled Promise rejection হলে Node.js automatically process crash করে। `unhandledRejection` handler register করলে এই default crash আর হয় না — তাই handler-টি শুধু last-resort logging-এর জন্য রাখুন এবং এর ভেতরে নিজেই `process.exit(1)` করুন।
 
 ---
 
-## 📌 23. What is `async/await`, and how does it simplify asynchronous code?
+## 📌 16. What is `async/await`, and how does it simplify asynchronous code?
 
 `async/await` হলো JavaScript-এর একটি syntax যা Promise-based asynchronous code কে synchronous code-এর মতো দেখতে ও পড়তে সাহায্য করে।
 
 - **`async`** keyword দিয়ে একটি function declare করলে সেটি সবসময় একটি Promise return করে।
-- **`await`** keyword শুধুমাত্র `async` function-এর ভেতরে ব্যবহার করা যায়। এটি একটি Promise resolve হওয়া পর্যন্ত execution pause করে রাখে এবং resolved value টি return করে।
+- **`await`** keyword শুধুমাত্র `async` function-এর ভেতরে ব্যবহার করা যায় (ব্যতিক্রম: ES module-এ top-level `await` চলে)। এটি একটি Promise resolve হওয়া পর্যন্ত execution pause করে রাখে এবং resolved value টি return করে।
 
 **আগে Promise chain দিয়ে লিখতে হতো:**
 
@@ -557,7 +563,7 @@ const [user, posts] = await Promise.all([fetchUser(), fetchPosts()]);
 
 ---
 
-## 📌 24. What is the difference between `setTimeout`, `setInterval`, and `setImmediate`?
+## 📌 17. What is the difference between `setTimeout`, `setInterval`, and `setImmediate`?
 
 তিনটিই asynchronous code schedule করার জন্য ব্যবহৃত হয়, কিন্তু এদের কাজ করার ধরন আলাদা।
 
@@ -583,7 +589,7 @@ clearInterval(id);
 ```
 
 **`setImmediate(fn)`** _(Node.js only)_
-Current event loop iteration-এর I/O callback শেষ হওয়ার পরপরই, কিন্তু `setTimeout`-এর আগে callback টি execute করে। Browser-এ এটি available নেই।
+Current event loop iteration-এর I/O (poll) phase শেষ হওয়ার পরপরই (check phase-এ) callback টি execute করে। কোনো I/O callback-এর ভেতর থেকে schedule করলে এটি `setTimeout(fn, 0)`-এর আগে চলার guarantee আছে; top-level code-এ এই order নিশ্চিত নয়। Browser-এ এটি available নেই।
 
 ```js
 setImmediate(() => {
@@ -598,7 +604,7 @@ setImmediate(() => {
 | কতবার চলে  | একবার             | বারবার            | একবার          |
 | delay      | নির্দিষ্ট ms      | নির্দিষ্ট ms      | কোনো delay নেই |
 | কোথায় চলে | Browser + Node.js | Browser + Node.js | শুধু Node.js   |
-| Queue      | macrotask         | macrotask         | check phase    |
+| Queue      | macrotask (timers phase) | macrotask (timers phase) | macrotask (check phase) |
 
 ---
 
@@ -669,11 +675,13 @@ console.log("2: sync end");
 
 **Event loop-এ execution order:**
 
-```
+```text
 Synchronous Code
       ↓
-Microtask Queue  ← queueMicrotask(), Promise.then()
+nextTick Queue   ← process.nextTick()  [Node.js only, Promise microtask-এর আগে]
       ↓
+Microtask Queue  ← queueMicrotask(), Promise.then()
+      ↓          (প্রতিটি macrotask callback-এর পরেও এই দুটো queue খালি করা হয়)
 Macrotask Queue  ← setTimeout(), setInterval()
       ↓
 Check Phase      ← setImmediate()  [Node.js only]
@@ -684,7 +692,7 @@ Check Phase      ← setImmediate()  [Node.js only]
 
 ---
 
-## 📌 25. How do you run async operations in parallel vs sequentially?
+## 📌 18. How do you run async operations in parallel vs sequentially?
 
 সংক্ষেপে — dependency আছে কিনা সেটাই মূল বিবেচ্য বিষয়:
 
@@ -717,7 +725,7 @@ async function loadDependent() {
 }
 ```
 
-বিস্তারিত pattern (`Promise.all`, `Promise.allSettled`, `Promise.race`, concurrency limiting) নিচে ২৭ নম্বর প্রশ্নে আলোচনা করা হয়েছে।
+বিস্তারিত pattern (`Promise.all`, `Promise.allSettled`, `Promise.race`, concurrency limiting) নিচে ২০ নম্বর প্রশ্নে আলোচনা করা হয়েছে।
 
 :::info 🔗 Related Questions
 
@@ -727,7 +735,7 @@ async function loadDependent() {
 - How do you limit concurrency when running many async operations in parallel (e.g., `p-limit`)?
 :::
 
-## 📌 26. What is the `async` module, and when is it useful?
+## 📌 19. What is the `async` module, and when is it useful?
 
 `async` হলো একটি popular third-party Node.js library যা complex asynchronous control flow — যেমন series, parallel, waterfall, queue — সহজে manage করার জন্য utility function সরবরাহ করে।
 
@@ -821,7 +829,7 @@ async.parallel(
 
 ---
 
-## 📌 27. How do you handle parallel asynchronous operations in Node.js?
+## 📌 20. How do you handle parallel asynchronous operations in Node.js?
 
 Node.js-এ parallel async operation handle করার সবচেয়ে সহজ এবং modern উপায় হলো `Promise.all()`, `Promise.allSettled()`, বা `Promise.race()` ব্যবহার করা।
 
@@ -958,7 +966,7 @@ const data = await runInBatches(urls, 5, (url) =>
 
 ---
 
-## 📌 28. What is an EventEmitter in Node.js?
+## 📌 21. What is an EventEmitter in Node.js?
 
 `EventEmitter` হলো Node.js-এর `events` module-এর একটি core class যা event-driven programming pattern implement করে। এটি দিয়ে custom event তৈরি করা যায়, সেই event-এ listener (callback) register করা যায়, এবং পরে event emit করলে সব listener গুলো automatically execute হয়।
 
@@ -1036,7 +1044,7 @@ emitter.emit("connection", socket2); // ❌ আর চলবে না
 
 ### ⚠️ What is a memory leak risk with EventEmitters?
 
-`EventEmitter`-এ default হিসেবে একটি event-এ সর্বোচ্চ **10টি** listener register করা যায়। এর বেশি হলে Node.js warning দেয়। কিন্তু আসল সমস্যা হলো — `on()` দিয়ে listener add করে পরে `off()` দিয়ে remove না করলে সেই listener এবং এর সাথে সংশ্লিষ্ট সব object memory-তে আটকে থাকে, Garbage Collector সেগুলো free করতে পারে না।
+`EventEmitter`-এ default limit হলো একটি event-এ **10টি** listener। এর বেশি register করা যায় এবং সবগুলোই চলে, কিন্তু Node.js একটি `MaxListenersExceededWarning` দেয় (possible memory leak)। কিন্তু আসল সমস্যা হলো — `on()` দিয়ে listener add করে পরে `off()` দিয়ে remove না করলে সেই listener এবং এর সাথে সংশ্লিষ্ট সব object memory-তে আটকে থাকে, Garbage Collector সেগুলো free করতে পারে না।
 
 **সাধারণ memory leak-এর উদাহরণ:**
 
@@ -1090,7 +1098,7 @@ service.setMaxListeners(20); // warning বন্ধ করা — কিন্�
 
 ---
 
-## 📌 29. How do you handle uncaught exceptions in asynchronous code?
+## 📌 22. How do you handle uncaught exceptions in asynchronous code?
 
 **Synchronous error** সাধারণ `try/catch` দিয়ে ধরা যায়। কিন্তু asynchronous code-এ error handle না করলে সেটি "uncaught" হয়ে পড়ে।
 
@@ -1456,7 +1464,7 @@ async function getUser(req, res, next) {
 
 ---
 
-## 📌 30. What are async hooks in Node.js?
+## 📌 23. What are async hooks in Node.js?
 
 `async_hooks` হলো Node.js-এর একটি built-in module যা asynchronous operation-এর lifecycle track করতে দেয়। প্রতিটি async operation (Promise, setTimeout, fs.readFile ইত্যাদি) তৈরি হওয়া থেকে শেষ হওয়া পর্যন্ত প্রতিটি ধাপে callback execute করা যায়।
 
@@ -1570,7 +1578,7 @@ storage.run({ requestId: "B" }, () => handleRequest());
 
 ---
 
-## 📌 31. What is the `util.promisify` function and how does it work?
+## 📌 24. What is the `util.promisify` function and how does it work?
 
 `util.promisify` হলো Node.js-এর built-in একটি utility function যা **Node.js-এর standard `callback(err, result)` pattern** অনুসরণ করা যেকোনো function কে automatically Promise-based function-এ convert করে।
 
@@ -1589,8 +1597,11 @@ fs.readFile("file.txt", "utf8", (err, data) => {
 const readFile = util.promisify(fs.readFile);
 
 // এখন async/await দিয়ে ব্যবহার করা যাচ্ছে
-const data = await readFile("file.txt", "utf8"); // ✅ অনেক পরিষ্কার
-console.log(data);
+// (CommonJS-এ top-level await চলে না, তাই async function-এ wrap করা হলো)
+(async () => {
+  const data = await readFile("file.txt", "utf8"); // ✅ অনেক পরিষ্কার
+  console.log(data);
+})();
 ```
 
 **`util.promisify` ভেতরে কীভাবে কাজ করে:**

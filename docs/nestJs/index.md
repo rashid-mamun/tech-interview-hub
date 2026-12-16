@@ -12,15 +12,11 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 ## How to use this question bank
 
 1. Core concepts, modules, controllers এবং dependency injection আগে শেষ করুন।
-2. একটি request middleware থেকে pipe, guard, interceptor, handler ও exception filter পর্যন্ত trace করুন।
+2. একটি request middleware থেকে guard, interceptor, pipe, handler, interceptor (response) ও exception filter পর্যন্ত trace করুন।
 3. Authentication, database ও microservice প্রশ্নে security এবং failure behavior উল্লেখ করুন।
 4. প্রতিটি design answer testability, coupling এবং operational cost দিয়ে evaluate করুন।
 
-> **150+ core questions · 420+ follow-up questions · 20 topics**
-> Fixed all bugs, added 7 missing topics, expanded all thin sections, 2–3 follow-ups per question.
-
----
-
+> **148 core questions · 440+ follow-up questions · 20 topics**
 
 ---
 
@@ -113,7 +109,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 17. **How does NestJS handle lazy-loaded modules?**
     - What is `LazyModuleLoader` and when is it useful?
     - How do lazy-loaded modules improve cold start time in serverless deployments?
-    - What are the limitations of lazy-loaded modules (e.g., guards, middleware not auto-applied)?
+    - What are the limitations of lazy-loaded modules (e.g., cannot register controllers/resolvers/gateways, lifecycle hooks not invoked)?
 
 ---
 
@@ -155,7 +151,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
     - How do you serialize nested objects in a response DTO?
 
 25. **How do you handle streaming responses in NestJS?**
-    - How do you pipe a Node.js `ReadableStream` to an HTTP response in a NestJS controller?
+    - How do you pipe a Node.js `Readable` stream to an HTTP response in a NestJS controller?
     - What is `StreamableFile` in NestJS and when do you use it?
     - How do you set the correct `Content-Type` and `Content-Disposition` headers for file downloads?
 
@@ -169,13 +165,13 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
     - What is the difference between constructor injection and property injection in NestJS?
 
 27. **How do you inject a service into a controller?**
-    - What happens at runtime if the service is not marked with `@Injectable`?
+    - What happens at runtime if a service that has its own constructor dependencies is not marked with `@Injectable`?
     - What is the role of the module's `providers` array in making a service injectable?
     - How does TypeScript's `emitDecoratorMetadata` allow NestJS to infer the injection token from the type?
 
 28. **What is the `@Injectable` decorator, and when is it used?**
-    - Can a class without `@Injectable` be injected — and what error do you get if you try?
-    - Why do you need `@Injectable` even on classes that don't inject anything themselves?
+    - Can a class without `@Injectable` be injected — and what goes wrong if it has constructor dependencies (no `design:paramtypes` metadata, so dependencies are `undefined`)?
+    - Is `@Injectable` strictly required on classes that don't inject anything themselves — and why is it still recommended?
     - What is the `scope` option on `@Injectable` and what are its three values?
 
 29. **How do you solve a circular dependency in NestJS?**
@@ -196,7 +192,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 32. **What is the `@Inject` decorator, and when is it needed?**
     - When do you need `@Inject(TOKEN)` instead of relying on TypeScript type inference?
     - How do you use `@Inject` with string or Symbol injection tokens?
-    - Can you use `@Inject` with built-in NestJS providers like `HttpService`?
+    - Can you use `@Inject` with providers from official NestJS packages like `HttpService` (from `@nestjs/axios`)?
 
 33. **How do you test DI in NestJS?**
     - How do you use `Test.createTestingModule` to build an isolated DI container for unit tests?
@@ -205,7 +201,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 
 34. **How do you create an asynchronous provider in NestJS?**
     - How do you use `useFactory` with `async/await` to initialize a provider asynchronously?
-    - What is `registerAsync` on dynamic modules (e.g., `TypeOrmModule.forRootAsync`) and how does it work?
+    - What are the async variants of dynamic modules (`forRootAsync` / `registerAsync`, e.g., `TypeOrmModule.forRootAsync`, `JwtModule.registerAsync`) and how do they work?
     - What are the use cases for async providers (database connection, remote config fetch)?
 
 ---
@@ -215,7 +211,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 35. **What is a provider in NestJS?**
     - What types of values can be a NestJS provider (class, value, factory, alias)?
     - How is a provider different from a plain TypeScript class?
-    - What is an injection token and how do you define a custom one using `InjectionToken`?
+    - What is an injection token and how do you define a custom one (a string, a `Symbol`, or a class/abstract class; `InjectionToken` is only a type, not a class)?
 
 36. **What is the difference between a service and a repository in NestJS?**
     - How do you structure services and repositories in a clean architecture (service calls repo, controller calls service)?
@@ -345,7 +341,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
     - How do you inject NestJS services into a custom async validator?
 
 59. **What is the `transform: true` option on `ValidationPipe` and why is it important?**
-    - How does `transform: true` automatically convert query string numbers from string to `number` type?
+    - How does `transform: true` convert query string numbers from string to `number` type (primitive params automatically; DTO properties need `@Type()` or `enableImplicitConversion`)?
     - How do you use `@Type(() => Number)` from `class-transformer` with `transform: true`?
     - What are the risks of enabling `transform: true` without strict DTO definitions?
 
@@ -414,7 +410,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 
 71. **What is the Prisma schema file and how do you define models in it?**
     - How do you define a model, fields, relations, and enums in `schema.prisma`?
-    - What is the `@id`, `@unique`, `@default`, and `@relation` directive in Prisma schema?
+    - What are the `@id`, `@unique`, `@default`, and `@relation` attributes in Prisma schema?
     - How do you define a one-to-many and many-to-many relation in Prisma?
 
 72. **How do you run Prisma migrations in NestJS?**
@@ -506,7 +502,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
     - What are the security risks of using `origin: '*'` in production?
 
 88. **What is CSRF protection and how do you implement it in NestJS?**
-    - How do you use the `csurf` middleware with NestJS and Express?
+    - How do you add CSRF middleware (e.g., `csrf-csrf`; the old `csurf` package is deprecated) to NestJS with Express?
     - When is CSRF protection unnecessary (stateless JWT APIs with no cookies)?
     - What is the `SameSite` cookie attribute and how does it reduce CSRF risk?
 
@@ -574,14 +570,14 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
     - What is the impact of request-scoped providers on throughput and how do you minimize it?
 
 100. **What is caching in NestJS and how do you implement it?**
-     - How do you use `@nestjs/cache-manager` to cache method results in a service?
+     - How do you use `@nestjs/cache-manager` to cache route responses (`CacheInterceptor`) and method results in a service (manual `cache.get`/`cache.set`)?
      - How do you use Redis as the cache store with `cache-manager`?
      - How do you invalidate a specific cache key when data changes?
 
 101. **How do you implement lazy loading in NestJS?**
      - What is `LazyModuleLoader` and how do you use it to load a module on demand?
      - What are the performance benefits of lazy loading in a serverless or large modular app?
-     - What are the limitations (guards, middleware, pipes not automatically applied)?
+     - What are the limitations (cannot register controllers/resolvers/gateways, lifecycle hooks not invoked)?
 
 102. **What is the benefit of using Fastify over Express in NestJS?**
      - What throughput improvements does Fastify provide over Express in benchmarks?
@@ -605,7 +601,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 105. **How do you set up GraphQL in NestJS?**
      - What is the difference between `GraphQLModule.forRoot` with `code-first` and `schema-first` options?
      - How do you integrate `@nestjs/graphql` with Apollo Server vs Mercurius?
-     - How do you enable GraphQL playground and introspection safely in production?
+     - How do you enable the GraphQL IDE (GraphiQL / Apollo Sandbox; the old Playground is removed in Apollo Server 4) and introspection safely in production?
 
 106. **What is a resolver in NestJS GraphQL?**
      - What decorators define a query (`@Query`), mutation (`@Mutation`), and subscription (`@Subscription`) in a resolver?
@@ -628,7 +624,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
      - How do you inject a DataLoader into a resolver and use it in `@ResolveField`?
 
 110. **How do you handle GraphQL subscriptions in NestJS?**
-     - How do you set up `subscriptions-transport-ws` or `graphql-ws` with NestJS?
+     - How do you set up `graphql-ws` (the legacy `subscriptions-transport-ws` is deprecated) with NestJS?
      - How do you use `PubSub` from `graphql-subscriptions` to publish and listen to events?
      - How do you scale GraphQL subscriptions across multiple NestJS instances using Redis PubSub?
 
@@ -648,7 +644,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 
 113. **What is the difference between WebSockets and Server-Sent Events (SSE)?**
      - When would you use SSE over WebSockets in a NestJS application?
-     - How do you implement SSE in NestJS using `@Sse()` and `EventEmitter`?
+     - How do you implement SSE in NestJS using `@Sse()` returning an RxJS `Observable` (e.g., bridged from an `EventEmitter` with `fromEvent`)?
      - What are the connection limits and browser support differences between SSE and WebSockets?
 
 114. **How do you handle WebSocket disconnections in NestJS?**
@@ -657,7 +653,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
      - How do you reconnect clients automatically on the frontend after a disconnection?
 
 115. **How do you scale WebSocket applications in NestJS?**
-     - What is the `@nestjs/platform-socket.io` Redis adapter and how does it enable multi-node WebSocket scaling?
+     - What is the Socket.IO Redis adapter (`@socket.io/redis-adapter` used via a custom `IoAdapter` from `@nestjs/platform-socket.io`) and how does it enable multi-node WebSocket scaling?
      - What is sticky session and when is it required for WebSocket servers behind a load balancer?
      - How do you test WebSocket gateways including connection, message, and disconnect events?
 
@@ -745,7 +741,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 
 130. **How do you implement background job processing in NestJS with BullMQ?**
      - How do you set up `@nestjs/bullmq` with a Redis connection and define a queue?
-     - How do you create a `@Processor` class and handle jobs with `@Process` (or `@OnWorkerEvent`)?
+     - How do you create a `@Processor` class that extends `WorkerHost`, handle jobs in its `process()` method, and listen to events with `@OnWorkerEvent`?
      - How do you handle job retries, backoff, and failed jobs in BullMQ?
 
 131. **How do you monitor BullMQ queues in a NestJS application?**
@@ -778,13 +774,13 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 ## 20. Docker, Deployment, and Scenario-Based Questions
 
 136. **How do you write a Dockerfile for a NestJS application?**
-     - What is the recommended base image for a NestJS production container (`node:20-alpine`)?
+     - What is the recommended base image for a NestJS production container (`node:22-alpine` or `node:24-alpine`; Node 20 is EOL)?
      - How do you use a multi-stage build to compile TypeScript in one stage and run the output in another?
      - Why should you copy `package.json` and install dependencies before copying the rest of the source code?
 
 137. **What is a multi-stage Docker build for NestJS and how does it reduce image size?**
-     - How do you exclude `devDependencies` from the production image using `npm ci --only=production`?
-     - What is the difference between `COPY --from=builder` in multi-stage builds?
+     - How do you exclude `devDependencies` from the production image using `npm ci --omit=dev`?
+     - What is the difference between `COPY --from=builder` and a plain `COPY` in multi-stage builds?
      - How do you run NestJS as a non-root user inside the container for security?
 
 138. **How do you use Docker Compose with a NestJS application?**
@@ -810,7 +806,7 @@ NestJS interview-এ decorator বা CLI command মুখস্থ করা�
 142. **How would you debug a NestJS application crashing in production?**
      - How do you read and interpret NestJS startup logs to find a missing provider or bad config?
      - How do you use distributed tracing (OpenTelemetry) to find the failing request in a NestJS microservice?
-     - What is your process for enabling `DEBUG=*` or verbose NestJS logging without redeploying?
+     - What is your process for enabling verbose NestJS logging (logger levels such as `debug`/`verbose`; Nest does not use `DEBUG=*`) without redeploying?
 
 143. **What would you do if a NestJS API route is returning 500 errors intermittently?**
      - How do you use a global exception filter with structured logging to capture the error context?

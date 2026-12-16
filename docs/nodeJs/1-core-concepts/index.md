@@ -4,7 +4,7 @@ title: 'Node.js Core Concepts'
 ---
 
 ## 1. What is Node.js, and what makes it different from other server-side technologies?
-Node.js হলো একটি **open-source, cross-platform runtime environment** যা browser-এর বাইরে, অর্থাৎ server-এ JavaScript code execute করতে দেয়। এটি Google Chrome-এর **V8 JavaScript Engine** ব্যবহার করে তৈরি, এবং Ryan Dahl ২০০৯ সালে এটি প্রথম release করেন।
+Node.js হলো একটি **open-source, cross-platform runtime environment** যা browser-এর বাইরে, অর্থাৎ server-এ JavaScript code execute করতে দেয়। এটি Google Chrome-এর **V8 JavaScript Engine** ব্যবহার করে তৈরি, এবং Ryan Dahl 2009 সালে এটি প্রথম release করেন।
 
 সহজ কথায় — আগে JavaScript শুধু browser-এ চলত। Node.js আসার পর থেকে JavaScript দিয়ে server-side programming করা সম্ভব হয়েছে।
 
@@ -36,13 +36,13 @@ Node.js-এর সাথে আসে বিশ্বের সবচেয়�
 > Node.js **CPU-intensive tasks** (heavy computation, image processing, machine learning) এর জন্য আদর্শ নয়, কারণ single thread block হয়ে গেলে পুরো application slow হয়ে যেতে পারে। এই ক্ষেত্রে Python বা Java বেশি উপযুক্ত।
 
 ### ⚡ How does Node.js's single-threaded nature impact its performance under high concurrency?
-সাধারণত একটি program চালাতে OS একটি **thread** তৈরি করে। **Multi-threaded** system যেমন Java বা Apache-এ প্রতিটি নতুন request আসলে একটি নতুন thread তৈরি হয়। কিন্তু Node.js সবসময় **একটিমাত্র thread**-এ চলে।
+সাধারণত একটি program চালাতে OS একটি **thread** তৈরি করে। **Multi-threaded** system যেমন Java বা Apache-এ প্রতিটি নতুন request আসলে একটি নতুন thread তৈরি হয়। কিন্তু Node.js-এ JavaScript code সবসময় **একটিমাত্র main thread**-এ চলে।
 
 এখন প্রশ্ন হলো — একটা thread দিয়ে হাজার হাজার user কীভাবে handle করে? 🤔
 
 ### 🎯 মূল রহস্য: Event Loop
 Node.js-এর পুরো concurrency model দাঁড়িয়ে আছে **Event Loop**-এর উপর।
-```
+```text
    ┌─────────────────────────────┐
    │        Your Code            │
    │    (Call Stack এ চলে)       │
@@ -60,7 +60,7 @@ Node.js-এর পুরো concurrency model দাঁড়িয়ে আছ
 ```
 ### 🎡 Event Loop কীভাবে কাজ করে — সহজ উদাহরণ:
 
-ধরো একটি restaurant-এ একজনমাত্র waiter আছে (single thread)।
+ধরুন একটি restaurant-এ একজনমাত্র waiter আছে (single thread)।
 - সে order নেয় → রান্নাঘরে দেয় (I/O task শুরু)
 - রান্না হওয়ার **অপেক্ষায় দাঁড়িয়ে থাকে না**
 - অন্য table-এ চলে যায় order নিতে
@@ -86,20 +86,20 @@ console.log('এই line আগেই চলে যাবে!'); // এটা �
 ```
 
 ### 🚀 High Concurrency-তে কী হয়?
-ধরো **১০,০০০ simultaneous request** এলো, সবাই database থেকে data চাইছে।
+ধরুন **10,000 simultaneous request** এলো, সবাই database থেকে data চাইছে।
 
 Java/PHP (Multi-threaded) approach:
-```
+```text
 Request 1  → Thread 1 তৈরি → DB query → অপেক্ষা → Response
 Request 2  → Thread 2 তৈরি → DB query → অপেক্ষা → Response
 Request 3  → Thread 3 তৈরি → DB query → অপেক্ষা → Response
 ...
 Request 10000 → Thread 10000 → ❌ Memory শেষ! Crash!
 ```
-প্রতিটি thread প্রায় **1-2MB RAM** নেয় → ১০,০০০ thread = ~**10-20GB RAM** 😱
+প্রতিটি thread প্রায় **~1MB RAM** (stack) নেয় → 10,000 thread = ~**10GB RAM** 😱
 
 **Node.js (Single-threaded) approach:**
-```
+```text
 Request 1  ──┐
 Request 2  ──┤
 Request 3  ──┼──→ Event Loop → সব DB query একসাথে পাঠাল
@@ -111,7 +111,7 @@ Request 10000┘
 
 ### ⚙️ Libuv — আসল কাজ যে করে
 Node.js single-threaded হলেও behind the scenes **libuv** library একটি **Thread Pool** রাখে (default: 4 threads)।
-```
+```text
 Node.js Main Thread (Event Loop)
         │
         ▼
@@ -122,7 +122,7 @@ Node.js Main Thread (Event Loop)
    (File system, DNS, Crypto)
 ```
 - **Network I/O** (HTTP, database) → OS-এর async mechanism ব্যবহার করে, thread pool লাগে না
-- **File I/O, DNS lookup** → libuv-এর thread pool ব্যবহার করে
+- **File I/O, `dns.lookup()`, crypto (`pbkdf2`, `scrypt` ইত্যাদি), zlib** → libuv-এর thread pool ব্যবহার করে
 
 তাই বলা ঠিক না যে Node.js "সম্পূর্ণ" single-threaded — **JavaScript execution** single-threaded, কিন্তু **I/O operations** internally multi-threaded।
 
@@ -143,9 +143,9 @@ app.get('/calculate', (req, res) => {
 
 | সমস্যা | সমাধান |
 |---|---|
-| Heavy computation | **Worker Threads** ব্যবহার করো |
-| Multiple CPU cores ব্যবহার | **Cluster Module** দিয়ে multiple process তৈরি করো |
-| External CPU task | আলাদা **Microservice**-এ পাঠাও |
+| Heavy computation | **Worker Threads** ব্যবহার করুন |
+| Multiple CPU cores ব্যবহার | **Cluster Module** দিয়ে multiple process তৈরি করুন |
+| External CPU task | আলাদা **Microservice**-এ পাঠান |
 
 > Node.js single-threaded হওয়া সত্ত্বেও **Event Loop + Non-Blocking I/O** এর কারণে high concurrency-তে অত্যন্ত ভালো perform করে — **যতক্ষণ CPU-intensive কাজ না থাকে।**
 
@@ -159,14 +159,14 @@ JavaScript engine (যেমন V8) সবার আগে source code টি �
 
 **Tokenization / Lexing:** Code কে ছোট ছোট অর্থপূর্ণ অংশে (token) ভাগ করে।
 
-```
+```text
 let x = 10 + 5;
 Tokens: [let] [x] [=] [10] [+] [5] [;]
 ```
 
 **AST (Abstract Syntax Tree) তৈরি:** Token গুলো দিয়ে একটি tree structure তৈরি হয় যা code-এর logical structure represent করে।
 
-```
+```text
       Assignment
       /        \
     'x'       BinaryExpr
@@ -182,7 +182,7 @@ Syntax error থাকলে এই ধাপেই ধরা পড়ে।
 
 JavaScript কে বলা হয় **interpreted language**, কিন্তু আধুনিক engines (V8, SpiderMonkey) আসলে **JIT (Just-In-Time) compilation** ব্যবহার করে।
 
-```
+```text
 Source Code
     ↓
    AST
@@ -193,6 +193,8 @@ Bytecode (Ignition interpreter — দ্রুত শুরু করার জ
     ↓
 Optimized Machine Code (TurboFan compiler — দ্রুত চালানোর জন্য)
 ```
+
+> নোট: আধুনিক V8-এ Ignition ও TurboFan-এর মাঝে **Sparkplug** (baseline) ও **Maglev** (mid-tier) compiler-ও আছে; উপরের ছবিটি সরলীকৃত।
 
 যদি optimized code-এর assumption ভুল হয় (যেমন variable-এর type হঠাৎ বদলে গেলে), তাহলে **deoptimization** হয় এবং আবার bytecode-এ ফিরে যায়।
 
@@ -248,7 +250,7 @@ function main() {
 main();
 ```
 
-```
+```text
 Call Stack এর অবস্থা:
 ধাপ 1:        ধাপ 2:        ধাপ 3:        ধাপ 4:        ধাপ 5:
 ┌────────┐    ┌────────┐    ┌──────────┐   ┌────────┐    ┌────────┐
@@ -271,7 +273,7 @@ infinite(); // RangeError: Maximum call stack size exceeded
 
 #### 🗄️ ধাপ ৫ — Memory: Heap এবং Stack
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │              Memory Layout               │
 │  ┌──────────────┐   ┌────────────────┐  │
@@ -284,7 +286,7 @@ infinite(); // RangeError: Maximum call stack size exceeded
 └─────────────────────────────────────────┘
 ```
 
-**Stack** — fixed size, fast access। Primitive value (`number`, `string`, `boolean`) এবং object-এর reference এখানে থাকে।
+**Stack** — fixed size, fast access। Primitive value (`number`, `string`, `boolean`) এবং object-এর reference এখানে থাকে (সরলীকৃত model — V8-এ string ও বড়/decimal number আসলে heap-এ থাকে)।
 
 **Heap** — dynamic size। Object, array, function এর actual data এখানে থাকে।
 
@@ -350,12 +352,12 @@ counter(); // 3
 
 JavaScript single-threaded হলেও async কাজ করতে পারে **Event Loop**-এর মাধ্যমে।
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
-│                    JavaScript Engine                  │
+│                    JavaScript Runtime                 │
 │                                                      │
 │   ┌─────────────┐        ┌──────────────────────┐   │
-│   │ Call Stack  │        │      Web APIs         │   │
+│   │ Call Stack  │        │   Web / Node APIs     │   │
 │   │             │  call  │  (setTimeout, fetch,  │   │
 │   │   main()    │───────▶│   DOM events, etc.)   │   │
 │   │             │        └──────────┬───────────┘   │
@@ -379,14 +381,14 @@ JavaScript single-threaded হলেও async কাজ করতে পার�
 ```js
 console.log('1');              // Call Stack — এখনই
 
-fetch('/api/data')             // Web API-তে পাঠানো হলো
+fetch('https://jsonplaceholder.typicode.com/todos/1') // Web/Node API-তে পাঠানো হলো
   .then(res => res.json())
   .then(data => {
-    console.log('4', data);    // Microtask Queue — পরে
+    console.log('4', data);    // Microtask — কিন্তু network response আসার পরে
   });
 
 setTimeout(() => {
-  console.log('5');            // Macrotask Queue — সবার শেষে
+  console.log('5');            // Macrotask — network response-এর আগেই চলে
 }, 0);
 
 Promise.resolve().then(() => {
@@ -395,14 +397,15 @@ Promise.resolve().then(() => {
 
 console.log('2');              // Call Stack — এখনই
 
-// Output: 1 → 2 → 3 → 4 → 5
+// Output: 1 → 2 → 3 → 5 → 4
+// (fetch-এর .then microtask, কিন্তু network response আসার পরেই queue-তে ঢোকে)
 ```
 
 ---
 
 ### 🖼️ সব কিছু একসাথে — Complete Picture
 
-```
+```text
 Source Code
     │
     ▼
@@ -470,7 +473,7 @@ printSquare(5);
 
 Program শুরু হলেই Global Execution Context stack-এ যোগ হয়। সব function declaration memory-তে চলে যায় (hoisting)।
 
-```
+```text
 ┌───────────────────────┐
 │  Global Execution     │
 │  Context              │
@@ -484,7 +487,7 @@ Program শুরু হলেই Global Execution Context stack-এ যোগ �
 **ধাপ ২ — `printSquare(5)` call:**
 নতুন Execution Context তৈরি হয়ে stack-এ push হয়। নিজস্ব local variable (`n = 5`, `sq = undefined`) তৈরি হয়।
 
-```
+```text
 ┌───────────────────────┐
 │  printSquare          │
 │  n = 5                │
@@ -498,7 +501,7 @@ Program শুরু হলেই Global Execution Context stack-এ যোগ �
 **ধাপ ৩ — `square(5)` call:**
 `printSquare`-এর ভেতর থেকে `square` call হলো। নতুন frame push হলো।
 
-```
+```text
 ┌───────────────────────┐
 │  square               │
 │  n = 5                │
@@ -516,7 +519,7 @@ Program শুরু হলেই Global Execution Context stack-এ যোগ �
 **ধাপ ৪ — `multiply(5, 5)` call:**
 `square`-এর ভেতর থেকে `multiply` call হলো।
 
-```
+```text
 ┌───────────────────────┐
 │  multiply             │
 │  a = 5, b = 5         │  ← TOP: এখন এটি চলছে
@@ -537,7 +540,7 @@ Program শুরু হলেই Global Execution Context stack-এ যোগ �
 **ধাপ ৫ — `multiply` return করলো (25):**
 `return a * b` execute হলো। `multiply`-এর frame pop হলো। Return value `square`-এর `result` variable-এ গেল।
 
-```
+```text
 ┌───────────────────────┐
 │  square               │
 │  n = 5                │
@@ -555,7 +558,7 @@ Program শুরু হলেই Global Execution Context stack-এ যোগ �
 **ধাপ ৬ — `square` return করলো (25):**
 `square`-এর frame pop হলো। Return value `printSquare`-এর `sq` variable-এ গেল।
 
-```
+```text
 ┌───────────────────────┐
 │  printSquare          │
 │  n = 5                │
@@ -568,7 +571,7 @@ Program শুরু হলেই Global Execution Context stack-এ যোগ �
 
 **ধাপ ৭ — `console.log(25)` call এবং শেষ:**
 
-```
+```text
 ┌───────────────────────┐     ┌───────────────────────┐
 │  console.log          │     │                       │
 │  value = 25           │ →   │  Global Execution     │
@@ -593,7 +596,7 @@ function greet(name) {
 greet('Alice');
 ```
 
-```
+```text
 ┌──────────────────────────────────────────┐
 │         greet() Execution Context        │
 │                                          │
@@ -669,7 +672,7 @@ Event Loop একটি নির্দিষ্ট cycle-এ ঘোরে। �
 **🔵 Phase 1: Timers**:
 
 `setTimeout()` এবং `setInterval()`-এর যেসব callback-এর delay সময় পার হয়ে গেছে, সেগুলো এই phase-এ execute হয়।
-> ⚠️ মনে রাখো — timer সবসময় exact time-এ চলে না, বরং "কমপক্ষে এতটুকু সময় পরে" চলে।
+> ⚠️ মনে রাখুন — timer সবসময় exact time-এ চলে না, বরং "কমপক্ষে এতটুকু সময় পরে" চলে।
 
 ```javascript
 console.log('Start');
@@ -686,7 +689,7 @@ console.log('End');
 ```
 
 **Output:**
-```
+```text
 Start
 End
 Timer 1 — 0ms
@@ -712,15 +715,15 @@ Timer 2 — 100ms
 1. নতুন **I/O events** fetch করে এবং সাথে সাথে execute করে
 2. যদি কোনো কাজ না থাকে, তাহলে এখানে **wait/block** করে থাকে
 
-```
+```text
 Poll Phase Logic:
 ─────────────────
 যদি Poll Queue তে callback আছে?
-   → সব callback execute করো
+   → সব callback execute করে
 যদি Poll Queue খালি?
-   → setImmediate() আছে? → Check Phase এ যাও
-   → Timer ready আছে?    → Timer Phase এ যাও
-   → না হলে?             → নতুন I/O event-এর জন্য wait করো
+   → setImmediate() আছে? → Check Phase এ যায়
+   → Timer ready আছে?    → Timer Phase এ যায়
+   → না হলে?             → নতুন I/O event-এর জন্য wait করে
 ```
 
 ```javascript
@@ -752,7 +755,7 @@ fs.readFile('data.txt', () => {
 ```
 
 **Output:**
-```
+```text
 setImmediate
 setTimeout
 ```
@@ -809,7 +812,7 @@ console.log('6. Synchronous আবার');
 ```
 
 **Output:**
-```
+```text
 1. Synchronous
 6. Synchronous আবার
 5. nextTick
@@ -828,13 +831,14 @@ console.log('6. Synchronous আবার');
 │  2. process.nextTick()                          │
 │  3. Promise Microtasks (.then, async/await)     │
 │  4. setTimeout / setInterval (Timer phase)      │
-│  5. setImmediate (Check phase)                  │
-│  6. I/O Callbacks (Poll phase)                  │
+│  5. I/O Callbacks (Poll phase)                  │
+│  6. setImmediate (Check phase)                  │
 │  7. Close Callbacks                             │
 └─────────────────────────────────────────────────┘
 ```
 
 > Event Loop হলো Node.js-এর **traffic controller** — সে নির্ধারণ করে কোন callback কখন চলবে। Microtasks সবার আগে, তারপর phase-by-phase চলে। এই পুরো mechanism-এর কারণেই Node.js single thread হয়েও লক্ষ লক্ষ request handle করতে পারে।
+
 ---
 ## ⚖️ 4. What is the difference between microtasks and macrotasks?
 JavaScript-এ সব asynchronous কাজ **একই queue-এ** রাখলে priority manage করা কঠিন হয়ে যেত। তাই দুটো আলাদা queue আছে
@@ -853,7 +857,7 @@ JavaScript-এ সব asynchronous কাজ **একই queue-এ** রাখ�
 এটি বোঝার জন্য আগে event loop-এর structure জানতে হবে।
 **Event loop-এর structure:**
 
-```
+```text
 ┌─────────────────────────────┐
 │       Synchronous Code       │  ← সবার আগে (Call Stack)
 └──────────────┬──────────────┘
@@ -870,7 +874,7 @@ JavaScript-এ সব asynchronous কাজ **একই queue-এ** রাখ�
                │ খালি হলে
                ▼
 ┌─────────────────────────────┐
-│  Macrotask Queue (একটি মাত্র)│  ← setTimeout, setInterval, I/O
+│ Macrotask Queues (phase-wise)│  ← setTimeout, setInterval, I/O
 └──────────────┬──────────────┘
                │ একটি task শেষে আবার microtask check
                ▼
@@ -905,17 +909,17 @@ JavaScript-এ সব asynchronous কাজ **একই queue-এ** রাখ�
 ---
 
 ### 🏆 কীভাবে Execute হয় — The Golden Rule:
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                                                             │
-│   1. একটি Macrotask execute করো                            │
+│   1. একটি Macrotask execute করুন                           │
 │              ↓                                             │
-│   2. Microtask Queue সম্পূর্ণ খালি করো                    │
+│   2. Microtask Queue সম্পূর্ণ খালি করুন                   │
 │      (process.nextTick আগে, তারপর Promise)                 │
 │              ↓                                             │
-│   3. পরের Macrotask নাও                                    │
+│   3. পরের Macrotask নিন                                    │
 │              ↓                                             │
-│   4. আবার Microtask Queue খালি করো                         │
+│   4. আবার Microtask Queue খালি করুন                        │
 │              ↓                                             │
 │          (চলতেই থাকে...)                                   │
 │                                                             │
@@ -955,7 +959,7 @@ console.log('🔴 1. Script end');
 ```
 
 **Output:**
-```
+```text
 🟢 1. Script start
 🔴 1. Script end
 ⚡ 2. nextTick
@@ -966,7 +970,7 @@ console.log('🔴 1. Script end');
 ⏰ 7. setTimeout 2
 ```
 
-> ⚠️ Note: `setTimeout 1` এবং `setTimeout 2` এর order **guaranteed না** (same delay হলে)।
+> ⚠️ Note: same delay-এর `setTimeout` গুলো তৈরি হওয়ার ক্রমেই (FIFO) চলে — তাই `setTimeout 1` সবসময় `setTimeout 2`-এর আগে।
 `setTimeout 1` চলার পরে, `setTimeout 2` চলার **আগেই** তার ভেতরের Promise চলে গেছে — কারণ Macrotask-এর মাঝেও Microtask Queue চেক হয়।
 
 ---
@@ -976,7 +980,7 @@ console.log('🔴 1. Script end');
 
 **Node.js-এ execution order:**
 
-```
+```text
 Synchronous Code
       ↓
 process.nextTick Queue    ← সর্বোচ্চ priority
@@ -1046,7 +1050,7 @@ console.log('B');         // call stack-এ সরাসরি
 
 **Browser-এ (তুলনার জন্য):**
 
-- HTML specification অনুযায়ী **nested** `setTimeout` call-এ (৫ বারের বেশি nesting) minimum delay `4ms` প্রযোজ্য হয়; প্রথম কয়েকটা call-এ এই নিয়ম প্রযোজ্য হয় না। এই নিয়মটা Node.js-এর জন্য নয়, শুধু browser environment-এর জন্য।
+- HTML specification অনুযায়ী **nested** `setTimeout` call-এ (5 বারের বেশি nesting) minimum delay `4ms` প্রযোজ্য হয়; প্রথম কয়েকটা call-এ এই নিয়ম প্রযোজ্য হয় না। এই নিয়মটা Node.js-এর জন্য নয়, শুধু browser environment-এর জন্য।
 
 **`setTimeout(fn, 0)`-এর practical use case:**
 
@@ -1093,7 +1097,7 @@ myFunc();
 console.log('B. myFunc() call এর পরে');
 ```
 **Output:**
-```
+```text
 1. Start
 A. async function শুরু
 B. myFunc() call এর পরে

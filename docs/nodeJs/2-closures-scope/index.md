@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'Closures and Scope'
 ---
 
-## 1. What is lexical scope in JavaScript?
+## 30. What is lexical scope in JavaScript?
 
 **Lexical scope** মানে হলো — একটি variable কোথায় **access** করা যাবে, সেটা নির্ধারিত হয় সেই variable টি **code-এ কোথায় লেখা হয়েছে** তার উপর ভিত্তি করে, **runtime**-এ কোথায় call হচ্ছে তার উপর নয়।
 
@@ -72,7 +72,7 @@ counter(); // 3
 
 JavaScript **engine** code **execute** করার আগে দুটি ধাপে কাজ করে:
 
-```
+```text
 Source Code
     ↓
 ┌─────────────────────────────────────┐
@@ -124,7 +124,7 @@ let b = 10;     // TDZ (Temporal Dead Zone)-এ থাকে
 
 **Scope chain** হলো একটি সংযুক্ত **chain** যা দিয়ে JavaScript **variable** খোঁজে — প্রথমে **current scope**, না পেলে **outer scope**, তারপর আরও উপরে — যতক্ষণ না **global scope** পর্যন্ত পৌঁছায়।
 
-```
+```text
 ┌──────────────────────────────┐
 │       Global Scope           │  ← সবচেয়ে উপরে
 │   globalVar = "I'm global"   │
@@ -165,7 +165,7 @@ outer();
 
 #### Variable Resolution-এর ক্রম:
 
-```
+```text
 inner scope → outer scope → global scope → ReferenceError ❌
 ```
 
@@ -228,7 +228,7 @@ paintWall();
 console.log(color); // "red" — global এখনো অপরিবর্তিত
 ```
 
-## 2. What is a closure and how does it work?
+## 31. What is a closure and how does it work?
 
 **Closure** হলো এমন একটি **function** যেটি তার **outer (lexical) scope**-এর **variables**গুলো মনে রাখে — এমনকি সেই outer function-এর **execution** শেষ হয়ে যাওয়ার পরেও।
 
@@ -258,7 +258,7 @@ remembers(); // কিন্তু তবুও Output: "আমি outer-এর 
 
 এটি সম্ভব হয় কারণ JavaScript **engine** প্রতিটি **function** তৈরির সময় সেই function-এর সাথে একটি **`[[Environment]]`** (internal hidden property) যুক্ত করে দেয়। এই **`[[Environment]]`**-এ সেই function-এর **lexical scope**-এর **reference** সংরক্ষিত থাকে।
 
-```
+```text
 Function Object তৈরি হওয়ার সময়:
 ┌────────────────────────────────────┐
 │         inner (Function Object)    │
@@ -296,9 +296,9 @@ greetRahim(); // Hello, Rahim!
 
 ### What happens to variables after the outer function returns?
 
-সাধারণত কোনো **function** তার execution শেষ করলে তার **local variables** গুলো **Call Stack** থেকে সরিয়ে **Garbage Collected** হয়। কিন্তু **closure**-এর ক্ষেত্রে এই নিয়মের ব্যতিক্রম ঘটে।
+সাধারণত কোনো **function** তার execution শেষ করলে তার **local variables** গুলো **Call Stack** থেকে সরে যায় (stack frame pop হয়; heap-এর object হলে পরে **Garbage Collected** হয়)। কিন্তু **closure**-এর ক্ষেত্রে এই নিয়মের ব্যতিক্রম ঘটে।
 
-```
+```text
 সাধারণ ক্ষেত্রে (closure ছাড়া):
 ──────────────────────────────────────────────
 outer() call হলো
@@ -307,14 +307,14 @@ local variable তৈরি হলো (Stack-এ)
     ↓
 outer() return করলো
     ↓
-local variable → ❌ Garbage Collected (মুছে যায়)
+local variable → ❌ stack frame-এর সাথে মুছে যায়
 
 
 Closure-এর ক্ষেত্রে:
 ──────────────────────────────────────────────
 outer() call হলো
     ↓
-local variable তৈরি হলো (Heap-এ move হয়)
+local variable তৈরি হলো (শুরু থেকেই Heap-এর Context-এ — engine parse time-এ জানে এটি captured)
     ↓
 inner function টি [[Environment]]-এ variable-এর reference রাখলো
     ↓
@@ -360,7 +360,7 @@ JavaScript **engine** দুটি জায়গায় data রাখে:
 
 #### Closure-এর Memory Model:
 
-```
+```text
 CALL STACK                    HEAP MEMORY
 ──────────────────            ─────────────────────────────────────
 │ Global Context │            │                                   │
@@ -400,7 +400,7 @@ fn = null; // ← reference সরিয়ে দিলাম
 
 > ⚠️ **Memory Leak সতর্কতা:** Closure অপ্রয়োজনীয়ভাবে বড় data ধরে রাখলে **memory leak** হতে পারে। Reference সরিয়ে দিলে **Garbage Collector** সেই memory মুক্ত করে।
 
-## 3. What are real-world use cases of closures?
+## 32. What are real-world use cases of closures?
 
 ### How are closures used in data privacy (encapsulation)?
 
@@ -560,7 +560,7 @@ buttons.forEach(({ id, label }) => {
 
 ```javascript
 // Search input-এ প্রতিটি keystroke-এ API call না করে
-// user টাইপ থামার পর একটিই call করো
+// user টাইপ থামার পর একটিই call করুন
 function debounce(fn, delay) {
   let timeoutId; // closure-এ থাকে — প্রতিটি call-এ shared
 
@@ -588,7 +588,7 @@ debouncedSearch("node");     // timer শুরু → 500ms পরে চলে
 // API call: searching for "node" ← শুধু একটিই!
 ```
 
-## 4. Closures in Loops — Common Pitfalls
+## 33. Closures in Loops — Common Pitfalls
 
 ### `var` কেন Loop-এ Async Code-এ ভুল করে?
 
@@ -620,7 +620,7 @@ for (var i = 0; i < 3; i++) {
 
 কারণটা হলো **closure + var-এর function scope** এর সমন্বয়:
 
-```
+```text
 Loop চলার সময় কী হচ্ছে:
 ─────────────────────────────────────────────────────
 i = 0 → setTimeout register হলো (1000ms পরে চলবে)
@@ -637,7 +637,7 @@ Callback 3 চলে → console.log(i) → i এখন 3 → "3"
 
 তিনটি **callback** তিনটি আলাদা `i` দেখছে না — সব কটি **একই `i` variable**-এর **reference** ধরে আছে। এবং যখন callback চলে, ততক্ষণে `i` এর মান `3` হয়ে গেছে।
 
-```
+```text
 Memory-তে var দিয়ে:
 ┌─────────────────────────────────────────┐
 │           Function/Global Scope         │
@@ -669,7 +669,7 @@ for (let i = 0; i < 3; i++) {
 
 #### Memory-তে `let` কীভাবে কাজ করে:
 
-```
+```text
 let দিয়ে — প্রতিটি iteration-এ নতুন binding:
 ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
 │ Iteration 0  │  │ Iteration 1  │  │ Iteration 2  │
@@ -711,7 +711,7 @@ for (var i = 0; i < 3; i++) {
 
 #### IIFE কীভাবে কাজ করে — Step by Step:
 
-```
+```text
 i = 0:  IIFE(0) চলে → capturedI = 0 → setTimeout register (capturedI = 0 মনে আছে)
 i = 1:  IIFE(1) চলে → capturedI = 1 → setTimeout register (capturedI = 1 মনে আছে)
 i = 2:  IIFE(2) চলে → capturedI = 2 → setTimeout register (capturedI = 2 মনে আছে)
@@ -722,7 +722,7 @@ Callback 1 → capturedI = 1 → "1"
 Callback 2 → capturedI = 2 → "2"
 ```
 
-```
+```text
 Memory-তে IIFE দিয়ে:
 ┌────────────────────┐
 │ var i (shared)     │  i → 0 → 1 → 2 → 3
@@ -738,13 +738,13 @@ Memory-তে IIFE দিয়ে:
   (নিজস্ব scope)   (নিজস্ব scope)   (নিজস্ব scope)
 ```
 
-## 5. How can closures cause memory leaks?
+## 34. How can closures cause memory leaks?
 
 **Memory leak** হলো এমন পরিস্থিতি যেখানে **Garbage Collector** memory মুক্ত করতে পারে না — কারণ সেই memory-র দিকে এখনও একটি **reference** আছে, যদিও সেটির আর কোনো প্রয়োজন নেই।
 
 Closure স্বাভাবিকভাবেই outer scope-এর variable-এর **reference** ধরে রাখে। যদি সেই **reference** অপ্রয়োজনীয়ভাবে দীর্ঘস্থায়ী হয়, তখনই **memory leak** হয়।
 
-```
+```text
 সাধারণ GC (Garbage Collection):
 ──────────────────────────────────────
 function run() {
@@ -781,5 +781,11 @@ function processData() {
 }
 
 const fn = processData();
-fn(); // 1000000 ← কাজ করছে, কিন্তু 1 million object এখনো memory-তে!
+fn(); // 1000000 ← কাজ করছে, কিন্তু 1 million slot-এর পুরো array এখনো memory-তে!
+// (fill() একই object-এর reference দিয়ে ভরে — তাই object একটিই, reference 1 million)
+
+// ✅ Fix — শুধু দরকারি value capture করুন:
+// const len = bigData.length; return () => len;  → bigData GC হতে পারে
 ```
+
+> **Unused variable:** একই scope-এর সব closure V8-এ একটি shared Context ব্যবহার করে — তাই কোনো এক closure যে variable ব্যবহার করে, সেটি অন্য (যে ব্যবহার করে না) closure বেঁচে থাকলেও memory-তে থেকে যায়।

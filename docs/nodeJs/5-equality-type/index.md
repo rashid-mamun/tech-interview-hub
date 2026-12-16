@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'Equality and Type'
 ---
 
-## 1. What is the difference between `==` and `===`?
+## 43. What is the difference between `==` and `===`?
 
 | | `==` (Loose Equality) | `===` (Strict Equality) |
 |---|---|---|
@@ -29,10 +29,10 @@ console.log(null === undefined); // false — আলাদা type
 
 `==` ব্যবহার করলে JavaScript **Abstract Equality Comparison Algorithm** follow করে:
 
-```
-Rule 1: একটি boolean হলে → number-এ convert করো
-Rule 2: একটি string, অন্যটি number হলে → string কে number-এ convert করো
-Rule 3: একটি object, অন্যটি primitive হলে → object.valueOf() বা toString() call করো
+```text
+Rule 1: একটি boolean হলে → number-এ convert করুন
+Rule 2: একটি string, অন্যটি number হলে → string কে number-এ convert করুন
+Rule 3: একটি object, অন্যটি primitive হলে → object.valueOf() বা toString() call করুন
 Rule 4: null == undefined → সবসময় true (অন্য কিছুর সাথে false)
 Rule 5: NaN == যেকোনো কিছু → সবসময় false (নিজের সাথেও false!)
 ```
@@ -136,7 +136,7 @@ null  == ''    // false
 
 ---
 
-## 2. What is type coercion in JavaScript?
+## 44. What is type coercion in JavaScript?
 
 **Type coercion** হলো JavaScript-এর automatic (বা manual) একটি data type-কে অন্য type-এ convert করার process। JavaScript **dynamically typed** language, তাই বিভিন্ন operation-এ এটি স্বয়ংক্রিয়ভাবে হয়।
 
@@ -253,7 +253,7 @@ console.log(obj == 42);   // true — default hint → valueOf()
 // []          → ''
 // [1,2,3]     → '1,2,3'
 // {}          → '[object Object]'
-// Symbol('x') → TypeError (cannot convert)
+// Symbol('x') → TypeError (implicit, যেমন '' + sym); তবে String(sym) → 'Symbol(x)'
 ```
 
 ---
@@ -303,7 +303,7 @@ parseFloat('12.3.4') // 12.3 — stops at second dot
 
 ---
 
-## 3. What are truthy and falsy values?
+## 45. What are truthy and falsy values?
 
 JavaScript-এ প্রতিটি value-এরই একটি **inherent boolean** আছে — `if`, `while`, `&&`, `||`, `!` — যেকোনো boolean context-এ সেই value `true` বা `false` হিসেবে কাজ করে।
 
@@ -311,10 +311,10 @@ JavaScript-এ প্রতিটি value-এরই একটি **inherent boo
 
 ### List all falsy values
 
-JavaScript-এ মাত্র **৮টি falsy value** আছে — বাকি সবকিছু truthy:
+JavaScript-এ মাত্র **8টি falsy value** আছে — বাকি সবকিছু truthy (একমাত্র legacy ব্যতিক্রম browser-এর `document.all`, নিচে Edge case 7 দেখুন):
 
 ```js
-// ৮টি falsy value:
+// 8টি falsy value:
 if (false)        {} // ❌ boolean false
 if (0)            {} // ❌ number zero
 if (-0)           {} // ❌ negative zero
