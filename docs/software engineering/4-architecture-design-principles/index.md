@@ -156,7 +156,7 @@ flowchart TD
 **Common Layers:**
 
 1. **Presentation Layer (UI Layer)** — user এর সাথে সরাসরি interact করে; UI, forms, views এখানে থাকে
-2. **Business Logic Layer (Application/Service Layer)** — মূল business rule এবং logic এখানে implement হয়
+2. **Business Logic Layer (Application/Service Layer)** — মূল business rule এবং logic এখানে implement হয় (অনেক design-এ উপরের diagram-এর মতো Application layer ও Business/Domain layer আলাদা রাখা হয়)
 3. **Data Access Layer (Persistence Layer)** — database এর সাথে communicate করে, data retrieve/store করে
 4. **Database Layer** — actual data storage
 
@@ -164,7 +164,9 @@ flowchart TD
 
 ### What is the difference between a 3-tier architecture and an n-tier architecture?
 
-**3-Tier Architecture** হলো layered architecture এর সবচেয়ে সাধারণ এবং classic রূপ, যেখানে ঠিক **তিনটি layer** থাকে:
+**Layer vs Tier:** Layer হলো code-এর **logical** ভাগ; Tier হলো **physical** deployment unit (আলাদা machine/process)। একাধিক layer একই tier-এ চলতে পারে।
+
+**3-Tier Architecture** হলো layered architecture এর সবচেয়ে সাধারণ এবং classic রূপ, যেখানে ঠিক **তিনটি tier** থাকে:
 1. **Presentation Tier** — client-side UI (browser, mobile app)
 2. **Application/Logic Tier** — server-side business logic (application server)
 3. **Data Tier** — database server
@@ -195,7 +197,7 @@ flowchart LR
 
 **MVC** হলো একটি architectural pattern, যা একটি application কে তিনটি আলাদা, interconnected component এ ভাগ করে:
 
-- **Model** — application এর **data এবং business logic** handle করে। Database এর সাথে interact করে, data validate করে, এবং business rule implement করে। এটি View বা Controller সম্পর্কে কিছুই জানে না
+- **Model** — application এর **data এবং business logic** handle করে। Database এর সাথে interact করে, data validate করে, এবং business rule implement করে। এটি concrete View বা Controller class-এর উপর নির্ভর করে না; data বদলালে শুধু registered observer (View)-দের notify করে
 - **View** — **presentation/UI layer**, যা user কে data দেখায়। এটি শুধু data render করে, কোনো business logic এখানে থাকে না
 - **Controller** — User এর **input গ্রহণ** করে (যেমন button click, form submit), Model কে প্রয়োজনীয় data update করতে বলে, এবং তারপর সঠিক View render করার নির্দেশ দেয়। এটি Model এবং View এর মধ্যে **middleman** হিসেবে কাজ করে
 
@@ -372,6 +374,8 @@ class UserController {
 
 সঠিক approach হবে এই কাজ গুলোকে আলাদা আলাদা class/layer এ ভাগ করা: `UserValidator` (validation), `UserRepository` (database access), `EmailService` (notification), এবং `UserController` শুধু এই সবগুলোকে coordinate করবে।
 
+---
+
 ## 30. What does DRY (Don't Repeat Yourself) mean, and what problems can violating it cause?
 
 ```mermaid
@@ -497,7 +501,9 @@ Extensibility যোগ করার একটি cost আছে (development ti
 
 **সংক্ষেপে:** সবচেয়ে ভালো approach হলো — **"as simple as possible, but not simpler"** (Einstein এর একটি বিখ্যাত উক্তির অনুপ্রেরণায়)। অর্থাৎ simplicity কে default হিসেবে ধরে নেওয়া, এবং extensibility শুধুমাত্র তখনই যোগ করা, যখন এর জন্য **concrete, justified প্রয়োজন** থাকে — speculative future-proofing না করে।
 
-## 32. SOLID Principles কী এবং প্রতিটি Letter কী বোঝায়
+---
+
+## 32. SOLID Principles কী এবং প্রতিটি Letter কী বোঝায়?
 
 ```mermaid
 flowchart TD

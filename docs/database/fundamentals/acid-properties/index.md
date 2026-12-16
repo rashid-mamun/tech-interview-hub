@@ -32,6 +32,7 @@ Atomicity নিশ্চিত করে যে একটি transaction-এর
 ডাটাবেস সাধারণত **Undo Logs** বা **Rollback Segments** ব্যবহার করে। যদি transaction-এর মাঝপথে কোনো এরর বা সিস্টেম ক্র্যাশ হয়, তবে ডাটাবেস Undo log ব্যবহার করে আগের অবস্থায় (previous valid state) ফিরে যায়।
 
 ```sql
+-- PostgreSQL/SQL Server-style; MySQL-এ START TRANSACTION বা BEGIN
 BEGIN TRANSACTION;
 
 -- Step 1: Sender-এর একাউন্ট থেকে ১০০০ টাকা কাটা
@@ -104,7 +105,7 @@ Durability গ্যারান্টি দেয় যে সফল `COMMIT`-�
 BEGIN TRANSACTION;
 INSERT INTO orders (order_id, amount) VALUES (999, 50.00);
 COMMIT;
--- Commit কমান্ড এক্সিকিউট হওয়ার মানে হলো ডেটা এখন ডিস্কে (Disk) সুরক্ষিত।
+-- Commit কমান্ড এক্সিকিউট হওয়ার মানে হলো transaction-এর log (WAL/redo) এখন ডিস্কে (Disk) সুরক্ষিত; data page পরে flush হতে পারে।
 -- সিস্টেম ক্র্যাশ করলেও রিস্টার্টের পর এই অর্ডারটি ডাটাবেসে পাওয়া যাবে।
 
 ```
@@ -122,7 +123,7 @@ ACID transaction failure ও concurrency-এর মধ্যেও declared inva
 #### 2. Business Rule Enforcement:
 
 প্রতিটি ব্যবসার নিজস্ব কিছু নিয়ম থাকে যেমন: ইনভেন্টরি 0-এর নিচে নামবে না।
-- **কেন দরকার:** **Consistency** নিশ্চিত করে যে ডাটাবেস প্রোগ্রামার বা ইউজারের কোনো ভুল ইনপুট গ্রহণ করবে না যা সিস্টেমের মূল নিয়ম ভঙ্গ করে।
+- **কেন দরকার:** **Consistency** নিশ্চিত করে যে ডাটাবেস প্রোগ্রামার বা ইউজারের এমন কোনো ভুল ইনপুট গ্রহণ করবে না যা declared constraint (PK, FK, CHECK) ভঙ্গ করে; database-এ encode না করা rule application-কে enforce করতে হয়।
 - **প্রভাব:** এটি ডাটাবেসকে একটি "Valid State" থেকে আরেকটি "Valid State"-এ নিয়ে যায়।
 
 #### 3. Concurrent User Support
@@ -130,7 +131,7 @@ ACID transaction failure ও concurrency-এর মধ্যেও declared inva
 আজকের দিনে একটি অ্যাপ বা ওয়েবসাইট একই সময়ে হাজার হাজার মানুষ ব্যবহার করে।
 
 - **কেন দরকার:** যদি **Isolation** না থাকত, তবে দুজন ইউজার একই সাথে কোনো ট্রেনের শেষ টিকিটটি বুক করার চেষ্টা করলে সিস্টেম দুজনেই টিকিট দিয়ে দিত (Double Booking)।
-- **প্রভাব:** এটি কনকারেন্ট ইউজারদের লেনদেনকে এমনভাবে আলাদা রাখে যেন তারা একজন একজন করে কাজ করছে, ফলে ডেটা ওভারল্যাপ বা ভুল হওয়ার ঝুঁকি থাকে না।
+- **প্রভাব:** এটি কনকারেন্ট ইউজারদের লেনদেনকে এমনভাবে আলাদা রাখে যেন তারা একজন একজন করে কাজ করছে, ফলে (উপযুক্ত isolation level বা locking থাকলে) ডেটা ওভারল্যাপ বা ভুল হওয়ার ঝুঁকি থাকে না।
 
 #### 4. System Reliability
 

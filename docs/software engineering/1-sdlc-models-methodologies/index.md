@@ -46,6 +46,19 @@ Testing সফলভাবে সম্পন্ন হওয়ার পর so
 **vi. Maintenance**
 Deployment এর পরও software এর কাজ শেষ হয় না। এই phase-এ bug fixes, updates, performance improvements, এবং নতুন feature addition করা হয় প্রয়োজন অনুযায়ী।
 
+### Software maintenance-এর types
+
+Deployment-এর পর change-এর কারণ অনুযায়ী maintenance চার ধরনের (IEEE/ISO 14764 classification)।
+
+| Type | কী করে | Example |
+|---|---|---|
+| **Corrective** | Production-এ ধরা পড়া bug/defect ঠিক করে | Interest calculation-এ rounding bug fix |
+| **Adaptive** | পরিবর্তিত environment (OS, platform, law/regulation, third-party API)-এর সাথে system মানিয়ে নেয় | নতুন VAT rule বা নতুন Android version support |
+| **Perfective** | User-এর নতুন চাহিদা অনুযায়ী feature যোগ বা performance/usability improve করে | Report-এ নতুন filter যোগ, slow query optimize |
+| **Preventive** | ভবিষ্যৎ সমস্যা এড়াতে maintainability বাড়ায় (refactoring, documentation update) | Complex legacy module refactor, dead code সরানো |
+
+**Exam trap:** সবচেয়ে বেশি maintenance effort যায় **perfective**-এ (Lientz & Swanson-এর study অনুযায়ী প্রায় 50%), corrective-এ নয়; আর environment/platform change মানে adaptive, bug fix নয়।
+
 ### Phase মানে strict handoff না
 
 একজন developer requirements বুঝতে গিয়ে ambiguity ধরতে পারে। QA test করতে গিয়ে missing rule ধরতে পারে। তাই healthy team-এ সবাই quality নিয়ে কাজ করে, যদিও ownership আলাদা।
@@ -121,7 +134,7 @@ Result:         clearer requirement before production bug.
 - পুরনো CMM-এ Level 2-এর নাম ছিল **Repeatable** এবং Level 4-এর নাম **Managed**; CMMI-তে এগুলো যথাক্রমে **Managed** ও **Quantitatively Managed**
 - **Staged vs Continuous representation:** Staged-এ পুরো organization একটি maturity level (1–5) পায়; Continuous-এ প্রতিটি process area আলাদাভাবে capability level পায়, যাতে organization নিজের priority অনুযায়ী নির্দিষ্ট area improve করতে পারে
 
-**Exam trap:** CMM/CMMI তৈরি করেছে SEI (Carnegie Mellon), ISO বা IEEE নয়; level সংখ্যা 5, এবং "statistical/quantitative control" মানে Level 4, "continuous improvement" মানে Level 5 — CMM-এর "Repeatable" আর CMMI-এর "Managed" একই Level 2।
+**Exam trap:** CMM/CMMI তৈরি করেছে SEI (Carnegie Mellon), ISO বা IEEE নয় (বর্তমানে CMMI পরিচালনা করে CMMI Institute/ISACA); level সংখ্যা 5, এবং "statistical/quantitative control" মানে Level 4, "continuous improvement" মানে Level 5 — CMM-এর "Repeatable" আর CMMI-এর "Managed" একই Level 2।
 
 ---
 
@@ -295,7 +308,7 @@ Spiral Model-এ risk management টা কোনো আলাদা বা opti
 
 ### How many "loops" or iterations does the Spiral model typically involve, and what activities happen in each?
 
-Spiral Model-এ কোনো fixed সংখ্যক loop নির্ধারিত নেই — project এর size, complexity, এবং risk এর উপর ভিত্তি করে loop এর সংখ্যা কম-বেশি হতে পারে। তবে সাধারণত একটি typical project-এ **4 থেকে 6টি loop** দেখা যায়। প্রতিটি loop-এর মধ্যে সাধারণত চারটি quadrant বা activity থাকে:
+Spiral Model-এ কোনো fixed সংখ্যক loop নির্ধারিত নেই — project এর size, complexity, এবং risk এর উপর ভিত্তি করে loop এর সংখ্যা কম-বেশি হতে পারে, অর্থাৎ loop সংখ্যা **risk-driven** (project manager প্রতি loop-এর risk দেখে ঠিক করেন)। প্রতিটি loop-এর মধ্যে সাধারণত চারটি quadrant বা activity থাকে:
 
 **Quadrant 1: Objectives Determination (Planning)**
 এই ধাপে সেই particular iteration এর জন্য objectives, requirements, এবং alternative solutions চিহ্নিত করা হয়। Constraints (cost, schedule, resource) ও নির্ধারণ করা হয়।
@@ -484,7 +497,7 @@ Scrum Sprint-এ Definition of Done পূরণ করা usable increment ত�
 **5. Prioritization Flexibility**
 Agile এর **Product Backlog** সবসময় dynamic — নতুন priority আসলে সহজেই top এ নিয়ে আসা যায়, পুরোনো বা কম গুরুত্বপূর্ণ item গুলো পিছিয়ে দেওয়া যায়। এটি rapidly changing business environment এর জন্য অত্যন্ত উপযোগী।
 
-**তুলনামূলক ব্যাখ্যা:** Iterative model ও কিছুটা flexibility দেয়, কিন্তু Agile এ change management টা অনেক বেশি **formalized এবং structured** (যেমন: Scrum এর Sprint Planning, Backlog Grooming, Daily Standup) — যা frequent change কে systematic ভাবে handle করতে সাহায্য করে। অন্যদিকে Waterfall এবং Spiral উভয়েই তুলনামূলক rigid, এবং বারবার requirement change হলে এই দুই model এ significant rework এবং cost overrun এর ঝুঁকি অনেক বেশি।
+**তুলনামূলক ব্যাখ্যা:** Iterative model ও কিছুটা flexibility দেয়, কিন্তু Agile এ change management এর একটি **built-in cadence** থাকে (যেমন: Scrum এর Sprint Planning, Product Backlog Refinement, Daily Scrum) — যা frequent change কে systematic ভাবে handle করতে সাহায্য করে। অন্যদিকে Waterfall এবং Spiral উভয়েই তুলনামূলক rigid, এবং বারবার requirement change হলে এই দুই model এ significant rework এবং cost overrun এর ঝুঁকি অনেক বেশি।
 
 ---
 

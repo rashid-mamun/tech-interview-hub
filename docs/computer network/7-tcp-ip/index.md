@@ -16,6 +16,8 @@ title: 'TCP/IP'
 
 প্রতিটা layer-এর আলাদা কাজ আছে — একটা আরেকটার উপর নির্ভর করে।
 
+Note: ছবিতে ARP Internet layer-এ দেখানো হয়েছে (Forouzan-এর মতো); RFC 1122 অনুযায়ী ARP link (Network Access) layer-এর অংশ — exam-এ বইয়ের convention মিলিয়ে উত্তর দিন।
+
 ### প্রতিটি Layer কী করে?
 
 #### Layer 1 — Network Access Layer (সবার নিচে)
@@ -233,6 +235,7 @@ IP-এর একটা গুরুত্বপূর্ণ বৈশিষ্�
 ```text
 Ethernet MTU = 1500 bytes
 আপনার datagram = 4000 bytes (20 B header + 3980 B data) → ধরে না!
+(ধরে নেওয়া: 4000 B হলো header সহ পুরো datagram — তাই data 3980 B; UDP chapter-এ 4000 B কে payload ধরা হয়েছে)
 প্রতি fragment-এ সর্বোচ্চ data = 1500 − 20 = 1480 bytes
 
 IP ভেঙে ফেলে:
@@ -357,6 +360,42 @@ TCP হলো একটি Reliable বা অত্যন্ত নির্ভ
 1. **Acknowledgment (ACK):** সেন্ডার (Sender) কোনো ডেটা প্যাকেট পাঠানোর পর রিসিভার (Receiver) সেটি ঠিকঠাক রিসিভ করলে, তার প্রমাণ হিসেবে ফিরতি একটি ছোট মেসেজ পাঠায়, যাকে ACK বলে।
 2. **Retransmission:** সেন্ডার প্যাকেট পাঠানোর পর একটি টাইমার (Timer) অন করে রাখে। যদি নির্দিষ্ট সময়ের মধ্যে রিসিভারের কাছ থেকে কোনো ACK না আসে, তখন সেন্ডার ধরে নেয় যে প্যাকেটটি মাঝপথে হারিয়ে গেছে। ফলে সে স্বয়ংক্রিয়ভাবে ওই প্যাকেটটি আবার রিট্রান্সমিট বা পুনরায় পাঠায়।
 
+### How does TCP estimate RTT and set the retransmission timeout (RTO)?
+
+Timer খুব ছোট হলে অপ্রয়োজনীয় retransmission হয়, খুব বড় হলে loss ধরতে দেরি হয়। তাই TCP মাপা RTT থেকে RTO হিসাব করে (RFC 6298):
+
+- **SampleRTT:** একটি segment পাঠানো থেকে তার ACK আসা পর্যন্ত মাপা সময় (একবারে একটি unACKed segment মাপা হয়)।
+- **EstimatedRTT** = (1 − α) · EstimatedRTT + α · SampleRTT, α = 0.125 (EWMA — নতুন sample-এর weight কম)।
+- **DevRTT** = (1 − β) · DevRTT + β · |SampleRTT − EstimatedRTT|, β = 0.25 (RTT কতটা ওঠানামা করে)।
+- **RTO** = EstimatedRTT + 4 · DevRTT।
+- **Initial RTO** = 1 s (RFC 6298); Linux-এ minimum RTO প্রায় 200 ms।
+
+Worked numerical (EstimatedRTT = 100 ms, DevRTT = 10 ms ধরে; RFC 6298 অনুযায়ী DevRTT আগে পুরোনো EstimatedRTT দিয়ে update):
+
+```text
+Sample 1: SampleRTT = 120 ms
+  DevRTT       = 0.75 × 10 + 0.25 × |120 − 100|     = 12.5 ms
+  EstimatedRTT = 0.875 × 100 + 0.125 × 120          = 102.5 ms
+  RTO          = 102.5 + 4 × 12.5                    = 152.5 ms
+
+Sample 2: SampleRTT = 80 ms
+  DevRTT       = 0.75 × 12.5 + 0.25 × |80 − 102.5|  = 15 ms
+  EstimatedRTT = 0.875 × 102.5 + 0.125 × 80         = 99.6875 ms
+  RTO          = 99.6875 + 4 × 15                    = 159.6875 ms
+
+Sample 3: SampleRTT = 140 ms
+  DevRTT       = 0.75 × 15 + 0.25 × |140 − 99.6875| ≈ 21.33 ms
+  EstimatedRTT = 0.875 × 99.6875 + 0.125 × 140      ≈ 104.73 ms
+  RTO          ≈ 104.73 + 4 × 21.33                  ≈ 190.04 ms
+```
+
+#### Karn's algorithm
+
+- Retransmit করা segment-এর ACK এলে বোঝা যায় না সেটা প্রথম transmission-এর না retransmission-এর — তাই **retransmitted segment থেকে SampleRTT নেওয়া হয় না**।
+- Timeout হলে **RTO দ্বিগুণ** হয় (exponential backoff: 1 s → 2 s → 4 s ...); নতুন (non-retransmitted) segment-এর valid ACK এলে আবার formula দিয়ে RTO হিসাব হয়।
+
+**Exam trap:** RTO = EstimatedRTT + 4 · DevRTT (2 · বা 1 · নয়); α = 1/8, β = 1/4। Kurose-এর বইয়ে আগে EstimatedRTT update করে নতুন মান দিয়ে DevRTT হিসাব হয় — প্রশ্নে যে order দেওয়া আছে সেটাই মানতে হবে। Retransmitted segment-এর RTT বাদ (Karn), timeout-এ RTO double।
+
 ### What is the sliding window protocol in TCP?
 
 TCP-তে প্রতিটি packet পাঠানোর পর ACK-এর জন্য অপেক্ষা করলে কী হয়?
@@ -373,6 +412,8 @@ Sender:  [Seg 1] ————→
 প্রতিবার পাঠিয়ে বসে থাকো — network বেশিরভাগ সময় খালি!
 এটা অনেক ধীর ❌
 ```
+
+Note: এই section-এর "ACK 1, ACK 2" textbook ARQ-এর মতো segment নম্বর দিয়ে লেখা (segment-level)। আসল TCP-তে ACK byte-level: ACK = পরের প্রত্যাশিত byte-এর sequence number।
 
 এই সমস্যার সমাধান হলো **Sliding Window Protocol** — একসাথে অনেকগুলো packet পাঠাও, ACK-এর জন্য বসে থেকো না।
 
@@ -658,14 +699,14 @@ Routing হলো IP-এর সবচেয়ে জটিল কাজ। এ�
 
 ```text
 Router-এর Routing Table:
-┌─────────────────┬───────────────┬───────────┬────────┐
-│ Destination     │ Subnet Mask   │ Next Hop  │ Interface│
-├─────────────────┼───────────────┼───────────┼────────┤
-│ 192.168.1.0     │ /24           │ directly  │ eth0   │
-│ 10.0.0.0        │ /8            │ 203.1.1.1 │ eth1   │
-│ 172.16.0.0      │ /16           │ 203.1.1.2 │ eth1   │
-│ 0.0.0.0         │ /0 (default)  │ 103.45.1.1│ eth2   │
-└─────────────────┴───────────────┴───────────┴────────┘
+┌─────────────────┬───────────────┬────────────┬───────────┐
+│ Destination     │ Subnet Mask   │ Next Hop   │ Interface │
+├─────────────────┼───────────────┼────────────┼───────────┤
+│ 192.168.1.0     │ /24           │ directly   │ eth0      │
+│ 10.0.0.0        │ /8            │ 203.1.1.1  │ eth1      │
+│ 172.16.0.0      │ /16           │ 203.1.1.2  │ eth1      │
+│ 0.0.0.0         │ /0 (default)  │ 103.45.1.1 │ eth2      │
+└─────────────────┴───────────────┴────────────┴───────────┘
 
 Packet আসলো destination: 10.5.3.2
 → 10.0.0.0/8 match করে → 203.1.1.1-এ পাঠাও
@@ -986,7 +1027,9 @@ BGP decision process (উপর থেকে নিচে):
 5. Origin type                 → IGP > EGP > incomplete
 6. MED (metric)                → কম = ভালো
 7. eBGP over iBGP              → external = ভালো
-8. Router ID                   → কম = tiebreaker
+8. Lowest IGP metric to next hop → কাছের exit = ভালো
+9. Oldest eBGP route           → পুরোনো (stable) = ভালো
+10. Router ID                  → কম = tiebreaker
 
 Business policy এখানে অনেক গুরুত্বপূর্ণ:
 "আমার competitor-এর AS দিয়ে traffic যাবে না"
@@ -1043,7 +1086,7 @@ flowchart LR
 
 ### What is a socket and how is one created programmatically?
 সকেট হলো একটি প্রোগ্রামিং ইন্টারফেস বা API, যা দিয়ে অপারেটিং সিস্টেম নেটওয়ার্ক কমিউনিকেশন হ্যান্ডেল করে।
-- প্রোগ্রামিংয়ে সকেট তৈরি করতে (যেমন পাইথনে) `socket()` ফাংশন কল করতে হয়। এরপর সার্ভারে সেটিকে `bind()` করে নির্দিষ্ট পোর্টে লিসেন (`listen()`) করানো হয়, আর ক্লায়েন্টের ক্ষেত্রে সেটিতে সার্ভারের আইপি ও পোর্ট দিয়ে `connect()` করতে হয়।
+- প্রোগ্রামিংয়ে সকেট তৈরি করতে (যেমন পাইথনে) `socket()` ফাংশন কল করতে হয়। এরপর সার্ভারে সেটিকে `bind()` করে নির্দিষ্ট পোর্টে লিসেন (`listen()`) করানো হয় এবং `accept()` দিয়ে প্রতিটি নতুন ক্লায়েন্ট কানেকশন গ্রহণ করা হয় (socket → bind → listen → accept), আর ক্লায়েন্টের ক্ষেত্রে সেটিতে সার্ভারের আইপি ও পোর্ট দিয়ে `connect()` করতে হয়।
 
 ### Why do we need ports in TCP/IP communication?
 কম্পিউটার একসাথে অনেকগুলো কাজ করে। আপনি একই সাথে ব্রাউজার দিয়ে ওয়েব সার্ফিং করছেন, আবার স্পটিফাইতে গান শুনছেন, আবার গেম খেলছেন। যখন বাইরে থেকে ডাটা কম্পিউটারে আসে, তখন কম্পিউটারকে বুঝতে হবে এই ডেটা কোন অ্যাপ্লিকেশনের জন্য এসেছে। পোর্ট নাম্বারগুলো দেখেই কম্পিউটার সঠিক ডেটাকে সঠিক অ্যাপ্লিকেশনের কাছে পৌঁছে দেয়। পোর্ট না থাকলে ইন্টারনেটে মাল্টিটাস্কিং করা সমস্যা হতো।

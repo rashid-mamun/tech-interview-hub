@@ -371,7 +371,7 @@ resource "aws_db_instance" "main" {
 ```
 
 - **Environment variable/CI secrets দিয়ে injection**: CI/CD pipeline-এ secret কে environment variable হিসেবে রাখা (GitHub Actions Secrets, GitLab CI Variables), যেটা apply করার সময় IaC tool-এ inject করা হয়, code-এ কখনো plaintext আকারে থাকে না।
-- **`.gitignore`/state file encryption**: State file-এ (Terraform state) অনেক সময় sensitive value plaintext-এ থেকে যেতে পারে — তাই state file remote backend-এ (যেমন S3 + encryption) রাখা, এবং কখনো local state file version control-এ commit না করা।
+- **`.gitignore`/state file encryption**: State file-এ (Terraform state) অনেক সময় sensitive value plaintext-এ থেকে যেতে পারে — তাই state file remote backend-এ (যেমন S3 + encryption) রাখা, এবং কখনো local state file version control-এ commit না করা। (উপরের `data` source দিয়ে পড়া password-ও state-এ plaintext থাকে; RDS-এ `manage_master_user_password = true` দিলে RDS নিজেই Secrets Manager-এ password manage করে, state-এ যায় না।)
 - **Separate secrets-only module/workflow**: কিছু team secret-related resource (যেমন initial admin password) কে সাধারণ IaC apply flow থেকে আলাদা করে রাখে, যাতে secret rotation সাধারণ infrastructure change-এর সাথে mix না হয়ে যায়।
 
 ---
@@ -448,7 +448,7 @@ graph LR
 
 - **Asynchronous replication**: Primary region-এ write হওয়ার পর, সেই change অন্য region-এ asynchronously (কিছুটা delay সহ) propagate করা হয় — cross-region network latency বেশি বলে synchronous replication করলে write latency অনেক বেড়ে যায়, তাই বেশিরভাগ multi-region system eventual consistency মেনে নেয়।
 - **Conflict resolution strategy (active-active-এর ক্ষেত্রে)**: যদি দুইটা region একই data একই সময়ে ভিন্নভাবে update করে, conflict resolve করার জন্য strategy দরকার — যেমন **last-write-wins** (timestamp দেখে সাম্প্রতিকটা রাখা), **vector clocks** (এটা conflict detect করে — কোন দুইটা update concurrent তা ধরে — কিন্তু নিজে resolve করে না, resolve করতে তখনও merge logic লাগে), বা application-specific merge logic (যেমন CRDT — Conflict-free Replicated Data Type)।
-- **Database-native multi-region feature ব্যবহার করা**: অনেক modern database built-in multi-region replication দেয় — যেমন DynamoDB Global Tables, Cosmos DB, CockroachDB, Spanner — এগুলো replication ও conflict handling অনেকাংশে নিজে থেকেই করে (DynamoDB Global Tables/Cosmos DB conflict resolve করে, যেমন last-writer-wins; আর Spanner/CockroachDB consensus-based synchronous replication দিয়ে strong consistency দেয়, তাই conflict তৈরিই হতে দেয় না)।
+- **Database-native multi-region feature ব্যবহার করা**: অনেক modern database built-in multi-region replication দেয় — যেমন DynamoDB Global Tables, Cosmos DB, CockroachDB, Spanner — এগুলো replication ও conflict handling অনেকাংশে নিজে থেকেই করে (DynamoDB Global Tables/Cosmos DB conflict resolve করে, default-এ last-writer-wins — DynamoDB Global Tables-এ এখন optional multi-region strong consistency mode-ও আছে; আর Spanner/CockroachDB consensus-based synchronous replication দিয়ে strong consistency দেয়, তাই conflict তৈরিই হতে দেয় না)।
 - **Read replica নিকটতম region থেকে সার্ভ করা**: সব write একটা primary region-এ পাঠিয়ে, read-heavy traffic-কে user-এর কাছের region-এর read replica থেকে সার্ভ করা — এতে write consistency সহজ থাকে, অথচ read latency কমে।
 
 ### How do you handle DNS failover for multi-region deployments?

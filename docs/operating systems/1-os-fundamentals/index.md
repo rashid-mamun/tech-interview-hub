@@ -148,7 +148,7 @@ flowchart TB
 | উদাহরণ           | Windows, Ubuntu, macOS                                    | VMware ESXi, Xen, Hyper-V, VirtualBox                                   |
 
 
-ধরো একটি **বাস্তব building** আছে।
+ধরুন একটি **বাস্তব building** আছে।
 
 * **Operating System** হলো সেই building-এর **ভিতরের management system**, যা একটি company-র কর্মীদের কাজ করার environment দেয়।
 * **Hypervisor** হলো এমন একটি system, যা **একটি বড় building-কে একাধিক independent office space-এ ভাগ করে**, যাতে প্রতিটি office-এ আলাদা company কাজ করতে পারে।
@@ -211,7 +211,7 @@ Operating System (OS) বিভিন্ন ধরনের হতে পার�
 * large report generation
 * billing system
 
-ধরো একটি company মাসের শেষে 10,000 employee-র salary generate করবে।
+ধরুন একটি company মাসের শেষে 10,000 employee-র salary generate করবে।
 সব employee data একসাথে batch হিসেবে দিয়ে system salary slip তৈরি করল — এটাই batch processing।
 
 
@@ -263,7 +263,7 @@ OS CPU time slice দিয়ে সবাইকে service দিচ্ছে —
 * **LOCUS**
 * research/educational distributed OS বা single-system-image cluster environments
 
-ধরো ৫টি computer মিলে একটি বড় computation করছে, কিন্তু user-এর কাছে মনে হচ্ছে যেন একটাই system কাজ করছে — এটাই distributed OS-এর idea। তবে মনে রাখতে হবে, **সব distributed system বা cloud platform Distributed OS নয়**; Distributed OS সাধারণত user-এর কাছে single-system image দেওয়ার চেষ্টা করে।
+ধরুন 5টি computer মিলে একটি বড় computation করছে, কিন্তু user-এর কাছে মনে হচ্ছে যেন একটাই system কাজ করছে — এটাই distributed OS-এর idea। তবে মনে রাখতে হবে, **সব distributed system বা cloud platform Distributed OS নয়**; Distributed OS সাধারণত user-এর কাছে single-system image দেওয়ার চেষ্টা করে।
 
 
 **iv) Real-Time Operating System (RTOS)**: **Real-Time Operating System (RTOS)** এমন একটি OS যা **নির্দিষ্ট সময়সীমার মধ্যে (deadline-এর মধ্যে)** response দিতে designed।
@@ -413,19 +413,19 @@ Distributed OS-এ multiple machines **মিলে user-এর কাছে sin
 
 **Network OS Example**
 
-ধরো office-এ ৫টা computer আছে এবং একটি file server আছে।
-তুমি জানো:
+ধরুন office-এ 5টা computer আছে এবং একটি file server আছে।
+আপনি জানেন:
 
 * file server-এর নাম কী
 * printer server আলাদা
 * database server আলাদা
-  তুমি specific server-এ connect করছ।
+  আপনি specific server-এ connect করছেন।
   এটা **Network OS style** environment।
 
 **Distributed OS Example**
 
-ধরো ৫টা computer মিলে একটি system তৈরি করেছে, আর তুমি শুধু job submit করছ।
-কোন machine কাজ করল, কোথায় file store হলো — এগুলো তোমার জানার দরকার নেই।
+ধরুন 5টা computer মিলে একটি system তৈরি করেছে, আর আপনি শুধু job submit করছেন।
+কোন machine কাজ করল, কোথায় file store হলো — এগুলো আপনার জানার দরকার নেই।
 System নিজেই সব manage করছে।
 এটা **Distributed OS style** idea।
 
@@ -813,7 +813,7 @@ CPU নিজে থেকে randomভাবে mode switch করে না।
 
 **Interrupt-এর মাধ্যমে switch**
 
-ধরো একটি disk I/O operation চলছিল।
+ধরুন একটি disk I/O operation চলছিল।
 ডিস্ক কাজ শেষ হলে hardware CPU-কে **interrupt** পাঠায়।
 
 তখন:
@@ -911,7 +911,7 @@ CPU এক process/thread থেকে অন্য process/thread-এ চলে
 
 **তখন কী ঘটে step by step?**
 
-ধরো একটি user program privileged instruction execute করার চেষ্টা করল।
+ধরুন একটি user program privileged instruction execute করার চেষ্টা করল।
 
 1. CPU দেখে instructionটি privileged
 2. কিন্তু current mode হলো **user mode**
@@ -980,7 +980,7 @@ printf("hi\n") →  (buffer flush হলে) libc write() wrapper  →  syscall 
 
 > Page fault একটি **exception**, কিন্তু **error নয়** — demand paging-এ এটি স্বাভাবিক; OS page এনে instruction restart করে। শুধু invalid address-এর fault-ই error।
 
-> **Terminology trap:** Silberschatz-এ **trap** ও **exception** প্রায় একই অর্থে ব্যবহৃত — "error (যেমন divide by zero, invalid memory access) **বা** user program-এর service request (system call) থেকে তৈরি software-generated interrupt"। তাই MCQ-তে "divide by zero causes a trap" সঠিক উত্তর হতে পারে। Intel-এর শব্দভান্ডারে আবার fault / trap / abort আলাদা: **fault** (instruction আবার চালানো হয়, যেমন page fault), **trap** (পরের instruction থেকে চলে, যেমন breakpoint, syscall), **abort** (পুনরুদ্ধার অসম্ভব)।
+> **Terminology trap:** Silberschatz-এ **trap** ও **exception** প্রায় একই অর্থে ব্যবহৃত — "error (যেমন divide by zero, invalid memory access) **বা** user program-এর service request (system call) থেকে তৈরি software-generated interrupt"। তাই MCQ-তে "divide by zero causes a trap" সঠিক উত্তর হতে পারে। Intel-এর শব্দভান্ডারে আবার fault / trap / abort আলাদা: **fault** (instruction আবার চালানো হয়, যেমন page fault), **trap** (পরের instruction থেকে চলে, যেমন breakpoint `INT3`, software interrupt `INT n`), **abort** (পুনরুদ্ধার অসম্ভব)।
 
 ### How is an interrupt handled?
 
@@ -1025,7 +1025,7 @@ Login prompt / GUI
 | বিষয় | BIOS (legacy) | UEFI (আধুনিক) |
 |---|---|---|
 | Boot তথ্য | Disk-এর প্রথম 512-byte sector — **MBR** | **ESP** (EFI System Partition) — FAT file system-এ `.efi` file |
-| Partition table | MBR — সর্বোচ্চ 2 TB disk, 4টি primary partition | **GPT** — বিশাল disk, অনেক partition |
+| Partition table | MBR — সর্বোচ্চ 2 TB disk (512-byte sector-এ), 4টি primary partition | **GPT** — বিশাল disk, অনেক partition |
 | Mode | 16-bit real mode থেকে শুরু | 32/64-bit; দ্রুত boot |
 | Security | নেই | **Secure Boot** — শুধু signed bootloader/kernel চলে |
 

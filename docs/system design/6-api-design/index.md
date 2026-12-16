@@ -28,7 +28,7 @@ title: 'API Design'
 - **Layered system**: Client জানবে না সে সরাসরি server-এর সাথে কথা বলছে নাকি মাঝখানে proxy/gateway আছে।
 - **HATEOAS (Hypermedia as the Engine of Application State)**: Response-এ related resource এর link দেওয়া থাকবে, যাতে client navigate করতে পারে (বাস্তবে অনেক API এটা পুরোপুরি মানে না)।
 
-```javascript
+```http
 // RESTful example
 GET    /users/123          // fetch a specific user
 POST   /users               // create a new user
@@ -67,7 +67,7 @@ graph TD
 Public API version করার সময় লক্ষ্য থাকে existing client-দের break না করে নতুন feature/change আনা। সাধারণ approach:
 
 - **URI versioning**: `https://api.example.com/v1/users` — সবচেয়ে common ও সহজে বোঝা যায়।
-- **Header versioning**: `Accept: application/vnd.example.v2+json` — URI clean থাকে, কিন্তু client-দের header বুঝতে হয়।
+- **Header versioning / content negotiation**: custom header `X-API-Version: 2` (header versioning) বা `Accept: application/vnd.example.v2+json` (content negotiation) — URI clean থাকে, কিন্তু client-দের header বুঝতে হয়।
 - **Query parameter versioning**: `https://api.example.com/users?version=2` — implement করা সহজ, কিন্তু কম standard।
 
 সাথে সাথে প্রয়োজন:
@@ -135,7 +135,7 @@ PATCH /users/7  { name: "Karim" }                     -> শুধু name ব�
 
 - **401 vs 403**: 401 = "আপনি কে জানি না" (login/token দরকার), 403 = "আপনাকে চিনি, কিন্তু এই কাজের অনুমতি নেই"।
 - **400 vs 422**: 400 = request parse-ই করা যাচ্ছে না (malformed), 422 = parse হয়েছে কিন্তু business/validation rule ভেঙেছে।
-- **Retry rule**: 4xx (429 ছাড়া) client-এর ভুল — একই request retry করে লাভ নেই; 502/503/504 সাধারণত transient — backoff সহ retry করা যায়।
+- **Retry rule**: 4xx (408, 429 এবং in-progress idempotency key-এর 409 ছাড়া) client-এর ভুল — একই request retry করে লাভ নেই; 502/503/504 সাধারণত transient — backoff সহ retry করা যায়।
 
 **Exam trap:** নাম "401 Unauthorized" হলেও এটা আসলে **authentication** failure, authorization নয় — authorization failure হলো 403। আর 502 (invalid response) ও 504 (timeout) গুলিয়ে ফেলবেন না।
 
@@ -187,6 +187,8 @@ graph LR
 
 ```protobuf
 // Example: gRPC service definition (.proto file)
+syntax = "proto3";
+
 service OrderService {
   rpc GetOrder (OrderRequest) returns (OrderResponse);
   rpc StreamOrderUpdates (OrderRequest) returns (stream OrderStatus);
@@ -199,7 +201,12 @@ message OrderRequest {
 message OrderResponse {
   string order_id = 1;
   string status = 2;
-  double total_amount = 3;
+  int64 total_amount_minor = 3; // money in minor units (e.g. paisa/cents), never double
+}
+
+message OrderStatus {
+  string order_id = 1;
+  string status = 2;
 }
 ```
 
@@ -226,18 +233,24 @@ graph TD
 // Example: DataLoader batching in a GraphQL resolver (Node.js)
 const DataLoader = require('dataloader');
 
-const authorLoader = new DataLoader(async (authorIds) => {
-  const authors = await db.query(
-    'SELECT * FROM authors WHERE id = ANY($1)',
-    [authorIds]
-  );
-  // must return results in the same order as authorIds
-  return authorIds.map((id) => authors.find((a) => a.id === id));
-});
+// create a NEW loader per request (in the GraphQL context), so its cache
+// is never shared across requests/users
+function createContext() {
+  return {
+    authorLoader: new DataLoader(async (authorIds) => {
+      const { rows: authors } = await db.query(
+        'SELECT * FROM authors WHERE id = ANY($1)',
+        [authorIds]
+      );
+      // must return results in the same order as authorIds (null if not found)
+      return authorIds.map((id) => authors.find((a) => a.id === id) ?? null);
+    }),
+  };
+}
 
 const resolvers = {
   Post: {
-    author: (post) => authorLoader.load(post.authorId), // batched automatically
+    author: (post, args, ctx) => ctx.authorLoader.load(post.authorId), // batched automatically
   },
 };
 ```
@@ -387,17 +400,23 @@ class TokenBucket {
 Single server হলে in-memory counter দিয়েই rate limiting করা যায়, কিন্তু distributed system-এ (একাধিক API server instance) সব instance-কে একই limit মেনে চলতে হয়, তাই:
 
 - **Centralized store (Redis)** ব্যবহার করা — সব server instance একই Redis instance-এ counter/token রাখে ও update করে, তাই client-এর প্রকৃত global rate track হয়।
-- **Atomic operations**: Race condition এড়াতে Redis-এর `INCR`, বা Lua script দিয়ে atomic increment+check করা (`INCR` আর `EXPIRE` আলাদা command হলে মাঝখানে crash হলে key কখনো expire হয় না — তাই Lua script বা `SET key 0 EX 60 NX` দিয়ে আগে TTL সহ key তৈরি করে তারপর `INCR` করা)।
+- **Atomic operations**: Race condition এড়াতে Redis-এর `INCR`, বা Lua script দিয়ে atomic increment+check করা (`INCR` আর `EXPIRE` আলাদা command হলে মাঝখানে crash হলে key কখনো expire হয় না — তাই `INCR` + `EXPIRE` একসাথে Lua script-এ চালানো, বা `INCR`-এর পর `EXPIRE key 60 NX` (Redis 7+) দেওয়া; আলাদা `SET ... NX` তারপর `INCR`-ও atomic না — মাঝখানে key expire হলে `INCR` TTL ছাড়া key বানায়)।
 - **Sliding window with Redis sorted sets**: প্রতিটা request timestamp Redis sorted set-এ রাখা, পুরনো entry বাদ দেওয়া, বর্তমান count check করা।
 
 ```javascript
 // Example: distributed rate limiting using Redis
 async function isAllowed(userId, limit = 100, windowSeconds = 60) {
   const key = `rate_limit:${userId}`;
-  // create the key with TTL atomically (only if absent), then increment
-  // (separate INCR + EXPIRE is not atomic: a crash in between leaves a key that never expires)
-  await redis.set(key, 0, 'EX', windowSeconds, 'NX');
-  const current = await redis.incr(key);
+  // INCR + EXPIRE run atomically inside one Lua script
+  // (separate commands are not atomic: a crash or expiry in between leaves a key without TTL)
+  const script = `
+    local current = redis.call('INCR', KEYS[1])
+    if redis.call('TTL', KEYS[1]) == -1 then
+      redis.call('EXPIRE', KEYS[1], ARGV[1])
+    end
+    return current
+  `;
+  const current = await redis.eval(script, 1, key, windowSeconds);
 
   return current <= limit;
 }
@@ -484,59 +503,63 @@ sequenceDiagram
 
 ```javascript
 // Example: idempotency key handling in an Express.js endpoint
-app.post('/payments', async (req, res) => {
+const crypto = require('crypto');
+
+app.post('/payments', async (req, res, next) => {
   const idempotencyKey = req.headers['idempotency-key'];
 
   if (!idempotencyKey) {
     return res.status(400).json({ error: 'Idempotency-Key header is required' });
   }
 
-  const client = await db.connect();
-  try {
-    await client.query('BEGIN');
+  const requestHash = crypto.createHash('sha256').update(JSON.stringify(req.body)).digest('hex');
 
-    // atomic claim: "key" is the PRIMARY KEY, so only one concurrent request can insert it
-    const claimed = await client.query(
-      `INSERT INTO idempotency_keys (key, status) VALUES ($1, 'PROCESSING')
-       ON CONFLICT (key) DO NOTHING`,
+  // step 1: claim the key in its own short, auto-committed statement
+  // "key" is the PRIMARY KEY, so only one concurrent request can insert it;
+  // the committed PROCESSING row is visible to duplicates immediately
+  const claimed = await db.query(
+    `INSERT INTO idempotency_keys (key, status, request_hash) VALUES ($1, 'PROCESSING', $2)
+     ON CONFLICT (key) DO NOTHING`,
+    [idempotencyKey, requestHash]
+  );
+
+  if (claimed.rowCount === 0) {
+    const existing = await db.query(
+      'SELECT status, request_hash, response_body, status_code FROM idempotency_keys WHERE key = $1',
       [idempotencyKey]
     );
-
-    if (claimed.rowCount === 0) {
-      await client.query('ROLLBACK');
-      const existing = await db.query(
-        'SELECT status, response_body, status_code FROM idempotency_keys WHERE key = $1',
-        [idempotencyKey]
-      );
-      const cached = existing.rows[0];
-      if (cached.status === 'PROCESSING') {
-        return res.status(409).json({ error: 'Request with this key is still in progress' });
-      }
-      // return the same response as before, without re-processing the payment
-      return res.status(cached.status_code).json(JSON.parse(cached.response_body));
+    const cached = existing.rows[0];
+    if (cached.request_hash !== requestHash) {
+      return res.status(422).json({ error: 'Idempotency-Key reused with a different request body' });
     }
+    if (cached.status === 'PROCESSING') {
+      return res.status(409).json({ error: 'Request with this key is still in progress' });
+    }
+    // return the same response as before, without re-processing the payment
+    return res.status(cached.status_code).json(JSON.parse(cached.response_body));
+  }
 
-    // payment rows are written in the same transaction (provider call also gets the key)
-    const payment = await processPayment(client, req.body, idempotencyKey);
+  try {
+    // step 2: call the provider outside any DB transaction (provider also gets the key)
+    const payment = await processPayment(req.body, idempotencyKey);
 
-    await client.query(
+    // step 3: store the result
+    await db.query(
       `UPDATE idempotency_keys SET status = 'COMPLETED', response_body = $2, status_code = $3
        WHERE key = $1`,
       [idempotencyKey, JSON.stringify(payment), 201]
     );
-    await client.query('COMMIT');
 
     res.status(201).json(payment);
   } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
+    // release the claim so the client can retry with the same key
+    await db.query('DELETE FROM idempotency_keys WHERE key = $1 AND status = $2', [idempotencyKey, 'PROCESSING']);
+    next(err);
   }
 });
 ```
 
-গুরুত্বপূর্ণ বিষয়: idempotency key-কে একটা reasonable time (যেমন 24 ঘণ্টা) পর্যন্ত store রাখা হয়, তারপর expire করে দেওয়া হয় (storage বাঁচানোর জন্য), আর payment processing + key storage একই database transaction-এ atomic ভাবে করা হয় যাতে race condition এ duplicate না হয়।
+গুরুত্বপূর্ণ বিষয়: idempotency key-কে একটা reasonable time (যেমন 24 ঘণ্টা) পর্যন্ত store রাখা হয়, তারপর expire করে দেওয়া হয় (storage বাঁচানোর জন্য), আর key-এর PRIMARY KEY constraint-এ atomic claim (নিজস্ব ছোট transaction-এ commit) হয় যাতে race condition এ duplicate না হয় — duplicate request তখন PROCESSING দেখে 409 পায়, আর একই key ভিন্ন body নিয়ে এলে 422; provider call চলাকালীন DB transaction খোলা রাখা হয় না।
 
 ---
 
@@ -573,7 +596,7 @@ graph TD
 
 ```text
 Deprecation: @1767225599
-Sunset: Sat, 31 Dec 2026 23:59:59 GMT
+Sunset: Thu, 31 Dec 2026 23:59:59 GMT
 Link: <https://api.example.com/docs/migration-v2>; rel="deprecation"
 ```
 

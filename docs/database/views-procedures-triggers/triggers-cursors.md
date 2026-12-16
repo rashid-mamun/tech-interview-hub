@@ -74,7 +74,7 @@ CREATE TRIGGER trigger_name
 ডেটাবেজে ইনসার্ট হওয়ার আগেই ডেটা চেক করা এবং ঠিক করে নেওয়া।
 
 - **Business Rule Enforcement:**
-লজিক দিয়ে বিজনেস রুলস নিশ্চিত করা (যেমন: শিফট হয়ে যাওয়া অর্ডার পরিবর্তন করতে না দেওয়া)।
+লজিক দিয়ে বিজনেস রুলস নিশ্চিত করা (যেমন: শিপ (shipped) হয়ে যাওয়া অর্ডার পরিবর্তন করতে না দেওয়া)।
 
 ### AFTER Trigger Examples:
 
@@ -96,7 +96,7 @@ CREATE TRIGGER trigger_name
 
 #### Preventing Infinite Cascading:
 
-cascading trigger যেন ডাটাবেজকে ক্র্যাশ না করে, সেজন্য একটি সেশন ভ্যারিয়েবল (`@cascade_level`) ব্যবহার করে লিমিট সেট করে দেওয়া যায়.
+cascading trigger যেন ডাটাবেজকে ক্র্যাশ না করে, সেজন্য একটি সেশন ভ্যারিয়েবল (`@cascade_level`) ব্যবহার করে লিমিট সেট করে দেওয়া যায়। তবে অনেক DBMS-এ built-in সীমা আছে: MySQL-এ trigger নিজের table modify বা recursion করতে পারে না, SQL Server-এ nesting সর্বোচ্চ 32 level, PostgreSQL-এ `pg_trigger_depth()` দিয়ে depth চেক করা যায়।
 
 ### Trigger Performance Optimization:
 
@@ -180,7 +180,7 @@ BEGIN
         SELECT department_id FROM employees WHERE employee_id = NEW.employee_id
     );
 
-    RETURN NULL;
+    RETURN NEW;  -- NULL দিলে row "not modified" ধরা হয় (rows-affected = 0)
 END;
 $$ LANGUAGE plpgsql;
 
@@ -253,7 +253,7 @@ BEGIN
     INSERT INTO order_audit (order_id, action, performed_by, performed_at)
     VALUES (new_order_id, 'CREATED_VIA_VIEW', current_user, NOW());
 
-    RETURN NULL;
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -336,7 +336,7 @@ BEGIN
     VALUES (new_customer_id, 'WELCOME',
             format('Welcome %s %s!', NEW.first_name, NEW.last_name), NOW());
 
-    RETURN NULL;
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -432,7 +432,17 @@ flowchart LR
 সাধারণ রিলেশনাল অপারেশনের জন্য কারসর ব্যবহার করা অত্যন্ত খারাপ অভ্যাস।
 
 ```sql
--- ❌ BAD (Slow): কারসর দিয়ে বেতন ১০% বাড়ানো
+-- ❌ BAD (Slow): কারসর দিয়ে বেতন 10% বাড়ানো (MySQL procedure body)
+DECLARE cur CURSOR FOR SELECT employee_id FROM employees;
+DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+OPEN cur;
+read_loop: LOOP
+    FETCH cur INTO emp_id;
+    IF done THEN LEAVE read_loop; END IF;
+    UPDATE employees SET salary = salary * 1.1 WHERE employee_id = emp_id;
+END LOOP;
+CLOSE cur;
+
 -- ✅ GOOD (Fast): সাধারণ সেট-বেজড কোয়েরি
 UPDATE employees SET salary = salary * 1.1;
 
@@ -442,7 +452,7 @@ UPDATE employees SET salary = salary * 1.1;
 
 cursor ডাটাবেজ সার্ভারের মেমোরি এবং CPU-তে চাপ সৃষ্টি করে। এটি অপ্টিমাইজ করার কিছু টিপস:
 
-- **Batch Processing:** বিশাল ডেটাসেটের ক্ষেত্রে 1000 row পর পর `COMMIT` করুন যাতে লক রিলিজ হয়।
+- **Batch Processing:** বিশাল ডেটাসেটের ক্ষেত্রে 1000 row পর পর `COMMIT` করুন যাতে লক রিলিজ হয়। তবে এতে পুরো কাজটি আর একটি atomic transaction থাকে না (মাঝপথে fail করলে আংশিক update থেকে যায়); Oracle-এ commit-এর পরেও fetch চালালে ORA-01555 (snapshot too old) হতে পারে, আর PostgreSQL-এ `WITH HOLD` ছাড়া cursor commit-এ বন্ধ হয়ে যায়।
 
     ```sql
     IF processed_count MOD 1000 = 0 THEN

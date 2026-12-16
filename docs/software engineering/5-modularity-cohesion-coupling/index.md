@@ -92,7 +92,7 @@ Module এর elements গুলোর মধ্যে **কোনো অর্�
 
 ---
 
-## 35. What is coupling, and what are its different types (content, common, control, stamp, data, message)?
+## 35. What is coupling, and what are its different types (content, common, external, control, stamp, data, message)?
 
 ```mermaid
 flowchart LR

@@ -52,7 +52,7 @@ CREATE TABLE order_items (
 
 #### 2. Foreign Key:
 
-Foreign key একটি table-কে অন্য table-এর primary key-এর সাথে connect করে।
+Foreign key একটি table-কে অন্য table-এর primary key (বা যেকোনো UNIQUE/candidate key)-এর সাথে connect করে।
 
 ```sql
 CREATE TABLE orders (
@@ -102,7 +102,7 @@ Primary key এবং unique key দুটোই uniqueness ensure করে, �
 | **Index Creation** | Supporting unique index সাধারণত তৈরি হয়; clustered হওয়া DBMS/storage engine-নির্ভর | Supporting unique index সাধারণত তৈরি হয়; index type DBMS-নির্ভর |
 | **Purpose** | Table এর main identifier | Additional uniqueness constraint |
 | **Modification** | Generally immutable | Can be modified |
-| **Performance** | Faster query performance | Good performance but not primary identifier |
+| **Performance** | InnoDB-এর মতো clustered engine-এ PK lookup-এ extra lookup লাগে না | Secondary index; InnoDB-তে full row পেতে PK দিয়ে আরেকটি lookup লাগে |
 
 #### Practical Example:
 
@@ -185,7 +185,7 @@ ALTER TABLE employees ADD UNIQUE KEY uk_passport (passport);
 | Step | Action | Example |
 |------|--------|---------|
 | **1. Identify Candidate Keys** | Find all columns that can uniquely identify | emp_id, email, ssn, passport |
-| **2. Select Primary Key** | Choose best candidate based on criteria | emp_id (simple, stable, meaningful) |
+| **2. Select Primary Key** | Choose best candidate based on criteria | emp_id (simple, stable, meaningless) |
 | **3. Implement Alternate Keys** | Add unique constraints to remaining candidates | UNIQUE constraint on email, ssn, passport |
 | **4. Document Decision** | Record why specific key was chosen as primary | emp_id is sequential and never changes |
 
@@ -219,7 +219,7 @@ CREATE TABLE bad_example (
     PRIMARY KEY (customer_name, order_date, product_name),
 
     -- ✅ Better approach
-    order_id INT AUTO_INCREMENT,   -- Simple primary key
+    order_id INT AUTO_INCREMENT UNIQUE,   -- Simple surrogate key (AUTO_INCREMENT column-কে key হতে হয়; better: এটিকেই PRIMARY KEY বানান)
     customer_name VARCHAR(100),
     order_date DATE,
     product_name VARCHAR(200)
@@ -233,7 +233,7 @@ CREATE TABLE bad_example (
 **Answer: না, primary key কখনো NULL হতে পারে না।**
 
 ```sql
--- This will fail
+-- Table তৈরি হবে; নিচের NULL insert fail করবে
 CREATE TABLE users (
     user_id INT PRIMARY KEY,
     name VARCHAR(100)
@@ -249,9 +249,9 @@ INSERT INTO users (user_id, name) VALUES (1, 'John'); -- OK
 #### Why Primary Key Cannot be NULL:
 
 - **Unique Identification**: NULL value দিয়ে record uniquely identify করা impossible
-- **Indexing Issues**: Database index NULL value efficiently handle করতে পারে না
-- **Referential Integrity**: Foreign key NULL primary key কে reference করতে পারে না
-- **ACID Compliance**: Data consistency maintain করতে NOT NULL required
+- **Entity Integrity Rule**: Relational model অনুযায়ী primary key-এর কোনো attribute NULL (unknown) হতে পারে না
+- **Referential Integrity**: Foreign key একটি নির্দিষ্ট (known) primary key value-কে reference করে; NULL কোনো row-কে নির্দিষ্ট করে না
+- **SQL Standard**: PRIMARY KEY = UNIQUE + NOT NULL, তাই DBMS PK column-এ implicit NOT NULL বসায়
 
 #### Primary Key Modification:
 
@@ -296,8 +296,8 @@ UPDATE customers SET customer_id = 999 WHERE customer_id = 1;
 
 #### 2. Application Logic Issues:
 
-```sql
--- Application code might cache primary key values
+```js
+// Application code might cache primary key values
 // JavaScript example
 const userId = 1001;
 localStorage.setItem('currentUser', userId);
@@ -309,7 +309,7 @@ localStorage.setItem('currentUser', userId);
 #### 3. Performance Impact:
 
 ```sql
--- Primary key change triggers index rebuilding
+-- Primary key change-এ সব index entry update হয় (InnoDB-তে row move + সব secondary index entry update)
 -- On large tables, this can be very slow
 UPDATE large_table SET id = new_value WHERE id = old_value;
 -- This might lock table and affect performance

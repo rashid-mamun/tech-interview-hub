@@ -3,7 +3,7 @@ sidebar_position: 11
 title: 'Architecture and Design Decisions'
 ---
 
-## 18. Architecture & Design Decisions
+# Architecture & Design Decisions
 
 ## 120. When would you choose NoSQL over SQL database?
 
@@ -28,14 +28,14 @@ NoSQL এবং SQL এর মধ্যে নির্বাচন করা �
 
 ### Can you give examples of wrong choices?
 
-- **ভুল পছন্দ 1:** একটি সোশ্যাল নেটওয়ার্কের `users`, `posts`, `comments`, এবং `likes` ট্র্যাকিং করার জন্য MySQL ব্যবহার করা এবং প্রতিদিন 5-6টি টেবিলে কমপ্লেক্স JOIN করা। এতে সিস্টেম খুব দ্রুত ক্র্যাশ করবে।
+- **ভুল পছন্দ 1:** একটি সোশ্যাল নেটওয়ার্কের `users`, `posts`, `comments`, এবং `likes` ট্র্যাকিং করার জন্য MySQL ব্যবহার করা এবং প্রতিদিন 5-6টি টেবিলে কমপ্লেক্স JOIN করা। বিশাল স্কেলে sharding, caching ও denormalization ছাড়া এটি দ্রুত bottleneck হয়ে যায়। (তবে MySQL নিজে ভুল নয়—Facebook ও Twitter বড় স্কেলে sharded MySQL-ই ব্যবহার করেছে; ভুল হলো hot path-এ unsharded বড় JOIN।)
 - **ভুল পছন্দ 2:** একটি ব্যাংকিং অ্যাপ্লিকেশনের টাকা ট্রান্সফারের কোর লজিক MongoDB তে রাখা। MongoDB 4.0 থেকে multi-document ACID transaction ও configurable read/write concern দিলেও এর ডিজাইন ডেনর্মালাইজেশনের ওপর বেশি ফোকাসড, আর দুর্বল write concern (যেমন `w:1`) রাখলে হঠাৎ ফেইলওভারের কারণে ট্রানজেকশনে গড়মিল (Double Spending) হতে পারে।
 
 ### How do you handle transactions in NoSQL?
 
 যদিও NoSQL সাধারণত জয়েন বা মাল্টি-টেবিল ট্রানজেকশন সাপোর্ট করে না, তারপরও ট্রানজেকশন হ্যান্ডেল করার কিছু উপায় আছে:
 1. **Single-Document Atomicity:** MongoDB-তে একটি single-document write atomic। তাই bounded related data embed করলে এক operation-এ document update atomic রাখা যায়; multiple operation বা external side effect এতে atomic হয়ে যায় না।
-2. **Two-Phase Commit (2PC) / Saga Pattern:** অ্যাপ্লিকেশন লেভেলে কোড লিখে একাধিক ডকুমেন্টে আপডেট চালানো এবং কোনো একটি ফেইল করলে কম্পেনসেটিং (Compensating) কোড লিখে আগেরগুলো রোলব্যাক করা (Saga)।
+2. **Two-Phase Commit (2PC) / Saga Pattern:** অ্যাপ্লিকেশন লেভেলে কোড লিখে একাধিক ডকুমেন্টে আপডেট চালানো এবং কোনো একটি ফেইল করলে কম্পেনসেটিং (Compensating) কোড লিখে আগেরগুলো রোলব্যাক করা (Saga)। (দুটো আলাদা জিনিস: 2PC-তে coordinator সব participant-কে prepare করিয়ে একসাথে commit/abort করায়—atomic কিন্তু blocking; Saga-তে প্রতিটি ধাপ আলাদা local transaction হিসেবে commit হয় এবং fail করলে compensating action চলে—eventually consistent।)
 
 ---
 
@@ -105,7 +105,7 @@ Multi-tenancy হলো এমন একটি আর্কিটেকচার
 ### Row-level security implementation?
 
 এই লিকেজ থেকে বাঁচতে আধুনিক RDBMS (যেমন PostgreSQL) এ **Row-Level Security (RLS)** ব্যবহার করা হয়।
-- RLS অন করলে আপনি ডাটাবেস লেভেলেই রুল বা পলিসি সেট করে দিতে পারেন যে, যে ইউজার লগইন করেছে, তার আইডির সাথে `tenant_id` ম্যাচ না করলে সে কোনোভাবেই ওই রো দেখতে বা এডিট করতে পারবে না। এতে অ্যাপ্লিকেশন লেভেলে কোডের ভুল হলেও লিকেজ হয় না।
+- RLS অন করলে আপনি ডাটাবেস লেভেলেই রুল বা পলিসি সেট করে দিতে পারেন যে, যে ইউজার লগইন করেছে, তার আইডির সাথে `tenant_id` ম্যাচ না করলে সে কোনোভাবেই ওই রো দেখতে বা এডিট করতে পারবে না। এতে অ্যাপ্লিকেশন লেভেলে কোডের ভুল হলেও লিকেজ হয় না। (সতর্কতা: PostgreSQL-এ table owner ও superuser ডিফল্টে RLS bypass করে; অ্যাপ owner role দিয়ে connect করলে `ALTER TABLE ... FORCE ROW LEVEL SECURITY` দিতে হয়।)
 
 ---
 
@@ -130,7 +130,7 @@ Multi-tenancy হলো এমন একটি আর্কিটেকচার
 - **সমাধান:**
   1. প্রথমে ডাটাবেসে `file_status = 'pending'` লিখে ডেটা এন্ট্রি করা হয়।
   2. এরপর S3 তে আপলোড করা হয়।
-  3. সফল হলে ডাটাবেসে স্ট্যাটাস আপডেট করে `status = 'uploaded'` করা হয়।
+  3. সফল হলে ডাটাবেসে স্ট্যাটাস আপডেট করে `file_status = 'uploaded'` করা হয়।
   4. একটি উইকলি স্ক্রিপ্ট (Cron) ডাটাবেস স্ক্যান করে পেন্ডিং থাকা অনাথ ফাইলগুলোকে S3 থেকে ডিলিট করে দেয়।
 
 ---
@@ -186,7 +186,7 @@ SaaS (Software as a Service) অ্যাপ্লিকেশনে 5 মিন
 
 ### Rollback strategies for database changes?
 
-স্কিমা চেঞ্জ করার জন্য **Flyway** বা **Liquibase** এর মতো ভার্সন কন্ট্রোল টুল ব্যবহার করা হয়। প্রতিটি SQL মাইগ্রেশন স্ক্রিপ্টের সাথে একটি `Up.sql` (নতুন চেঞ্জ) এবং একটি `Down.sql` (রোলব্যাক বা আগের অবস্থায় ফেরার চেঞ্জ) থাকে। প্রোডাকশনে ব্রেক করলে স্ক্রিপ্ট চালিয়ে মুহূর্তেই আগের ডেটাবেস স্কিমায় ফিরে যাওয়া যায়।
+স্কিমা চেঞ্জ করার জন্য **Flyway** বা **Liquibase** এর মতো ভার্সন কন্ট্রোল টুল ব্যবহার করা হয়। প্রতিটি SQL মাইগ্রেশন স্ক্রিপ্টের সাথে একটি `Up.sql` (নতুন চেঞ্জ) এবং একটি `Down.sql` (রোলব্যাক বা আগের অবস্থায় ফেরার চেঞ্জ) থাকে। প্রোডাকশনে ব্রেক করলে স্ক্রিপ্ট চালিয়ে আগের ডেটাবেস স্কিমায় ফিরে যাওয়া যায়। (Flyway-তে undo migration (`U__` script) paid edition-এর ফিচার; আর কলাম drop করা down migration-এ মাঝের নতুন ডেটা হারায়—তাই বাস্তবে সাধারণত নতুন forward-fix migration দেওয়া হয়।)
 
 ---
 
@@ -203,7 +203,7 @@ SaaS (Software as a Service) অ্যাপ্লিকেশনে 5 মিন
 ### Partitioning strategies for writes?
 
 শুধু ইঞ্জিন ভালো হলেই হবে না, লোড ব্যালান্স করার জন্য ডাটাবেসকে ভাগ বা Sharding করতে হয়।
-- **Consistent Hashing:** ডেটার কী-গুলোকে এমনভাবে হ্যাশ করে বিভিন্ন সার্ভারে ডিস্ট্রিবিউট করা হয়, যাতে সব সার্ভার (Node) সমানভাবে ট্রাফিক পায় এবং কোনো একটি সার্ভার ওভারলোড হয়ে ক্র্যাশ না করে।
+- **Consistent Hashing:** ডেটার কী এবং সার্ভারগুলোকে একটি hash ring-এ বসিয়ে ডিস্ট্রিবিউট করা হয়। এর মূল উদ্দেশ্য হলো নতুন সার্ভার (Node) যোগ বা বাদ দিলে শুধু অল্প কিছু কী (প্রায় K/N) স্থানান্তর হয়, সব কী নয়। সব সার্ভার যেন সমানভাবে ট্রাফিক পায় এবং কোনো একটি সার্ভার ওভারলোড হয়ে ক্র্যাশ না করে, সেজন্য virtual node ব্যবহার করা হয়।
 
 ### When to consider write-through vs write-back caching?
 
@@ -255,7 +255,7 @@ t = 0+     5000 request → 5000 miss → 5000 identical DB query → DB CPU 100
 
 1. **Initial Snapshot & Sync:** প্রথমে Oracle ডাটাবেসের একটি স্ন্যাপশট নিয়ে সেটি ধীরে ধীরে PostgreSQL এ রিস্টোর করা হয়।
 2. **Replication (CDC - Debezium):** এরপর **Debezium** বা **AWS DMS** এর মতো টুল ব্যবহার করে Oracle এর ট্রানজেকশনাল লগ (Redo Logs) রিড করা হয়। স্ন্যাপশট নেয়ার পর থেকে Oracle এ যত নতুন Write হচ্ছে রিয়েল-টাইমে তা PostgreSQL এ সিঙ্ক হতে থাকে।
-3. **Dual Writes:** অ্যাপ্লিকেশন লেভেলে কোড চেঞ্জ করে একই সাথে Oracle এবং PostgreSQL উভয় ডাটাবেসেই নতুন ডেটা লেখা শুরু হয় (Dual Writes)।
+3. **Dual Writes:** অ্যাপ্লিকেশন লেভেলে কোড চেঞ্জ করে একই সাথে Oracle এবং PostgreSQL উভয় ডাটাবেসেই নতুন ডেটা লেখা শুরু হয় (Dual Writes)। (সতর্কতা: CDC চালু থাকা অবস্থায় একই ডেটায় app dual-write করলে প্রতিটি write দুবার apply হয়—তাই একটি পথ বেছে নিতে হয়: হয় CDC দিয়ে sync, নয়তো CDC বন্ধ করে dual write।)
 4. **Verification:** এরপর এক থেকে দুই সপ্তাহ দুটি ডাটাবেসের রেজাল্ট ব্যাকগ্রাউন্ডে ম্যাচ বা তুলনা (Shadow read) করা হয় দেখতে যে নতুন ডাটাবেস নির্ভুল রেজাল্ট দিচ্ছে কি না।
 5. **Cut-over:** যখন কনফিডেন্স 100% আসে, তখন রাউটিং পরিবর্তন করে অ্যাপ্লিকেশনের সব রিড/রাইট পুরোপুরি PostgreSQL এ রাউট করে দেয়া হয় এবং পুরোনো Oracle লিগ্যাসি ডাটাবেসটিকে টার্মিনেট করে দেয়া হয়।
 

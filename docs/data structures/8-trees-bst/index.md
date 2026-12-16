@@ -73,7 +73,7 @@ Tree আসলে graph এর special case। Tree এ কিছু extra rule 
 | **Parent-Child সম্পর্ক** | স্পষ্ট **hierarchical** (parent-child) সম্পর্ক আছে | এমন কোনো নির্দিষ্ট hierarchy থাকে না |
 | **Path** | দুটি node-এর মধ্যে ঠিক **একটি মাত্র path** থাকে | দুটি node-এর মধ্যে একাধিক path থাকতে পারে |
 | **Connectivity** | সবসময় **connected** থাকতে হয় | Connected অথবা disconnected দুটোই হতে পারে |
-| **Directed/Undirected** | সাধারণত undirected, তবে কিছু ক্ষেত্রে directed (যেমন: Binary Tree) হতে পারে | Directed অথবা undirected দুটোই হতে পারে |
+| **Directed/Undirected** | সাধারণত undirected; rooted tree (যেমন: Binary Tree)-কে parent → child দিকে implicitly directed ধরা যায় | Directed অথবা undirected দুটোই হতে পারে |
 | **উদাহরণ** | Binary Tree, BST, AVL Tree, Heap | Social Network, Road Map, Web Page linking |
 
 
@@ -193,7 +193,7 @@ Balanced BST:                 Skewed BST:
                                          4
 ```
 
-Balanced tree এর height `log n`, তাই search/insert/delete `O(log n)`। Skewed tree linked list এর মতো হয়ে গেলে height `n`, তাই operation `O(n)` হয়ে যায়।
+Balanced tree এর height `log n`, তাই search/insert/delete `O(log n)`। Skewed tree linked list এর মতো হয়ে গেলে height `n - 1` (edge), তাই operation `O(n)` হয়ে যায়।
 
 > **Terminology note:** প্রতিটি node-এর height difference সর্বোচ্চ 1 হওয়া বিশেষভাবে **height-balanced/AVL-style** condition। Red-Black Tree-এর মতো অন্য balanced BST একই local rule মানে না, কিন্তু overall height `O(log n)` guarantee করে।
 

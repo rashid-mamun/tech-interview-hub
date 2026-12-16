@@ -49,7 +49,7 @@ slowest
 
 - **Big-Omega (Ω)** — এটা **lower bound** নির্দেশ করে। মানে algorithm এর growth সর্বনিম্ন কতটা হবে (lower limit)। উদাহরণ: `Ω(n)` মানে algorithm কমপক্ষে n সময় নেবেই।
 
-- **Big-Theta (Θ)** — এটা **tight bound**, অর্থাৎ upper এবং lower bound দুটোই একসাথে। যখন কোনো function এর upper এবং lower bound একই growth rate এর হয়, তখন Θ notation ব্যবহার করা হয়। উদাহরণ: `Θ(n log n)` মানে algorithm এর complexity ঠিক n log n এর কাছাকাছি, কম-বেশি হবে না।
+- **Big-Theta (Θ)** — এটা **tight bound**, অর্থাৎ upper এবং lower bound দুটোই একসাথে। যখন কোনো function এর upper এবং lower bound একই growth rate এর হয়, তখন Θ notation ব্যবহার করা হয়। উদাহরণ: `Θ(n log n)` মানে algorithm এর complexity constant factor পর্যন্ত ঠিক n log n — এর চেয়ে asymptotically বেশিও না, কমও না।
 
 সহজভাবে বললে: **O = upper bound, Ω = lower bound, Θ = tight/exact bound (both upper and lower)।**
 
@@ -183,8 +183,8 @@ Written exam এ প্রায়ই "definition লিখুন এবং pro
 | `f(n) = O(g(n))` | কিছু `c > 0`, `n₀ ≥ 1` আছে যেন সব `n ≥ n₀` এর জন্য `0 ≤ f(n) ≤ c·g(n)` | upper bound (≤) |
 | `f(n) = Ω(g(n))` | কিছু `c > 0`, `n₀` আছে যেন সব `n ≥ n₀` এর জন্য `f(n) ≥ c·g(n) ≥ 0` | lower bound (≥) |
 | `f(n) = Θ(g(n))` | কিছু `c₁, c₂ > 0`, `n₀` আছে যেন `c₁·g(n) ≤ f(n) ≤ c₂·g(n)` | tight bound (=) |
-| `f(n) = o(g(n))` | **প্রতিটি** `c > 0` এর জন্য একটা `n₀` আছে যেন `f(n) < c·g(n)`; অর্থাৎ `lim f(n)/g(n) = 0` | strictly smaller (`<`) |
-| `f(n) = ω(g(n))` | **প্রতিটি** `c > 0` এর জন্য `f(n) > c·g(n)`; অর্থাৎ `lim f(n)/g(n) = ∞` | strictly larger (>) |
+| `f(n) = o(g(n))` | **প্রতিটি** `c > 0` এর জন্য একটা `n₀` আছে যেন সব `n ≥ n₀` এর জন্য `f(n) < c·g(n)`; অর্থাৎ `lim f(n)/g(n) = 0` | strictly smaller (`<`) |
+| `f(n) = ω(g(n))` | **প্রতিটি** `c > 0` এর জন্য একটা `n₀` আছে যেন সব `n ≥ n₀` এর জন্য `f(n) > c·g(n)`; অর্থাৎ `lim f(n)/g(n) = ∞` | strictly larger (>) |
 
 - `Θ(g)` = `O(g)` এবং `Ω(g)` দুটোই একসাথে সত্য।
 - Big-O তে "কিছু একটা c" যথেষ্ট; little-o তে "সব c" এর জন্য সত্য হতে হবে, তাই little-o কখনো tight হয় না।

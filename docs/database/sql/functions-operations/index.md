@@ -199,14 +199,14 @@ LIMIT 5;                           -- 7. Limit output
 -- Good: WHERE filters before GROUP BY (fewer rows to group)
 SELECT department, COUNT(*)
 FROM employees
-WHERE salary > 50000      -- Filters 10,000 rows to 3,000
+WHERE department = 'IT'   -- Filters 10,000 rows to 3,000
 GROUP BY department;      -- Groups only 3,000 rows
 
--- Bad: HAVING filters after GROUP BY (more processing)
+-- Bad: HAVING filters after GROUP BY (more processing, same result)
 SELECT department, COUNT(*)
 FROM employees
 GROUP BY department       -- Groups all 10,000 rows
-HAVING AVG(salary) > 50000;  -- Then filters the groups
+HAVING department = 'IT'; -- Then filters the groups
 ```
 
 **Alias Usage:**
@@ -376,12 +376,13 @@ Window function related row-এর ওপর calculation করে, কিন্
 ### ROW_NUMBER, RANK এবং DENSE_RANK
 
 ```sql
+-- PostgreSQL/SQLite syntax (CTE-তে bare VALUES); MySQL 8.0.19+ এ VALUES ROW(...), SQL Server এ SELECT ... FROM (VALUES ...) লাগে
 WITH scores(name, score) AS (
     VALUES ('Asha', 95), ('Rafi', 90), ('Mina', 90), ('Nabil', 80)
 )
 SELECT name,
        score,
-       ROW_NUMBER() OVER (ORDER BY score DESC) AS row_no,
+       ROW_NUMBER() OVER (ORDER BY score DESC, name) AS row_no,
        RANK()       OVER (ORDER BY score DESC) AS rank_no,
        DENSE_RANK() OVER (ORDER BY score DESC) AS dense_rank_no
 FROM scores
@@ -549,6 +550,8 @@ Temporary tables হলো এমন tables যা database session এর durat
 
 ### Types of Temporary Tables:
 
+নিচের `#`, `##` ও `@table` syntax SQL Server (T-SQL) এর; MySQL/PostgreSQL এ `CREATE TEMPORARY TABLE` ব্যবহার হয়।
+
 #### 1. Local Temporary Tables (Single Connection):
 
 ```sql
@@ -622,7 +625,7 @@ GROUP BY category;
 **1. Multiple References Needed:**
 
 ```sql
--- Temporary table for multiple uses
+-- Temporary table for multiple uses (SQL Server 2022+; DATETRUNC)
 CREATE TABLE #monthly_sales_summary (
     month DATE,
     total_sales DECIMAL(15,2),
@@ -632,13 +635,13 @@ CREATE TABLE #monthly_sales_summary (
 
 INSERT INTO #monthly_sales_summary
 SELECT
-    DATE_TRUNC('month', order_date) as month,
+    DATETRUNC(month, order_date) as month,
     SUM(order_amount) as total_sales,
     COUNT(*) as total_orders,
     AVG(order_amount) as avg_order_value
 FROM orders
 WHERE order_date >= '2023-01-01'
-GROUP BY DATE_TRUNC('month', order_date);
+GROUP BY DATETRUNC(month, order_date);
 
 -- Use multiple times
 SELECT * FROM #monthly_sales_summary WHERE total_sales > 100000;
@@ -744,7 +747,7 @@ ORDER BY hvc.total_spent DESC;
 **2. Readability and Maintainability:**
 
 ```sql
--- CTE makes complex query more readable
+-- CTE makes complex query more readable (PostgreSQL: DATE_TRUNC)
 WITH
 monthly_sales AS (
     SELECT
@@ -777,7 +780,7 @@ ORDER BY month;
 | Feature | Temporary Tables | CTEs |
 |---------|------------------|------|
 | **Scope** | Session/Batch level | Single statement |
-| **Reusability** | Multiple references | Single use |
+| **Reusability** | Multiple references (multiple statements) | একই statement এ multiple বার reference করা যায় |
 | **Indexing** | Supported | Not supported |
 | **Statistics** | Available | Not available |
 | **Memory Usage** | Can use disk | Engine-managed (can also spill to disk) |
@@ -1062,7 +1065,7 @@ SELECT
 
     -- Count employees by salary range
     COUNT(CASE WHEN salary >= 80000 THEN 1 END) as high_salary_count,
-    COUNT(CASE WHEN salary BETWEEN 50000 AND 79999 THEN 1 END) as medium_salary_count,
+    COUNT(CASE WHEN salary >= 50000 AND salary < 80000 THEN 1 END) as medium_salary_count,
     COUNT(CASE WHEN salary < 50000 THEN 1 END) as low_salary_count,
 
     -- Sum salaries by experience level
@@ -1085,7 +1088,7 @@ GROUP BY department;
 #### 3. CASE in WHERE Clause:
 
 ```sql
--- Dynamic filtering based on user input
+-- Dynamic filtering based on user input (SQL Server: DECLARE @variable)
 DECLARE @filter_type VARCHAR(20) = 'performance';  -- Could be 'salary', 'experience', 'performance'
 DECLARE @filter_value DECIMAL(10,2) = 4.0;
 

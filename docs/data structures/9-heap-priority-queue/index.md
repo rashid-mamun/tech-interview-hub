@@ -308,7 +308,7 @@ void heapifyUp(vector<int>& heap, int i) {
             swap(heap[i], heap[parentIdx]);
             i = parentIdx;  // উপরের দিকে move করা
         } else {
-            break;  // Heap property ঠিক আছে, থামো
+            break;  // Heap property ঠিক আছে, থামুন
         }
     }
 }
@@ -346,7 +346,7 @@ void heapifyDown(vector<int>& heap, int i, int heapSize = -1) {
             largest = right;
         }
         
-        if (largest == i) break;  // Heap property ঠিক আছে, থামো
+        if (largest == i) break;  // Heap property ঠিক আছে, থামুন
         
         swap(heap[i], heap[largest]);
         i = largest;  // নিচের দিকে move করা

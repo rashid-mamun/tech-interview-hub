@@ -204,7 +204,7 @@ Saving               = 300 - 224 = 76 bits ≈ 25.33%
 
 Total bits = internal node গুলোর frequency যোগফল: `14 + 25 + 30 + 55 + 100 = 224`, যা দিয়ে answer দ্রুত cross-check করা যায়।
 
-**Exam trap:** Tie বা left/right এর convention বদলালে code গুলো বদলাতে পারে, (tie থাকলে কিছু code length-ও বদলাতে পারে), কিন্তু total encoded bits (224) সবসময় একই optimal থাকে; তাই written answer এ convention উল্লেখ করুন।
+**Exam trap:** Tie বা left/right এর convention বদলালে code গুলো বদলাতে পারে (tie থাকলে কিছু code length-ও বদলাতে পারে), কিন্তু total encoded bits (224) সবসময় একই optimal থাকে; তাই written answer এ convention উল্লেখ করুন।
 
 ## 100. How does fractional knapsack differ from 0/1 knapsack?
 

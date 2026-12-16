@@ -306,7 +306,8 @@ flowchart LR
     B64 --> B32B[32 KB buddy]
     B32A --> B16A[16 KB]
     B32A --> B16B[16 KB]
-    B16A -->|free adjacent buddies| B32A
+    B16A -->|both buddies free: merge| M32[32 KB merged]
+    B16B -->|both buddies free: merge| M32
 ```
 
 **Buddy system** হলো memory allocation technique যেখানে memory power-of-two size block-এ manage করা হয়:
@@ -386,7 +387,7 @@ Is my buddy free?
 
 * splitting/merging simple
 * coalescing efficient
-* merge (coalescing) খুব দ্রুত ও সহজ — তবে external fragmentation **পুরোপুরি দূর হয় না** (শুধু buddy-র সাথেই merge হয়), আর এর মূল খরচ **internal fragmentation** (power of 2-এ round up — সবচেয়ে খারাপ ক্ষেত্রে প্রায় 50%)
+* merge (coalescing) খুব দ্রুত ও সহজ — (সীমাবদ্ধতা) তবে external fragmentation **পুরোপুরি দূর হয় না** (শুধু buddy-র সাথেই merge হয়), আর এর মূল খরচ **internal fragmentation** (power of 2-এ round up — সবচেয়ে খারাপ ক্ষেত্রে প্রায় 50%)
 * kernel physical memory allocation-এ useful
 
 **অসুবিধা**

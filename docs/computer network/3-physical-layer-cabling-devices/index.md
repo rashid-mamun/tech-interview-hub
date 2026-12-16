@@ -1,5 +1,5 @@
 ---
-sidebar_position: 3
+sidebar_position: 1
 title: 'Physical Layer, Cabling & Devices'
 ---
 
@@ -162,7 +162,7 @@ Twisted pair-এ দুটি insulated copper wire একে অপরকে �
 
 ---
 
-## 21. How do coaxial and fiber-optic cables work, and what are their types and connectors?
+## 21. How do fiber-optic cables work, and how do single-mode and multi-mode fiber differ?
 
 ### How does fiber optic transmit data?
 
@@ -295,7 +295,7 @@ Digital data analog carrier-এ পাঠাতে (modem, radio) carrier-এর
 - Analog data analog carrier-এ: AM, FM, PM (radio broadcast)। Analog data digital-এ: **PCM** (sampling → quantization → encoding)।
 - Nyquist sampling theorem: sampling rate ≥ 2 × highest frequency। Voice 4 kHz → 8000 sample/s × 8 bit = 64 kbps (DS0)।
 
-**Exam trap:** Ethernet (10 Mbps) = Manchester; Token Ring = Differential Manchester। NRZ-I-তে transition হয় 1-এ, 0-তে নয়; differential Manchester-এ শুরুতে transition হয় 0-তে।
+**Exam trap:** Ethernet (10 Mbps) = Manchester; Token Ring = Differential Manchester। NRZ-I-তে transition হয় 1-এ, 0-তে নয়; differential Manchester-এ শুরুতে transition হয় 0-তে। Manchester-এর convention বই ভেদে আলাদা: IEEE 802.3 = 0 high→low, 1 low→high; G.E. Thomas (Tanenbaum) convention ঠিক উল্টো (1 high→low), তাই প্রশ্নে কোন convention ধরা হয়েছে দেখে নিন।
 
 **Exam trap:** Baud rate ও bit rate সমান শুধু যখন প্রতি symbol-এ 1 bit। 16-QAM-এ bit rate = 4 × baud rate। QAM-এ amplitude ও phase দুটোই বদলায়, frequency নয়।
 

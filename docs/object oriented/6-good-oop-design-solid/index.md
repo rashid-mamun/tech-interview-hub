@@ -163,7 +163,7 @@ graph TD
 
 ## 62. What does SOLID stand for?
 
-**SOLID** হলো পাঁচটি OOP design principle-এর সংক্ষিপ্ত রূপ, যেগুলো Robert C. Martin (Uncle Bob) দ্বারা জনপ্রিয় হয়েছে। এই principle গুলো maintainable, flexible, এবং scalable software design তৈরি করতে সাহায্য করে।
+**SOLID** হলো পাঁচটি OOP design principle-এর সংক্ষিপ্ত রূপ, যেগুলো Robert C. Martin (Uncle Bob) দ্বারা জনপ্রিয় হয়েছে (তবে "SOLID" acronym-টি দিয়েছিলেন Michael Feathers)। এই principle গুলো maintainable, flexible, এবং scalable software design তৈরি করতে সাহায্য করে।
 
 | Letter | Principle |
 |---|---|
@@ -399,7 +399,7 @@ classDiagram
 
 ## 65. What is the Liskov Substitution Principle?
 
-**Liskov Substitution Principle (LSP)**, Barbara Liskov দ্বারা প্রবর্তিত, বলে: **"Objects of a superclass should be replaceable with objects of a subclass without breaking the correctness of the program"** — অর্থাৎ, যদি `S`, `T`-এর একটি subtype হয়, তাহলে প্রোগ্রামের যেকোনো জায়গায় `T`-type object-কে `S`-type object দিয়ে replace করলেও প্রোগ্রামের সঠিকতা (correctness) বজায় থাকতে হবে।
+**Liskov Substitution Principle (LSP)**, Barbara Liskov দ্বারা প্রবর্তিত, বলে: **"Objects of a superclass should be replaceable with objects of a subclass without breaking the correctness of the program"** — অর্থাৎ, যদি `S`, `T`-এর একটি subtype হয়, তাহলে প্রোগ্রামের যেকোনো জায়গায় `T`-type object-কে `S`-type object দিয়ে replace করলেও প্রোগ্রামের সঠিকতা (correctness) বজায় থাকতে হবে। Formal রূপ (Liskov & Wing, 1994): *"Let φ(x) be a property provable about objects x of type T. Then φ(y) should be true for objects y of type S where S is a subtype of T."*
 
 ### What does substitutability mean?
 
@@ -768,7 +768,7 @@ graph TD
 
 1. **Template Method Pattern** — একটি abstract class সাধারণ algorithm-এর structure define করে (control এটার হাতে), আর subclass শুধু নির্দিষ্ট step-এর implementation দেয়। Control flow-এর নিয়ন্ত্রণ parent class-এর হাতে, subclass শুধু "filled-in detail" দেয়।
 2. **Event-driven programming / Callback/Observer pattern** — একটি framework বা library user-এর দেওয়া callback function কখন call করবে তা framework নিজেই নিয়ন্ত্রণ করে (যেমন GUI framework-এ button click handler)।
-3. **Service Locator Pattern** — object তার dependency নিজে তৈরি না করে একটি central registry (service locator) থেকে খুঁজে নেয় — এখানেও control (dependency resolution) বাইরে চলে যায়, যদিও DI-এর মতো explicitly injected হয় না।
+3. **Service Locator Pattern** — object তার dependency নিজে তৈরি না করে একটি central registry (service locator) থেকে খুঁজে নেয় — এখানে শুধু dependency creation বাইরে চলে যায়, কিন্তু class নিজেই locator-কে call করে (pull), তাই এটি "Don't call us" অর্থে পূর্ণ IoC নয়; অনেকে (যেমন Martin Fowler) একে IoC-র বদলে DI-এর একটি বিকল্প decoupling কৌশল হিসেবে দেখেন (দেখুন প্রশ্ন ৭০)।
 4. **Framework-driven lifecycle** — যেমন Spring Framework বা Java Servlet-এ, framework নিজেই আপনার code-এর নির্দিষ্ট method (`init()`, `doGet()` ইত্যাদি) সঠিক সময়ে call করে — আপনি `main()` থেকে control flow শুরু করছেন না, framework-ই সেটা করছে।
 
 সংক্ষেপে: **IoC হলো "who controls the flow" সম্পর্কিত একটি broader principle, আর DI হলো "how dependencies are provided" সম্পর্কিত একটি specific technique**, যা IoC-এর একটি subset মাত্র।
@@ -1183,12 +1183,12 @@ Data-এর কাছাকাছি behavior রাখলে encapsulation উ�
 | Principle | পূর্ণরূপ | মূল কথা |
 |---|---|---|
 | **DRY** | Don't Repeat Yourself | প্রতিটি জ্ঞান/নিয়মের system-এ একটিমাত্র, নির্ভরযোগ্য উৎস থাকবে |
-| **KISS** | Keep It Simple, Stupid | কাজ করে এমন সবচেয়ে সহজ সমাধান বেছে নাও |
-| **YAGNI** | You Aren't Gonna Need It | এখন যা দরকার নেই, তা "ভবিষ্যতের জন্য" তৈরি কোরো না |
+| **KISS** | Keep It Simple, Stupid | কাজ করে এমন সবচেয়ে সহজ সমাধান বেছে নিন |
+| **YAGNI** | You Aren't Gonna Need It | এখন যা দরকার নেই, তা "ভবিষ্যতের জন্য" তৈরি করবেন না |
 
 ### What does DRY really mean?
 
-DRY শুধু "copy-paste code কোরো না" নয় — এটি **knowledge duplication** নিয়ে। একই business rule (যেমন "VAT 15%", "password অন্তত 8 character") যদি তিন জায়গায় লেখা থাকে, rule বদলালে সব জায়গা খুঁজে বদলাতে হয়, এবং একটি মিস হলেই inconsistency।
+DRY শুধু "copy-paste code করবেন না" নয় — এটি **knowledge duplication** নিয়ে। একই business rule (যেমন "VAT 15%", "password অন্তত 8 character") যদি তিন জায়গায় লেখা থাকে, rule বদলালে সব জায়গা খুঁজে বদলাতে হয়, এবং একটি মিস হলেই inconsistency।
 
 ```java
 // ❌ DRY লঙ্ঘন — VAT rule তিন জায়গায়
@@ -1213,7 +1213,7 @@ final class Tax {
 
 ### What does YAGNI mean, and how does it relate to OCP?
 
-YAGNI বলে কাল্পনিক ভবিষ্যৎ requirement-এর জন্য extension point, configuration বা abstraction আগে থেকে বানিয়ো না — কারণ (১) সেই requirement প্রায়ই আসে না, (২) এলেও ভিন্ন রূপে আসে, এবং (৩) ততদিন অপ্রয়োজনীয় code maintain করতে হয়।
+YAGNI বলে কাল্পনিক ভবিষ্যৎ requirement-এর জন্য extension point, configuration বা abstraction আগে থেকে বানাবেন না — কারণ (১) সেই requirement প্রায়ই আসে না, (২) এলেও ভিন্ন রূপে আসে, এবং (৩) ততদিন অপ্রয়োজনীয় code maintain করতে হয়।
 
 এটি Open/Closed Principle-এর (দেখুন প্রশ্ন ৬৪) সাথে আপাত-বিরোধী মনে হতে পারে। সমাধান: **যেখানে variation ইতিমধ্যে দেখা দিয়েছে বা নিশ্চিতভাবে আসছে**, সেখানে abstraction (OCP); বাকি জায়গায় সবচেয়ে সহজ code (YAGNI), এবং প্রয়োজন হলে refactor। ভালো test suite থাকলে পরে refactor করা নিরাপদ — তাই YAGNI ও automated testing একসাথে চলে।
 
@@ -1228,12 +1228,12 @@ YAGNI বলে কাল্পনিক ভবিষ্যৎ requirement-এ�
 | **Information Expert** | কোন class এই কাজ করবে? | যার কাছে কাজটির জন্য প্রয়োজনীয় তথ্য আছে |
 | **Creator** | Object `B` কে তৈরি করবে? | যে `B`-কে ধারণ করে, ঘনিষ্ঠভাবে ব্যবহার করে, বা তৈরির data রাখে |
 | **Controller** | UI/system event প্রথমে কে handle করবে? | একটি non-UI class যা use case-টি coordinate করে |
-| **Low Coupling** | Dependency কীভাবে কমাবো? | যে বণ্টনে coupling কম হয়, সেটি বেছে নাও (দেখুন প্রশ্ন ৫৯) |
-| **High Cohesion** | Class কীভাবে focused রাখবো? | সম্পর্কিত responsibility একসাথে রাখো (দেখুন প্রশ্ন ৬০) |
+| **Low Coupling** | Dependency কীভাবে কমাবো? | যে বণ্টনে coupling কম হয়, সেটি বেছে নিন (দেখুন প্রশ্ন ৫৯) |
+| **High Cohesion** | Class কীভাবে focused রাখবো? | সম্পর্কিত responsibility একসাথে রাখুন (দেখুন প্রশ্ন ৬০) |
 | **Polymorphism** | Type-নির্ভর behavior কীভাবে সামলাবো? | `if/else` নয়, polymorphic operation (দেখুন প্রশ্ন ৩৫) |
-| **Pure Fabrication** | Domain-এ মানানসই class না থাকলে? | একটি কৃত্রিম class বানাও (যেমন `OrderRepository`) cohesion রক্ষা করতে |
-| **Indirection** | দুটি component সরাসরি coupled না করতে? | মাঝে একটি intermediary রাখো (Adapter, Facade, Mediator) |
-| **Protected Variations** | পরিবর্তনশীল অংশ থেকে বাকিটা কীভাবে রক্ষা করবো? | Stable interface-এর পেছনে লুকাও ("encapsulate what varies", দেখুন প্রশ্ন ১৭১) |
+| **Pure Fabrication** | Domain-এ মানানসই class না থাকলে? | একটি কৃত্রিম class বানান (যেমন `OrderRepository`) cohesion রক্ষা করতে |
+| **Indirection** | দুটি component সরাসরি coupled না করতে? | মাঝে একটি intermediary রাখুন (Adapter, Facade, Mediator) |
+| **Protected Variations** | পরিবর্তনশীল অংশ থেকে বাকিটা কীভাবে রক্ষা করবো? | Stable interface-এর পেছনে লুকান ("encapsulate what varies", দেখুন প্রশ্ন ১৭১) |
 
 ### How does Information Expert work in practice?
 
@@ -1282,7 +1282,7 @@ final class BankAccount {
     private long balance;                       // invariant: balance >= 0
 
     void withdraw(long amount) {
-        // Precondition — ভাঙলে caller-এর bug, তাই দ্রুত ব্যর্থ হও (fail fast)
+        // Precondition — ভাঙলে caller-এর bug, তাই দ্রুত ব্যর্থ হোন (fail fast)
         if (amount <= 0) throw new IllegalArgumentException("amount must be positive");
         if (amount > balance) throw new IllegalStateException("insufficient balance");
 
@@ -1352,7 +1352,7 @@ public class PaymentGatewayException extends PaymentException {
 }
 ```
 
-এতে caller নিজের প্রয়োজন অনুযায়ী বেছে নিতে পারে — নির্দিষ্টভাবে (`catch (InsufficientFundsException e)` → user-কে shortfall দেখাও) অথবা সাধারণভাবে (`catch (PaymentException e)` → "payment failed")।
+এতে caller নিজের প্রয়োজন অনুযায়ী বেছে নিতে পারে — নির্দিষ্টভাবে (`catch (InsufficientFundsException e)` → user-কে shortfall দেখান) অথবা সাধারণভাবে (`catch (PaymentException e)` → "payment failed")।
 
 ### What are the best practices?
 
@@ -1407,14 +1407,14 @@ Thread-safe class design-এর কৌশলগুলো সহজ থেকে 
 | **৪. Synchronization (locking)** | Shared mutable state-এ একসাথে একটি thread | `synchronized`, `ReentrantLock` |
 
 ```java
-// ৩. Delegation — সবচেয়ে সহজ সঠিক সমাধান
+// 3. Delegation — সবচেয়ে সহজ সঠিক সমাধান
 class Counter {
     private final AtomicInteger count = new AtomicInteger();
     void increment() { count.incrementAndGet(); }
     int get() { return count.get(); }
 }
 
-// ৪. Synchronization — একাধিক field একসাথে বদলাতে হলে
+// 4. Synchronization — একাধিক field একসাথে বদলাতে হলে
 class BankAccount {
     private long balance;
     private final List<String> history = new ArrayList<>();

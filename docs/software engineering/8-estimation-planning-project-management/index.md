@@ -139,6 +139,8 @@ FP-কে language-ভিত্তিক backfiring ratio (LOC per FP) দিয
 
 **Exam trap:** VAF-এর 0.65 হলো constant এবং GSC 14টি (প্রতিটি 0–5) — তাই adjustment সর্বোচ্চ ±35%; আর ILF-এর weight সবচেয়ে বেশি (7/10/15), EI নয়।
 
+---
+
 ## 61. How do you estimate the time required for a software development task?
 
 ```mermaid
@@ -318,13 +320,15 @@ Risk score may be probability x impact, but discussion and ownership matters mor
 
 ```mermaid
 flowchart LR
-    A[A: Requirements, 2d] --> B[B: Design, 3d]
-    B --> C[C: Backend, 5d]
-    B --> D[D: Frontend, 4d]
-    C --> E[E: Integration, 2d]
-    D --> E
-    E --> F[F: Release, 1d]
+    A[A: 3d] --> B[B: 4d]
+    A --> C[C: 2d]
+    B --> D[D: 5d]
+    C --> E[E: 3d]
+    D --> F[F: 2d]
+    E --> F
 ```
+
+উপরের network টি নিচের CPM worked example-এর A–F task set; critical path A → B → D → F = 14 days। নিচের Gantt ও network sketch আলাদা illustrative example।
 
 ### Gantt chart
 
@@ -344,9 +348,9 @@ It is intuitive for stakeholder communication, but large plan rapidly outdated �
 ### PERT/network view and critical path
 
 ```text
-Requirements (2d) -> API design (3d) -> Build (5d) -> Test (3d) -> Release
-                         |
-                         +-> UI design (2d) -> UI build (4d) --+
+Requirements (2d) -> API design (3d) -> Build (5d) -----------> Test (3d) -> Release
+                         |                                       ^
+                         +-> UI design (2d) -> UI build (4d) ----+
 ```
 
 **Critical path** হলো dependent tasks-এর longest path; delay হলে overall project release delay হয়। Non-critical task কিছু slack থাকতে পারে। Critical path identify করে management focus কোথায় দিতে হবে বোঝে।
@@ -500,7 +504,7 @@ Metric select context অনুযায়ী: milestone forecast, cycle time, esc
 
 Hours are duration estimate; story points are team-relative measure of complexity, effort, and uncertainty. A team uses its historical throughput to turn points into a forecast, not a universal hour conversion.
 
-### Deadline risk হলে কী করবে?
+### Deadline risk হলে কী করবেন?
 
 First verify the signal and communicate early. Then explain impact, root cause, and options: reduce scope, move date, add appropriate help, simplify approach, or phase rollout. Stakeholder-এর সঙ্গে explicit trade-off decide করব rather than silently sacrificing quality.
 

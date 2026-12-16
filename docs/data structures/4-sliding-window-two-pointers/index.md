@@ -556,7 +556,7 @@ formed == required
 answer candidate = "ADOBEC"
 
 Now shrink left:
-remove A করলে A missing হয়ে যাবে, so stop.
+remove A -> A missing, formed কমে যায়, তাই shrink থামে (left = 1)।
 
 Continue expanding:
 ... B A N C
@@ -665,4 +665,4 @@ Minimum window substring: "BANC"
 
 **Time Complexity**: `O(|s| + |t|)` — `t` থেকে `need` map বানাতে `O(|t|)`, এবং `s` এর উপর `right` এবং `left` pointer মিলিয়ে total `O(|s|)` কাজ হয় (প্রতিটি character সর্বোচ্চ দুইবার visited — once by right, once by left)
 
-**Space Complexity**: `O(|s| + |t|)` (worst case এ, hashmap গুলোর জন্য, যদিও character set fixed থাকলে এটা `O(1)` ও ধরা যায়)
+**Space Complexity**: `O(k)`, যেখানে `k` = `s` ও `t` এর distinct character সংখ্যা (hashmap গুলোর জন্য; character set fixed থাকলে এটা `O(1)` ও ধরা যায়)

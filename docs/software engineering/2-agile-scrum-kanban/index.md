@@ -96,7 +96,7 @@ flowchart LR
 
 - **Product Backlog** — পুরো project এর জন্য সম্ভাব্য সব feature, requirement, bug fix এর prioritized list
 - **Sprint Backlog** — Sprint Goal, selected Product Backlog items এবং increment deliver করার actionable plan
-- **Increment (Product Increment)** — একটি sprint শেষে তৈরি হওয়া working, potentially shippable product অংশ
+- **Increment (Product Increment)** — Sprint-এ তৈরি হওয়া usable product অংশ, যা Definition of Done পূরণ করে
 - **Product Goal, Sprint Goal, Definition of Done** যথাক্রমে artifact-গুলোর commitments; burndown একটি optional forecasting practice, Scrum artifact নয়
 
 ### Key Ceremonies (Events)
@@ -108,7 +108,7 @@ flowchart LR
 এটি Developers-এর 15 মিনিটের event। Sprint Goal-এর দিকে progress inspect করে পরবর্তী দিনের plan adapt করা হয়। “গতকাল/আজ/blocker” তিন প্রশ্ন একটি জনপ্রিয় format, Scrum-এর বাধ্যতামূলক script নয়।
 
 **Sprint Review:**
-Sprint শেষে অনুষ্ঠিত হয়, যেখানে team তাদের তৈরি করা **increment** stakeholder দের সামনে **demo** করে এবং feedback নেয়। এটি informal এবং collaborative হয়।
+Sprint শেষে অনুষ্ঠিত হয়, যেখানে team তাদের তৈরি করা **increment** stakeholder দের সামনে inspect করে এবং feedback নেয়। এটি শুধু **demo** নয়, একটি collaborative working session, যেখানে Product Backlog-ও adapt করা হয়।
 
 **Sprint Retrospective:**
 Sprint Review এর পর অনুষ্ঠিত হয়, যেখানে team নিজেদের **process** নিয়ে reflect করে — কী ভালো হয়েছে, কী খারাপ হয়েছে, এবং পরবর্তী sprint এ কী improve করা যায়। এটি team এর **continuous improvement** এর জন্য অত্যন্ত গুরুত্বপূর্ণ।
@@ -153,7 +153,7 @@ flowchart LR
 | বিষয় | Scrum | Kanban |
 |---|---|---|
 | **Structure** | Fixed-length **Sprint** (time-boxed) | কোনো fixed time-box নেই, **continuous flow** |
-| **Roles** | নির্দিষ্ট roles (Product Owner, Scrum Master, Dev Team) | কোনো mandatory specific role নেই |
+| **Roles** | নির্দিষ্ট accountabilities (Product Owner, Scrum Master, Developers) | কোনো mandatory specific role নেই |
 | **Ceremonies** | নির্দিষ্ট meeting (Planning, Standup, Review, Retro) | কোনো mandatory meeting নেই (যদিও অনেক team standup রাখে) |
 | **Change Mid-Cycle** | Sprint Goal বিপন্ন করা যায় না; scope Product Owner ও Developers clarify/re-negotiate করতে পারে | Pull policy ও WIP capacity মেনে নতুন কাজ flow-তে আসে |
 | **Delivery** | Increment Sprint-এর মধ্যে তৈরি হয়; release Sprint end-এ বাধ্যতামূলক নয় | Continuous delivery সম্ভব, তবে Kanban নিজে deployment বাধ্য করে না |
@@ -255,7 +255,7 @@ flowchart TD
 | **Definition** | একটি বড় feature বা goal, যা একাধিক story নিয়ে গঠিত | একটি নির্দিষ্ট, deliverable feature/requirement, user perspective থেকে লেখা | Story সম্পন্ন করতে যে technical কাজ করতে হয় তার breakdown |
 | **Timeframe** | কয়েক sprint বা এমনকি পুরো release জুড়ে বিস্তৃত হতে পারে | সাধারণত একটি sprint এর মধ্যে সম্পন্ন করা যায় | কয়েক ঘণ্টা থেকে 1-2 দিনের কাজ |
 | **উদাহরণ** | "User Account Management" | "As a user, I want to reset my password" | "Design password-reset email template", "Write API endpoint for token generation", "Write unit tests" |
-| **কে লেখে** | Product Owner/Business stakeholder | Product Owner (team এর সাহায্যে) | Development Team |
+| **কে লেখে** | Product Owner/Business stakeholder | Product Owner (team এর সাহায্যে) | Developers |
 
 **সম্পর্ক:** একটি **Epic** ভেঙে একাধিক **User Story** তৈরি হয়, এবং প্রতিটি **User Story** আবার ভেঙে একাধিক **Task** এ পরিণত হয় — যা developer রা বাস্তবে সম্পন্ন করেন। এটি একটি **hierarchical breakdown**: Epic → Stories → Tasks।
 
@@ -291,7 +291,7 @@ flowchart LR
 - Code **documentation** আপডেট করা হয়েছে
 - **No critical bugs** অবশিষ্ট নেই
 - Feature টি **staging/QA environment** এ deploy এবং verify করা হয়েছে
-- **Product Owner** approval দিয়েছেন
+- (Product Owner-এর story acceptance আলাদা বিষয় — সেটি acceptance criteria-র সাথে যুক্ত; DoD হলো Increment-এর quality standard)
 
 **কেন এটি গুরুত্বপূর্ণ:**
 
@@ -311,7 +311,7 @@ flowchart LR
 | **তৈরি করে কে** | পুরো Scrum Team একসাথে সিদ্ধান্ত নেয় | সাধারণত Product Owner (developer দের সাথে আলোচনা করে) নির্দিষ্ট story এর জন্য লেখেন |
 | **Focus** | Process এবং quality standard (যেমন: testing হয়েছে কিনা, code review হয়েছে কিনা) | সেই নির্দিষ্ট feature এর **functional behavior** কী হবে |
 | **উদাহরণ** | "সব code review এবং unit test pass করতে হবে" | "যদি user ভুল password দেয়, তাহলে system একটি error message দেখাবে" |
-| **পরিবর্তনশীলতা** | তুলনামূলক স্থায়ী, পুরো project জুড়ে একই থাকে | প্রতিটি story এর জন্য আলাদা, নতুন করে লেখা হয় |
+| **পরিবর্তনশীলতা** | তুলনামূলক স্থায়ী, তবে Retrospective-এর মাধ্যমে ধীরে ধীরে evolve/strengthen হয় | প্রতিটি story এর জন্য আলাদা, নতুন করে লেখা হয় |
 
 **সহজভাবে বলতে গেলে:** Definition of Done উত্তর দেয় "**আমরা কি ভালোভাবে কাজটি করেছি?**" (quality/process প্রশ্ন), আর Acceptance Criteria উত্তর দেয় "**আমরা কি সঠিক জিনিসটি তৈরি করেছি?**" (functionality প্রশ্ন)।
 
@@ -330,7 +330,7 @@ flowchart LR
 |---|---|---|
 | **Definition** | এক মাস বা কম fixed-length time-box, যেখানে Sprint Goal-এর দিকে usable increment তৈরি হয় | নির্দিষ্ট audience/environment-এ product capability available করার business/technical event |
 | **Duration** | ছোট, fixed (যেমন 2 সপ্তাহ) | বড়, variable — একাধিক sprint নিয়ে গঠিত হতে পারে |
-| **Output** | একটি **potentially shippable increment** (যা shipped নাও হতে পারে) | Actual, end-user দের কাছে **deployed/live** product version |
+| **Output** | Definition of Done পূরণ করা একটি **usable increment** (যা shipped নাও হতে পারে) | Actual, end-user দের কাছে **deployed/live** product version |
 | **Frequency** | নিয়মিত, নির্দিষ্ট interval এ | Business need অনুযায়ী — সাপ্তাহিক, মাসিক, বা quarterly হতে পারে |
 | **উদ্দেশ্য** | Development এবং internal progress measurement | Market/customer এর কাছে value delivery |
 

@@ -3,7 +3,7 @@ sidebar_position: 10
 title: 'Scenario Based Questions'
 ---
 
-## 16. Scenario-Based Questions (System Design)
+# Scenario-Based Questions (System Design)
 
 ## 99. Design a chat application database (WhatsApp/Messenger)
 
@@ -97,7 +97,7 @@ Surge Pricing মূলত রিয়েল-টাইম সাপ্লাই
 - এরপর Redis ডাটাবেসে কুয়েরি করা হয় ওই নির্দিষ্ট এলাকার গ্রিডে থাকা ফ্রি (Idle) ড্রাইভারদের জন্য।
 
 ```bash
-# Redis এ ২ কিলোমিটারের মধ্যে থাকা ড্রাইভারদের খোঁজা
+# Redis এ 2 কিলোমিটারের মধ্যে থাকা ড্রাইভারদের খোঁজা
 GEORADIUS drivers 90.4125 23.8103 2 km
 ```
 
@@ -144,7 +144,8 @@ flowchart LR
 
 ```sql
 SELECT quantity FROM inventory WHERE product_id=101 FOR UPDATE;
-UPDATE inventory SET quantity = quantity - 1 WHERE product_id=101;
+UPDATE inventory SET quantity = quantity - 1 WHERE product_id=101 AND quantity > 0;
+-- affected rows = 0 হলে stock নেই → ROLLBACK
 ```
 
 - এটি নিশ্চিত করে যে ইনভেন্টরি যদি 1টি থাকা অবস্থায় 2 জন একসাথে পেমেন্ট করে, তবে দ্বিতীয়জন lock ছাড়া পর্যন্ত অপেক্ষা করবে; এরপর quantity চেক করলে (যেমন `quantity > 0` শর্ত) মাইনাস কোয়ান্টিটিতে প্রোডাক্ট বিক্রি হবে না।
@@ -185,7 +186,7 @@ RETURN fof
 ### How do you generate news feed?
 
 নিউজ ফিড জেনারেট করা সবচেয়ে কঠিন কাজ। এটি করার দুটি অ্যাপ্রোচ আছে:
-1. **Pull Model (On-Demand):** যখন আপনি ফিড লোড করেন, সিস্টেম আপনার ফলো করা হাজার মানুষের লেটেস্ট পোস্টগুলো ডাটাবেস থেকে কুয়েরি করে এনে অর্ডার (Sort) করে। সাধারণ ইউজারদের জন্য এটি কাজ করলেও সেলিব্রিটিদের ক্ষেত্রে এই কুয়েরি ডাটাবেসকে ফ্রিজ করে দেয়।
+1. **Pull Model (On-Demand):** যখন আপনি ফিড লোড করেন, সিস্টেম আপনার ফলো করা হাজার মানুষের লেটেস্ট পোস্টগুলো ডাটাবেস থেকে কুয়েরি করে এনে অর্ডার (Sort) করে। অল্প সংখ্যক মানুষকে ফলো করা ইউজারদের জন্য এটি কাজ করলেও হাজার হাজার অ্যাকাউন্ট ফলো করা ইউজারের ক্ষেত্রে প্রতিবার এত পোস্ট merge করা খুব ব্যয়বহুল (read-time-এ ধীর)। (সেলিব্রিটির সমস্যা আসলে Push Model-এ—লাখো ফলোয়ারে fan-out।)
 2. **Push Model (Fan-out on Write):** কেউ যখন স্ট্যাটাস দেয়, ব্যাকগ্রাউন্ড ওয়ার্কার (Celery/Sidekiq) সেই স্ট্যাটাসটিকে তার সকল ফলোয়ারের প্রি-কম্পিউটেড নিউজফিড (যা Redis লিস্টে সংরক্ষিত) টেবিলে পুশ করে দেয়।
 - **হাইব্রিড সলিউশন:** সাধারণ মানুষের জন্য Push Model এবং সেলিব্রিটিদের (যাদের ফলোয়ার 1 লাখের বেশি) জন্য Pull Model একসাথে মিক্স করে হাই-স্কেলে কাজ করা হয়।
 
@@ -221,10 +222,12 @@ PostgreSQL, Oracle, অথবা Spanner এর মতো ফুল্লি ACI
 ```sql
 BEGIN TRANSACTION;
 -- সেন্ডারের ব্যালেন্স লক এবং কমানো
-UPDATE accounts SET balance = balance - 1000 WHERE id = 1;
+UPDATE accounts SET balance = balance - 1000 WHERE id = 1 AND balance >= 1000;
+-- affected rows = 0 হলে ব্যালেন্স অপর্যাপ্ত → ROLLBACK
 -- রিসিভারের ব্যালেন্স লক এবং বাড়ানো
 UPDATE accounts SET balance = balance + 1000 WHERE id = 2;
 -- অডিট টেবিলে লগ রাখা
+-- (পূর্ণ double-entry-তে ledger_entries-এ দুটি row লেখা হয়: debit -1000 ও credit +1000, যোগফল 0)
 INSERT INTO ledger (from_ac, to_ac, amount) VALUES (1, 2, 1000);
 COMMIT;
 -- ফেইল করলে ROLLBACK করা হবে
@@ -259,7 +262,7 @@ flowchart LR
 ### How do you store video metadata vs actual video files?
 
 - **মেটাডেটা (Metadata):** ভিডিওর টাইটেল, ডেসক্রিপশন, ট্যাগ, লাইক-ডিসলাইক, কমেন্ট—এগুলো **PostgreSQL** বা **MongoDB** তে রাখা হয়, কারণ এগুলো টেক্সট ডেটা এবং প্রচুর কুয়েরি হয়।
-- **ভিডিও ফাইল (Blob Storage):** ভিডিও ফাইলকে বিভিন্ন রেজুলেশনে (1080পি, 720পি) কনভার্ট করে **Object Storage** (Amazon S3 বা GCS) এ সংরক্ষণ করা হয়।
+- **ভিডিও ফাইল (Blob Storage):** ভিডিও ফাইলকে বিভিন্ন রেজুলেশনে (1080p, 720p) কনভার্ট করে **Object Storage** (Amazon S3 বা GCS) এ সংরক্ষণ করা হয়।
 - মেটাডেটা ডাটাবেসে শুধুমাত্র ওই ফাইলের একটি CDN লিংক (যেমন `https://cdn.example.com/video123_720p.mp4`) রাখা হয়।
 
 ### How do you handle user viewing history and recommendations?
@@ -294,7 +297,7 @@ flowchart LR
 
 রেগুলার ডিস্ক ভিত্তিক ডাটাবেস (SQL) এর লেটেন্সি মিলি-সেকেন্ডে হয়, যা ট্রেডিংয়ের জন্য অনেক স্লো।
 - তাই পুরো কোর ম্যাচিং ইঞ্জিন **In-Memory Database** (সম্পূর্ণ RAM এ চলে), যেমন Redis Enterprise বা kdb+ এ চালানো হয়।
-- মেমরি অত্যন্ত ফাস্ট হওয়ায় লেটেন্সি মাইক্রো-সেকেন্ডে নেমে আসে। তবে দিন শেষে (Market close হলে) এই মেমরি ডেটাগুলো হার্ডডিস্ক ভিত্তিক ট্র্যাডিশনাল এন্টারপ্রাইজ ডাটাবেসে (Oracle/DB2) স্থায়ীভাবে স্টোর (Archive) করা হয়।
+- মেমরি অত্যন্ত ফাস্ট হওয়ায় লেটেন্সি মাইক্রো-সেকেন্ডে নেমে আসে। তবে দিন শেষে (Market close হলে) এই মেমরি ডেটাগুলো হার্ডডিস্ক ভিত্তিক ট্র্যাডিশনাল এন্টারপ্রাইজ ডাটাবেসে (Oracle/DB2) স্থায়ীভাবে স্টোর (Archive) করা হয়। তবে প্রতিটি অর্ডার/ট্রেড acknowledge করার আগেই একটি durable journal/event log-এ (replicated) লেখা হয়, নইলে crash-এ ট্রেড হারিয়ে যাবে; দিন শেষের archive শুধু দীর্ঘমেয়াদি স্টোরেজের জন্য।
 
 ### How do you ensure data consistency for real-time prices?
 
@@ -404,7 +407,7 @@ flowchart LR
 
 কিছু কিছু দেশের (যেমন ইউরোপিয়ান ইউনিয়নের) আইন আছে যে, তাদের নাগরিকদের ডেটা তাদের ভৌগোলিক সীমানার বাইরে সেভ করা যাবে না।
 - এর জন্য ডাটাবেসে **Geo-partitioning (বা Row-level pinning)** স্ট্র্যাটেজি ব্যবহার করা হয়।
-- ডাটাবেস কোর লেভেলেই এমনভাবে কনফিগার করা হয় যে, যদি ইউজারের `country_code` = "জার্মানি" হয়, তবে তার ডেটা শুধুমাত্র ইউরোপের ডাটাবেস ক্লাস্টারেই সেভ হবে, অন্য কোনো ক্লাস্টারে তার রেপ্লিকা বা কপি যাবে না।
+- ডাটাবেস কোর লেভেলেই এমনভাবে কনফিগার করা হয় যে, যদি ইউজারের `country_code` = 'DE' (জার্মানি) হয়, তবে তার ডেটা শুধুমাত্র ইউরোপের ডাটাবেস ক্লাস্টারেই সেভ হবে, অন্য কোনো ক্লাস্টারে তার রেপ্লিকা বা কপি যাবে না।
 
 ### Conflict resolution in distributed writes?
 
@@ -432,7 +435,7 @@ GDPR (General Data Protection Regulation) ইউরোপের সবচেয�
 জিডিপিআর এর ধারা অনুযায়ী, ইউজার চাইলে কোম্পানিকে তার যাবতীয় ডেটা চিরতরে মুছে ফেলার নির্দেশ দিতে পারে।
 - **Soft Delete চলবে না:** আমরা অনেক সময় ডাটাবেস ডিজাইনে `deleted_at` ফিল্ড দিয়ে ডেটা হাইড করে রাখি (Soft Delete), কিন্তু ডেটা হার্ডডিস্কেই থেকে যায়। জিডিপিআর-এ এটি অবৈধ।
 - **Hard Delete Mechanism:** রিকোয়েস্ট আসলে ইউজারের PII (Personally Identifiable Information যেমন নাম, ইমেইল, ঠিকানা) প্রাইমারি ডাটাবেস, থার্ড-পার্টি সিস্টেম, এবং ক্যাশ থেকে সম্পূর্ণ ডিলিট বা স্ক্রাব (Scrubbed) করতে হয়।
-- **বিদেশি লিগ্যাল ইস্যু:** যদি ইউজারের আইডির সাথে ফাইনান্সিয়াল হিস্ট্রি (যা আবার ব্যাংকিং আইনে সংরক্ষণ করা বাধ্যতামূলক) জড়িয়ে থাকে, তবে ইউজারের নাম/ইমেইল মুছে ফেলে তাকে **Anonymize** (অজ্ঞাতনামা আইডিতে কনভার্ট) বা Hash করে দেয়া হয়, যাতে বোঝা না যায় ডেটাটি কার।
+- **বিদেশি লিগ্যাল ইস্যু:** যদি ইউজারের আইডির সাথে ফাইনান্সিয়াল হিস্ট্রি (যা আবার ব্যাংকিং আইনে সংরক্ষণ করা বাধ্যতামূলক) জড়িয়ে থাকে, তবে ইউজারের নাম/ইমেইল মুছে ফেলে তাকে **Anonymize** (অজ্ঞাতনামা আইডিতে কনভার্ট) বা Hash করে দেয়া হয়, যাতে বোঝা না যায় ডেটাটি কার। তবে শুধু hash করা email/ID GDPR-এ pseudonymised data—এটি তখনও personal data; সত্যিকারের anonymisation-এ re-identify করার উপায় (salt/mapping) মুছে ফেলতে হয়।
 
 ### Data portability requirements?
 
@@ -463,7 +466,7 @@ flowchart LR
 
 ডিজাস্টার রিকভারির ক্ষেত্রে সিস্টেম ফেইল করলে দুইটা জিনিস নিয়ে ভাবতে হয়:
 - **RTO (Recovery Time Objective):** সিস্টেম ক্র্যাশ করার পর কত দ্রুত আবার রিকভার হয়ে লাইভ হবে? (ফোর নাইনস এচিভ করতে এই টাইম কয়েক সেকেন্ড থেকে ম্যাক্সিমাম 5 মিনিট হতে পারবে)।
-- **RPO (Recovery Point Objective):** ক্র্যাশ করার কারণে কতক্ষণের ডেটা লস হয়েছে? (আদর্শ ডিজাইনে এটি "Zero Data Loss" হবে)।
+- **RPO (Recovery Point Objective):** ক্র্যাশ করার কারণে কতক্ষণের ডেটা লস হয়েছে? (আদর্শ ডিজাইনে এটি "Zero Data Loss" হবে—যা শুধু synchronous replication-এ সম্ভব; asynchronous হলে RPO > 0)।
 
 ### Multi-cloud/Multi-region disaster recovery?
 

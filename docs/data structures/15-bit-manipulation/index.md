@@ -12,7 +12,7 @@ Common bitwise operators:
 | Operator | Name | কাজ |
 |---|---|---|
 | `&` | AND | দুই bit-ই `1` হলে result `1` |
-| `|` | OR | যেকোনো এক bit `1` হলে result `1` |
+| `\|` | OR | যেকোনো এক bit `1` হলে result `1` |
 | `^` | XOR | দুই bit আলাদা হলে result `1` |
 | `~` | NOT | bit flip করে, `0` কে `1`, `1` কে `0` |
 | `<<` | Left shift | bit বামে সরায়, power of two দিয়ে multiply এর মতো |

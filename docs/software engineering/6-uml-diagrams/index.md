@@ -183,7 +183,7 @@ System এর একটি নির্দিষ্ট **functionality বা �
 **Include Relationship:**
 একটি use case **অন্য একটি use case এর functionality বাধ্যতামূলকভাবে ব্যবহার করে** — অর্থাৎ base use case টি সম্পন্ন করতে হলে included use case টি **অবশ্যই সম্পন্ন হতে হবে**। এটি common, reusable functionality কে আলাদা করে বের করে আনতে ব্যবহৃত হয়।
 - **Notation:** dashed arrow, লেবেল `<<include>>`, base use case থেকে included use case এর দিকে নির্দেশ করে
-- **উদাহরণ:** "Place Order" use case **সবসময়** "Verify Payment" use case কে include করে — অর্থাৎ order place করতে হলে payment verify করতেই হবে
+- **উদাহরণ:** "Place Order" use case **সবসময়** "Process Payment" use case কে include করে — অর্থাৎ order place করতে হলে payment process করতেই হবে
 
 **Extend Relationship:**
 একটি use case **ঐচ্ছিকভাবে (conditionally)** অন্য একটি use case এর behavior দিয়ে extend হতে পারে — অর্থাৎ extending use case টি শুধুমাত্র **নির্দিষ্ট শর্ত পূরণ হলেই** ঘটে, এটি বাধ্যতামূলক নয়।
@@ -246,6 +246,8 @@ Polymorphism এ, একটি parent class/interface টাইপের referen
 4. প্রতিটি alternative branch এ, নিজ নিজ activation bar দেখিয়ে বোঝানো যায় যে actual method execution (internal logic) ভিন্ন — যেমন `Circle` এর `draw()` একটি radius-based calculation করছে, আর `Square` এর `draw()` একটি side-length-based calculation করছে
 
 **সংক্ষেপে বলতে গেলে:** Sequence diagram এ polymorphism দেখানোর মূল কৌশল হলো — caller side এ শুধু **abstract/interface type** এর সাথে interaction দেখানো (যা polymorphism এর মূল ভাবনা — caller কে actual implementation জানতে হয় না), এবং প্রয়োজনে `alt` fragment ব্যবহার করে দেখানো যে ভিন্ন ভিন্ন runtime object type এ ভিন্ন ভিন্ন internal behavior ঘটে, যদিও external message call এবং method signature একই থাকে। এটি polymorphism এর মূল সুবিধা — **"same interface, different implementation"** — কে visually spot করতে সাহায্য করে।
+
+---
 
 ## 41. What is an activity diagram, and how does it differ from a traditional flowchart?
 
@@ -311,7 +313,7 @@ stateDiagram-v2
 **State Machine Diagram (State Chart Diagram)** হলো একটি behavioral UML diagram, যা একটি **single object এর জীবনচক্রে (lifecycle)** সম্ভাব্য সব **state (অবস্থা)** এবং সেই state গুলোর মধ্যে **transition** কীভাবে ঘটে (কোন event/condition এর কারণে) তা দেখায়।
 
 **কোন ধরনের System এ Best Suited:**
-- যেসব object এর behavior তার **বর্তমান অবস্থার (state) উপর নির্ভরশীল** — যেমন একটি `Order` object এর state (Placed → Confirmed → Shipped → Delivered → Cancelled)
+- যেসব object এর behavior তার **বর্তমান অবস্থার (state) উপর নির্ভরশীল** — যেমন একটি `Order` object এর state (Placed → Confirmed → Shipped → Delivered; অথবা alternative branch হিসেবে Placed/Confirmed → Cancelled)
 - **Event-driven system**, যেখানে external event এর response এ object এর behavior পরিবর্তিত হয় (যেমন একটি traffic light system, vending machine)
 - **Protocol বা workflow-heavy system**, যেমন একটি network connection এর state (Connecting → Connected → Disconnected)
 - **Embedded system এবং real-time system**, যেখানে device এর বিভিন্ন operational mode (Idle, Active, Sleep, Error) মডেল করা প্রয়োজন
@@ -454,7 +456,7 @@ Requirement/user story গুলো পড়ে যেসব গুরুত্
 
 **ধাপ 2: প্রতিটি Entity এর Responsibility (Attributes এবং Behavior) চিহ্নিত করা**
 
-- **`Book`** — attributes: `title`, `ISBN`, `author`, `publishYear`, `availableCopies`; behavior: `checkAvailability()`
+- **`Book`** — attributes: `title`, `ISBN`, `author`, `publishYear`, `availableCopies` (উপরের diagram-এর `BookCopy` গুলোর status থেকে derived); behavior: `checkAvailability()`
 - **`Member`** — attributes: `memberId`, `name`, `contactInfo`, `membershipType`; behavior: `borrowBook()`, `returnBook()`
 - **`Loan`** — attributes: `loanDate`, `dueDate`, `returnDate`; behavior: `calculateFine()`, `isOverdue()`
 - **`Librarian`** — attributes: `staffId`, `name`; behavior: `addBook()`, `removeBook()`, `manageMember()`
@@ -462,9 +464,9 @@ Requirement/user story গুলো পড়ে যেসব গুরুত্
 **ধাপ 3: Relationships চিহ্নিত করা**
 
 - `Member` **borrows** `Book` — এটি একটি **Association**, যা `Loan` class এর মাধ্যমে বাস্তবায়িত হয় (many-to-many relationship কে একটি association class দিয়ে সমাধান করা)
-- `Library` **has** `Book` (Composition — বই গুলো Library এর অবিচ্ছেদ্য অংশ, যদিও বাস্তবে এটা Aggregation ও হতে পারে চিন্তাভাবনা অনুযায়ী)
+- `Library` **has** `Book` (Aggregation — Library বন্ধ হয়ে গেলেও বই আলাদাভাবে টিকে থাকতে পারে বা অন্য library তে যেতে পারে, তাই lifecycle স্বাধীন)
 - `Book` **has** `Author` (Association — একটি বই একাধিক author এর হতে পারে, একজন author একাধিক বই লিখতে পারেন — many-to-many)
-- `Loan` **references** `Book` এবং `Member` (Association)
+- `Loan` **references** `Book` (নির্দিষ্টভাবে একটি `BookCopy`) এবং `Member` (Association)
 
 **ধাপ 4: Responsibilities Class গুলোর মধ্যে বণ্টন করা**
 প্রতিটি class কে **Single Responsibility Principle** অনুযায়ী একটি নির্দিষ্ট দায়িত্ব দেওয়া হয় — যেমন `Loan` class fine calculation করবে, `Member` class নয়, কারণ fine calculation logic loan এর সাথে বেশি সম্পর্কিত।

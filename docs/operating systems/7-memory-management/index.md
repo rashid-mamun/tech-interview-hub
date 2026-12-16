@@ -220,7 +220,7 @@ Physical address = frame(p) × page size + d
 
 * page number = **0x00403**, offset = **0xABC**
 * page table বলে page 0x00403 → frame **0x1A2**
-* Physical = frame-এর পেছনে offset বসাও = **0x1A2ABC** (= 0x1A2 × 0x1000 + 0xABC)
+* Physical = frame-এর পেছনে offset বসান = **0x1A2ABC** (= 0x1A2 × 0x1000 + 0xABC)
 
 **উদাহরণ ৩ (bit ও table size বের করা):** 32-bit logical address, 4 KB page, 1 GB RAM
 
@@ -603,7 +603,7 @@ Swapping-এর প্রধান অসুবিধা হলো—
 * **Pending I/O থাকলে swap করা যায় না:** process-এর buffer-এ device (DMA) data লিখছে; process সরালে device অন্য process-এর memory-তে লিখবে। সমাধান: pending I/O-সহ process swap না করা, অথবা I/O শুধু OS buffer-এ করা (**double buffering**) এবং পরে process-এ copy।
 * **Swap in-এর পর আগের জায়গায় ফিরতে হবে কিনা:** execution-time binding থাকলে যেকোনো জায়গায় ফেরানো যায়; compile/load-time binding থাকলে একই জায়গায় ফিরতে হবে।
 * Classical swapping-এর সিদ্ধান্ত নেয় **medium-term scheduler** — degree of multiprogramming কমাতে।
-* **Mobile OS (iOS, Android) সাধারণত swap করে না** — flash storage-এর write-জীবন সীমিত ও space কম। বদলে memory কম পড়লে app নিজে memory ছাড়তে বলা হয় বা app বন্ধ করা হয় (state save করে)।
+* **Mobile OS (iOS, Android) সাধারণত disk/flash-এ swap করে না** — flash storage-এর write-জীবন সীমিত ও space কম। বদলে RAM-এর ভেতরে compressed memory ব্যবহার করে (Android-এ **zram**, iOS-এ **memory compression**); তাতেও memory কম পড়লে app নিজে memory ছাড়তে বলা হয় বা app বন্ধ করা হয় (state save করে)।
 * Linux-এ **zram/zswap** RAM-এর ভেতরেই compressed swap রাখে — disk-এর চেয়ে অনেক দ্রুত।
 
 ### How does swapping differ from paging in terms of granularity?
@@ -740,6 +740,7 @@ Operating System প্রতিটি page-এর জন্য read, write এ�
 উদাহরণস্বরূপ—
 * Shared Libraries
 * Shared Memory
+
 এগুলোর মাধ্যমে memory usage কমানো যায়।
 
 **7. Dynamic Memory Management সহজ হয়:** Process বড় হলে নতুন page allocate করলেই হয়।

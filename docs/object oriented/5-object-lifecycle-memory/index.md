@@ -54,13 +54,13 @@ Constructor-এর প্রধান উদ্দেশ্য হলো:
 1. **Object initialization** — object তৈরি হওয়ার সাথে সাথেই তার fields/attributes-এ meaningful, valid initial value সেট করে দেওয়া, যাতে object কখনো **অসামঞ্জস্যপূর্ণ (inconsistent)** বা invalid state-এ না থাকে।
 2. **Encapsulation বজায় রাখা** — object তৈরির সময়েই validation logic রাখা যায় (যেমন negative age না নেওয়া)।
 3. **Resource setup** — কোনো object তৈরির সময় প্রয়োজনীয় resource (যেমন database connection, file handle) initialize করা।
-4. **Guaranteed initialization** — Java নিশ্চিত করে যে object ব্যবহার করার আগে constructor অবশ্যই run হয়ে গেছে, তাই কখনো "uninitialized object" ব্যবহার হওয়ার সুযোগ নেই।
+4. **Guaranteed initialization** — Java নিশ্চিত করে যে object ব্যবহার করার আগে constructor অবশ্যই run হয়ে গেছে, তাই সাধারণত "uninitialized object" ব্যবহার হওয়ার সুযোগ নেই (ব্যতিক্রম: parent constructor থেকে overridable method call করলে child-এর field তখনও `null`/`0` — দেখুন প্রশ্ন ১১২)।
 
 ---
 
 ## 49. What is a default constructor?
 
-**Default constructor** হলো এমন একটি **no-argument (parameterless) constructor** যা **compiler নিজে থেকে automatically তৈরি করে দেয়**, যদি প্রোগ্রামার নিজে **কোনো constructor একেবারেই define না করে থাকে**।
+**Default constructor** হলো এমন একটি **no-argument (parameterless) constructor** যা **compiler নিজে থেকে automatically তৈরি করে দেয়**, যদি প্রোগ্রামার নিজে **কোনো constructor একেবারেই define না করে থাকে**। (Exam trap: C++-এ argument ছাড়া call করা যায় এমন যেকোনো constructor — programmer-এর লেখা no-arg constructor-ও — "default constructor" বলে গণ্য।)
 
 ```java
 class Book {
@@ -525,7 +525,7 @@ Shallow copy-এর কারণে যে সমস্যাগুলো হত
 
 | Approach | ভাষা উদাহরণ | কারণ/দর্শন |
 |---|---|---|
-| **Manual/Destructor-based** | C++, Rust (RAII) | Performance ও predictability-এর উপর সম্পূর্ণ programmer control রাখা — কখন resource release হবে তা exactly জানা যায় (deterministic destruction) |
+| **Manual/Destructor-based** | C++ (manual `new`/`delete` + RAII), Rust (ownership/RAII, compile-time checked) | Performance ও predictability-এর উপর সম্পূর্ণ programmer control রাখা — কখন resource release হবে তা exactly জানা যায় (deterministic destruction) |
 | **Garbage Collection-based** | Java, Python, C#, Go | Programmer-এর ভুলে হওয়া memory leak এবং dangling pointer-এর মতো সমস্যা কমানো; developer productivity ও safety বাড়ানো |
 
 - **C++**-এর মতো ভাষায় destructor ব্যবহার হয় কারণ সেখানে memory management manual — programmer নিজে `new` দিয়ে allocate করে, তাই `delete` দিয়ে নিজেই free করতে হয়; destructor সেই cleanup logic-এর জায়গা।
@@ -559,7 +559,7 @@ try (FileInputStream fis = new FileInputStream("data.txt");
 // এমনকি exception হলেও
 ```
 
-**Note:** Java-তে আগে `finalize()` method ছিল (GC destroy করার আগে call হতো), কিন্তু এটি অনির্ভরযোগ্য (unreliable) ও অপ্রত্যাশিত (unpredictable) হওয়ার কারণে **deprecated** করা হয়েছে (Java 9+ থেকে), এবং `try-with-resources` / `AutoCloseable` ব্যবহার করাই recommended।
+**Note:** Java-তে আগে `finalize()` method ছিল (GC destroy করার আগে call হতো), কিন্তু এটি অনির্ভরযোগ্য (unreliable) ও অপ্রত্যাশিত (unpredictable) হওয়ার কারণে **deprecated** করা হয়েছে (Java 9+ থেকে; Java 18-এ JEP 421 দিয়ে deprecated for removal), এবং `try-with-resources` / `AutoCloseable` ব্যবহার করাই recommended।
 
 ---
 
@@ -570,7 +570,7 @@ try (FileInputStream fis = new FileInputStream("data.txt");
 ```java
 public class Main {
     public static void main(String[] args) {
-        Student s = new Student("Karim"); // object তৈরি হলো, heap-এ memory allocate হলো
+        Student s = new Student("Karim", 20); // object তৈরি হলো, heap-এ memory allocate হলো
         s = null; // এখন আর কোনো reference নেই এই Student object-এর দিকে
         // এই object টি এখন "garbage" — GC পরবর্তীতে এটি reclaim (মুক্ত) করবে
         System.gc(); // GC কে অনুরোধ (request) করা হচ্ছে, কিন্তু guarantee নেই কখন চলবে
@@ -623,7 +623,7 @@ void addToCache(Object obj) {
 
 - যখন একটি নতুন reference object-টিকে point করে → counter **বৃদ্ধি (increment)** পায়।
 - যখন একটি reference মুছে যায়/scope-এর বাইরে চলে যায় → counter **হ্রাস (decrement)** পায়।
-- যখন counter **০ (শূন্য)**-তে পৌঁছায়, তার মানে কোনো reference আর নেই — object-টিকে সাথে সাথে মুক্ত (deallocate) করে দেওয়া হয়।
+- যখন counter **0 (শূন্য)**-তে পৌঁছায়, তার মানে কোনো reference আর নেই — object-টিকে সাথে সাথে মুক্ত (deallocate) করে দেওয়া হয়।
 
 (Java-এর JVM মূলত reference counting ব্যবহার করে না, এটি mark-and-sweep/tracing GC ব্যবহার করে; তবে **Python** (CPython) এবং **Objective-C/Swift (ARC)** reference counting ব্যবহার করে।)
 
@@ -671,8 +671,8 @@ y = null;
 ```
 
 **সমস্যা (pure reference counting system-এ):**
-- `x`-এর object-এর reference count কখনো ০ হবে না, কারণ `y`-এর object এখনো সেটাকে point করছে।
-- একইভাবে `y`-এর object-এর reference count-ও ০ হবে না, কারণ `x`-এর object সেটাকে point করছে।
+- `x`-এর object-এর reference count কখনো 0 হবে না, কারণ `y`-এর object এখনো সেটাকে point করছে।
+- একইভাবে `y`-এর object-এর reference count-ও 0 হবে না, কারণ `x`-এর object সেটাকে point করছে।
 - ফলে যদিও বাইরের জগত থেকে (`x`, `y` variable null হয়ে যাওয়ার পর) এই দুইটি object আর কখনো ব্যবহার করা সম্ভব না, তারপরও pure reference-counting system এদের কখনো মুক্ত (deallocate) করবে না — এটি একটি **memory leak**।
 
 **সমাধান:** এই সমস্যা এড়াতে ব্যবহার করা হয় **weak references** (যেমন Python-এর `weakref`, Java-তে `WeakReference`), অথবা **hybrid approach** (reference counting + periodic cycle-detecting GC, যেমন Python আসলে ব্যবহার করে)। Java-এর tracing GC এই সমস্যায় ভোগে না, কারণ এটি "counter" দেখে না, বরং GC roots থেকে **সত্যিকারের reachability** trace করে — cycle থাকলেও যদি বাইরের কোনো root থেকে সেই cycle-এ পৌঁছানো না যায়, পুরো cycle-টাকেই garbage হিসেবে সঠিকভাবে সনাক্ত করে মুক্ত করে দেয়।

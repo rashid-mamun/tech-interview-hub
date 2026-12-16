@@ -239,7 +239,7 @@ struct epoll_event ready[64];
 while (1) {
     int n = epoll_wait(ep, ready, 64, -1);           // প্রস্তুত না হওয়া পর্যন্ত block
     for (int i = 0; i < n; i++)
-        handle(ready[i].data.fd);                     // listen_fd হলে accept() করে নতুন client fd-কেও epoll_ctl(ADD) করতে হয়; client fd হলে data পড়ো
+        handle(ready[i].data.fd);                     // listen_fd হলে accept() করে নতুন client fd-কেও epoll_ctl(ADD) করতে হয়; client fd হলে data পড়ুন
 }
 ```
 

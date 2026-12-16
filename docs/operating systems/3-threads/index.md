@@ -33,7 +33,7 @@ Single-threaded Process:        Multi-threaded Process:
 │  │  (single)   │  │          │  │  T1   │ │  T2   │      │
 │  └─────────────┘  │          │  └───────┘ └───────┘      │
 │                   │          │                           │
-│  Code, Data,      │          │  Code, Data, Files, Heap │
+│  Code, Data,      │          │  Code, Data, Files, Heap  │
 │  Files, Heap      │          │  (সব thread share করে)   │
 └───────────────────┘          └───────────────────────────┘
 ```
@@ -223,7 +223,7 @@ Process A      Process B          Thread 1    Thread 2
 > তবে shared memory ব্যবহারের সময় **synchronization** না করলে **race condition** হতে পারে।
 
 
-ধরো একটি **web server process** আছে। সেখানে একাধিক thread থাকতে পারে:
+ধরুন একটি **web server process** আছে। সেখানে একাধিক thread থাকতে পারে:
 
 * **Thread 1** → নতুন client request accept করছে
 * **Thread 2** → database query handle করছে
@@ -327,10 +327,10 @@ User Space:
 ┌────────────────────────────────────────────┐
 │           Thread Library                   │
 │                                            │
-│  ┌────────┐  ┌────────┐  ┌────────┐       │
-│  │Thread 1│  │Thread 2│  │Thread 3│       │
-│  │(Ready) │  │(Run)   │  │(Wait)  │       │
-│  └────────┘  └────────┘  └────────┘       │
+│  ┌────────┐  ┌────────┐  ┌────────┐        │
+│  │Thread 1│  │Thread 2│  │Thread 3│        │
+│  │(Ready) │  │(Run)   │  │(Wait)  │        │
+│  └────────┘  └────────┘  └────────┘        │
 │                                            │
 │  Library নিজেই scheduling করে             │
 │  Library নিজেই context switch করে         │
@@ -339,10 +339,10 @@ User Space:
 ═══════════════════╪════════════════════════════
 Kernel Space:      │
               ┌────┴───────┐
-              │  Process P  │
+              │ Process P  │
               │ Kernel-এর   │
               │ কাছে একটাই │
-              │ entity      │
+              │ entity     │
               └────────────┘
 ```
 
@@ -364,10 +364,10 @@ ULT-এ সাধারণত:
 ```text
 User Space:
 ┌────────────────────────────────────────────┐
-│  ┌────────┐  ┌────────┐  ┌────────┐       │
-│  │Thread 1│  │Thread 2│  │Thread 3│       │
-│  └───┬────┘  └───┬────┘  └───┬────┘       │
-└──────┼───────────┼───────────┼────────────┘
+│  ┌────────┐  ┌────────┐  ┌────────┐        │
+│  │Thread 1│  │Thread 2│  │Thread 3│        │
+│  └───┬────┘  └───┬────┘  └───┬────┘        │
+└──────┼───────────┼───────────┼─────────────┘
        │ system    │ system    │ system
        │ call      │ call      │ call
 ═══════╪═══════════╪═══════════╪════════════
@@ -519,7 +519,7 @@ Kernel-level thread switch-এ kernel scheduler involvement লাগে। ত�
 | Blocking system call | পুরো process block | শুধু সেই thread block |
 | উদাহরণ | GNU Portable Threads, পুরনো Java "Green threads" | Linux (NPTL pthreads), Windows, macOS, Solaris-এর thread |
 
-**ULT-এর blocking সমস্যার workaround:** (১) **jacketing** — blocking call-এর আগে library দেখে নেয় call block করবে কিনা (non-blocking wrapper, যেমন `select()`), করলে অন্য thread চালায়; (২) **scheduler activations** — kernel blocking হওয়ার আগে library-কে **upcall** দিয়ে জানায়, library তখন অন্য thread-কে নতুন kernel entity (LWP)-তে চালায়।
+**ULT-এর blocking সমস্যার workaround:** (1) **jacketing** — blocking call-এর আগে library দেখে নেয় call block করবে কিনা (non-blocking wrapper, যেমন `select()`), করলে অন্য thread চালায়; (2) **scheduler activations** — kernel blocking হওয়ার আগে library-কে **upcall** দিয়ে জানায়, library তখন অন্য thread-কে নতুন kernel entity (LWP)-তে চালায়।
 
 **Thread library** (Pthreads, Windows threads, Java threads) user-level বা kernel-level — দুইভাবেই implement করা যায়। Pthreads একটি **specification** (API), implementation নয় — Linux-এ এটি kernel thread দিয়ে (one-to-one) implement করা।
 
@@ -673,9 +673,9 @@ Kernel:        KT1        KT2        KT3
         User Space
 ┌──────────────────────────────────────────┐
 │                                          │
-│  T1   T2   T3   T4   T5   T6   T7   T8  │
-│  │    │    │    │    │    │    │    │   │
-└──┼────┼────┼────┼────┼────┼────┼────┼───┘
+│  T1   T2   T3   T4   T5   T6   T7   T8   │
+│  │    │    │    │    │    │    │    │    │
+└──┼────┼────┼────┼────┼────┼────┼────┼────┘
    └────┴──┬─┴────┴────┴─┬──┴────┴────┘
            │ flexible mapping │
 ═══════════╪══════════════════╪════════════
@@ -712,7 +712,7 @@ Kernel:   KT1    KT2         KT3
 
 | Feature                       | Many-to-One                          | One-to-One             | Many-to-Many       |
 | ----------------------------- | ------------------------------------ | ---------------------- | ------------------ |
-| **ULT : KLT mapping**         | অনেক : ১                             | ১ : ১                  | অনেক : অনেক        |
+| **ULT : KLT mapping**         | অনেক : 1                             | 1 : 1                  | অনেক : অনেক        |
 | **True parallelism**          | ❌                                    | ✅                      | ✅                  |
 | **একটি thread block হলে**     | অনেক ক্ষেত্রে সবাই আটকে যায়         | শুধু ঐ thread block    | অন্যরা চলতে পারে   |
 | **Thread creation cost**      | কম                                   | বেশি                   | মাঝারি             |
@@ -758,6 +758,7 @@ Kernel:   KT1    KT2         KT3
 
 ```c
 #include <pthread.h>
+#include <stdio.h>
 
 void *worker(void *arg) {               // thread-এর entry function
     int id = *(int *)arg;
@@ -779,14 +780,18 @@ int main(void) {
 class Task implements Runnable {                 // ১. Runnable implement (পছন্দনীয় — অন্য class extend করার সুযোগ থাকে)
     public void run() { System.out.println("running"); }
 }
-Thread t = new Thread(new Task());
-t.start();       // নতুন thread তৈরি হয়ে তার ভেতরে run() চলে
-t.join();
+public class Main {
+    public static void main(String[] args) throws InterruptedException {   // join() checked exception দেয়
+        Thread t = new Thread(new Task());
+        t.start();       // নতুন thread তৈরি হয়ে তার ভেতরে run() চলে
+        t.join();
+    }
+}
 // ২. class MyThread extends Thread { public void run() { ... } }
 ```
 
 * **Java trap:** `start()` নতুন thread তৈরি করে তাতে `run()` চালায়; সরাসরি `t.run()` call করলে **কোনো নতুন thread হয় না** — বর্তমান thread-এই সাধারণ method-এর মতো চলে। একই `Thread` object-এ দুবার `start()` → `IllegalThreadStateException`।
-* **Linux-এ thread আলাদা কিছু নয়:** kernel সবকিছুকে **task** বলে; process ও thread দুটোই **`clone()`** দিয়ে তৈরি — পার্থক্য শুধু কতটা share হয় তার flag-এ: `CLONE_VM` (memory), `CLONE_FS` (cwd/root), `CLONE_FILES` (open file table), `CLONE_SIGHAND` (signal handler)। সব flag দিলে thread-এর মতো (সব share), কোনো flag না দিলে `fork()`-এর মতো (সব আলাদা copy)।
+* **Linux-এ thread আলাদা কিছু নয়:** kernel সবকিছুকে **task** বলে; process ও thread দুটোই **`clone()`** দিয়ে তৈরি — পার্থক্য শুধু কতটা share হয় তার flag-এ: `CLONE_VM` (memory), `CLONE_FS` (cwd/root), `CLONE_FILES` (open file table), `CLONE_SIGHAND` (signal handler)। সব flag দিলে thread-এর মতো (সব share; প্রকৃত POSIX thread হতে আরও `CLONE_THREAD` লাগে — একই thread group, অর্থাৎ একই PID/TGID; NPTL `CLONE_SYSVSEM`, `CLONE_SETTLS` ইত্যাদিও দেয়), কোনো flag না দিলে `fork()`-এর মতো (সব আলাদা copy)।
 * **Contention scope (PCS বনাম SCS):** `PTHREAD_SCOPE_PROCESS` / `PTHREAD_SCOPE_SYSTEM` — বিস্তারিত CPU Scheduling chapter-এর multiprocessor প্রশ্নে; Linux ও Windows (one-to-one) শুধু SCS সমর্থন করে।
 
 
@@ -956,11 +961,11 @@ Concurrency
 #### বাস্তব উদাহরণ দিয়ে পার্থক্য
 
 
-#### উদাহরণ ১ — Web Server
+#### উদাহরণ 1 — Web Server
 
 ##### Concurrent Web Server (single core / event-driven model)
 
-ধরো একটি web server একসাথে অনেক request handle করছে।
+ধরুন একটি web server একসাথে অনেক request handle করছে।
 
 ```text
 Request 1 → process → DB wait → process → respond
@@ -1001,7 +1006,7 @@ Core 3 → Request 3 handle করছে
 এটি **Parallelism**।
 
 
-#### উদাহরণ ২ — Video Rendering
+#### উদাহরণ 2 — Video Rendering
 
 ##### Concurrent only (single core)
 
@@ -1036,7 +1041,7 @@ Core 4 → Frame 4
 #### Concurrency-এর লক্ষ্য
 
 Concurrency-এর মূল উদ্দেশ্য সবসময় speedup না।
-বরং এটি বেশি useful হয় যখন তুমি চাও:
+বরং এটি বেশি useful হয় যখন আপনি চান:
 
 * system responsive রাখতে
 * I/O wait-এর সময় CPU idle না রাখতে
@@ -1220,7 +1225,7 @@ Production-এ `ThreadPoolExecutor` সরাসরি ব্যবহার ক
 
 Signal দুই রকম: **synchronous** (যে thread ঘটিয়েছে তাকেই দিতে হয় — যেমন `SIGSEGV`, `SIGFPE`) ও **asynchronous** (বাইরে থেকে — যেমন Ctrl+C-র `SIGINT`)। Asynchronous signal process-এর **যেকোনো একটি thread**-এ যায়, যে সেটি block করেনি। ভালো practice: সব worker thread-এ signal block করে একটি **dedicated thread**-এ `sigwait()` দিয়ে signal সামলানো। নির্দিষ্ট thread-কে signal পাঠাতে `pthread_kill()`।
 
-**Signal কাকে দেওয়া হবে — চারটি option (Silberschatz):** (১) যে thread-এর জন্য signal প্রযোজ্য শুধু তাকে, (২) process-এর **সব** thread-কে, (৩) নির্দিষ্ট কিছু thread-কে, (৪) একটি নির্ধারিত thread-কে, যে process-এর সব signal গ্রহণ করে। Synchronous signal → যে thread ঘটিয়েছে তাকে; Ctrl+C-এর মতো process terminate করা signal → সব thread-কে।
+**Signal কাকে দেওয়া হবে — চারটি option (Silberschatz):** (1) যে thread-এর জন্য signal প্রযোজ্য শুধু তাকে, (2) process-এর **সব** thread-কে, (3) নির্দিষ্ট কিছু thread-কে, (4) একটি নির্ধারিত thread-কে, যে process-এর সব signal গ্রহণ করে। Synchronous signal → যে thread ঘটিয়েছে তাকে; Ctrl+C-এর মতো process terminate করা signal → সব thread-কে।
 
 ### How is a thread cancelled safely?
 

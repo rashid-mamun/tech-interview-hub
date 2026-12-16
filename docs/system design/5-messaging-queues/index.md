@@ -254,7 +254,7 @@ Fan-out implement করার সাধারণ উপায় হলো এ�
 const producer = kafka.producer({
   idempotent: true,          // prevents duplicate writes from retries
   transactionalId: 'order-producer-1',
-  maxInFlightRequests: 1,
+  maxInFlightRequests: 1,    // kafkajs requires 1 for idempotent/transactional producer (Java client allows up to 5)
 });
 ```
 
@@ -347,7 +347,7 @@ graph LR
 
 - **Max retry limit exceed**: Consumer message process করার চেষ্টা করে বারবার fail হয়, একটা নির্দিষ্ট retry count (যেমন 5 বার) পার হয়ে গেলে DLQ-তে পাঠানো হয়।
 - **Message format/schema invalid**: Message deserialize করা যাচ্ছে না, বা expected schema মিলছে না।
-- **TTL (Time-To-Live) expire**: Message একটা নির্দিষ্ট সময়ের মধ্যে process না হলে expire হয়ে DLQ তে যায়।
+- **TTL (Time-To-Live) expire**: Message একটা নির্দিষ্ট সময়ের মধ্যে process না হলে expire হয়ে DLQ তে যায় (RabbitMQ-তে expired message dead-letter হয়; কিন্তু AWS SQS-এ retention period পার হলে message delete হয়ে যায় — SQS DLQ-তে পাঠায় শুধু `maxReceiveCount` পার হলে)।
 - **Explicit rejection**: Consumer নিজে থেকে বুঝতে পারে যে এই message process করার মতো না (business logic অনুযায়ী), তাই reject করে DLQ-তে পাঠায়।
 
 ### How do you monitor and process messages in a DLQ?
@@ -416,8 +416,8 @@ graph TD
 ### What strategies can a consumer use to signal backpressure to a producer?
 
 - **Pull-based model ব্যবহার করা**: Consumer নিজে থেকে data request করে (push না), ফলে consumer যতটুকু handle করতে পারবে ততটুকুই নেয় — এটাই সবচেয়ে natural backpressure mechanism (যেমন Kafka pull model)।
-- **Credit-based flow control**: Consumer producer-কে একটা "credit" (কতগুলো message নিতে পারবে) জানায়; producer ততটুকুই পাঠায় (AMQP/RabbitMQ-তে `prefetch count` এভাবেই কাজ করে)।
-- **Explicit ACK/NACK with prefetch limit**: Consumer একসাথে সীমিত সংখ্যক unacknowledged message নিতে পারে; সব ack না হওয়া পর্যন্ত broker নতুন message পাঠায় না।
+- **Credit-based flow control**: Consumer producer-কে একটা "credit" (কতগুলো message নিতে পারবে) জানায়; producer ততটুকুই পাঠায় (AMQP 1.0-এর link credit এভাবেই কাজ করে; RabbitMQ-র `prefetch count` একই ধারণার কাছাকাছি — unacked message-এর একটা window, নিচে দেখুন)।
+- **Explicit ACK/NACK with prefetch limit**: Consumer একসাথে সীমিত সংখ্যক unacknowledged message নিতে পারে; unacked message সংখ্যা prefetch limit-এ পৌঁছালে broker নতুন message পাঠানো থামায়, আর কিছু ack হয়ে limit-এর নিচে নামলেই আবার পাঠায় (সব ack-এর জন্য অপেক্ষা করে না)।
 - **HTTP 429 / TCP-level flow control**: যদি push-based (webhook) হয়, consumer response-এ "busy" সংকেত দিতে পারে (HTTP 429 Too Many Requests), producer সেটা দেখে retry/backoff করে।
 
 ```javascript

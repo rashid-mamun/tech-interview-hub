@@ -9,7 +9,7 @@ title: 'Caching'
 
 System design-এ caching গুরুত্বপূর্ণ কারণ:
 
-- **Latency কমায়**: RAM থেকে data পড়া disk বা network call-এর চেয়ে অনেক গুণ (প্রায় 100-1000x) দ্রুত। ফলে response time উল্লেখযোগ্যভাবে কমে যায়।
+- **Latency কমায়**: RAM থেকে data পড়া disk বা network call-এর চেয়ে অনেক গুণ দ্রুত (SSD এর চেয়ে ~1000x, same-datacenter network call এর চেয়ে ~5000x, HDD seek এর চেয়ে ~100,000x)। ফলে response time উল্লেখযোগ্যভাবে কমে যায়।
 - **Backend load কমায়**: একই data বারবার database থেকে না এনে cache থেকে দিলে database-এর উপর চাপ (query load) অনেক কমে যায়।
 - **Scalability বাড়ায়**: backend resource-এর উপর চাপ কম থাকায় একই infrastructure দিয়ে অনেক বেশি traffic handle করা যায়।
 - **Cost কমায়**: expensive computation বা external API call বারবার না করে cache থেকে result দিলে খরচ কমে (যেমন paid third-party API-এর ক্ষেত্রে)।
@@ -115,6 +115,8 @@ def get_user(user_id):
     cache.set(f"user:{user_id}", user, ttl=300)  # 5 minutes TTL
     return user
 ```
+
+খেয়াল রাখুন: user না পাওয়া গেলে `user` হবে `None`, যা cache এ রাখলেও পরের বার আবার miss হিসেবে ধরা হবে — এটাই cache penetration (নিচে section 25 এর "cache penetration" অংশ দেখুন)।
 
 **কখন ব্যবহার করবেন:**
 - Read-heavy workload-এ, যেখানে একই data বারবার read হয়।
@@ -482,7 +484,7 @@ Memcached শুধুমাত্র simple **string key-value** pair সমর
 # Redis example: Sorted Set for a leaderboard
 ZADD leaderboard 1500 "player1"
 ZADD leaderboard 2300 "player2"
-ZREVRANGE leaderboard 0 2 WITHSCORES   # Top 3 players
+ZREVRANGE leaderboard 0 2 WITHSCORES   # Top 3 players (Redis 6.2+ এ ZREVRANGE deprecated: ZRANGE leaderboard 0 2 REV WITHSCORES)
 ```
 
 এই rich data structure-গুলোর কারণে Redis শুধু caching-এর জন্যই নয়, বরং **session store, message broker, rate limiter, leaderboard**-এর মতো বিভিন্ন use case-এও ব্যবহৃত হয়।
@@ -497,8 +499,10 @@ ZREVRANGE leaderboard 0 2 WITHSCORES   # Top 3 players
 - **সমস্যা**: শেষ snapshot নেওয়ার পর থেকে crash পর্যন্ত সময়ের মধ্যে হওয়া সব write **হারিয়ে যেতে পারে** (data loss window থাকে)।
 
 ```text
-save 900 1      # 900 সেকেন্ডে অন্তত ১টা key change হলে snapshot নিন
-save 300 10     # 300 সেকেন্ডে অন্তত ১০টা key change হলে snapshot নিন
+# 900 সেকেন্ডে অন্তত 1টা key change হলে snapshot নিন
+save 900 1
+# 300 সেকেন্ডে অন্তত 10টা key change হলে snapshot নিন
+save 300 10
 ```
 
 **2. AOF (Append Only File):**
@@ -537,7 +541,7 @@ Distributed cache-এ invalidation করা কঠিন কারণ data এ�
 
 1. **TTL-based Expiration**: সবচেয়ে সহজ পদ্ধতি — প্রতিটা entry-তে একটা expiration time সেট করে দেওয়া, যাতে নির্দিষ্ট সময় পর নিজে থেকেই invalid হয়ে যায়। এটা eventual consistency দেয়, কিন্তু strict correctness guarantee করে না (TTL শেষ না হওয়া পর্যন্ত stale data থাকতে পারে)।
 
-2. **Explicit Invalidation (Write-through/Delete-on-write)**: যখন underlying data পরিবর্তন হয়, তখন application সরাসরি cache থেকে সেই key **delete বা update** করে দেয়। Distributed environment-এ এটা করার জন্য একটা **Pub/Sub mechanism** (যেমন Redis Pub/Sub, Kafka) ব্যবহার করা যায় — একটা node data পরিবর্তন করলে, একটা "invalidate key X" message broadcast করে, বাকি সব node/cache instance সেই message পেয়ে নিজেদের local copy invalidate করে।
+2. **Explicit Invalidation (Delete-on-write / update-on-write)**: যখন underlying data পরিবর্তন হয়, তখন application সরাসরি cache থেকে সেই key **delete বা update** করে দেয়। Distributed environment-এ এটা করার জন্য একটা **Pub/Sub mechanism** (যেমন Redis Pub/Sub, Kafka) ব্যবহার করা যায় — একটা node data পরিবর্তন করলে, একটা "invalidate key X" message broadcast করে, বাকি সব node/cache instance সেই message পেয়ে নিজেদের local copy invalidate করে।
 
 ```mermaid
 sequenceDiagram
@@ -576,7 +580,7 @@ Distributed cache-এ multiple cache node থাকলে, কোন key কো�
 - প্রতিটা cache key hash করে ring-এ position পাওয়া যায়, এবং clockwise দিকে প্রথম যে node পাওয়া যায়, সেই node-ই সেই key store/retrieve করার দায়িত্ব পায়।
 - যখন নতুন cache node যোগ করা হয় (scale up) বা কোনো node বাদ যায় (crash/scale down), তখন **শুধুমাত্র সংশ্লিষ্ট ছোট অংশের key** নতুন node-এ move করতে হয় — বাকি সব key তাদের আগের node-এই থাকে। এটা distributed cache-এর জন্য extremely গুরুত্বপূর্ণ, কারণ traditional `hash % N` ব্যবহার করলে node সংখ্যা পরিবর্তনের সাথে সাথে প্রায় **সব cache key** invalid হয়ে যেত (massive cache miss storm তৈরি হতো, যা database-এর উপর হঠাৎ বিশাল চাপ ফেলত)।
 
-এই কারণেই Memcached client library (যেমন `ketama`) এবং Redis Cluster উভয়ই তাদের key distribution-এর জন্য consistent hashing (বা hash slot-ভিত্তিক অনুরূপ কৌশল) ব্যবহার করে।
+এই কারণেই Memcached client library (যেমন `ketama`) key distribution-এর জন্য consistent hashing ব্যবহার করে; Redis Cluster অবশ্য consistent hashing না, 16384টা fixed hash slot (`CRC16(key) mod 16384`) ব্যবহার করে — যা একই লক্ষ্য (node বদলালে অল্প key move) অর্জন করে।
 
 ---
 
@@ -626,8 +630,12 @@ Cache-Control: public, max-age=3600, s-maxage=86400
 # Example: versioned static asset - cache forever
 Cache-Control: public, max-age=31536000, immutable
 
-# Example: API response - cache at CDN for 1 day, browser doesn't cache
+# Example: API response - cache at CDN for 1 day; browser stores it but must revalidate every time
 Cache-Control: public, s-maxage=86400, max-age=0
+
+# Browser যেন একদমই store না করে: browser এর জন্য no-store, CDN এর জন্য আলাদা header
+Cache-Control: no-store
+CDN-Cache-Control: max-age=86400   # অথবা Surrogate-Control: max-age=86400 (Fastly ইত্যাদি)
 ```
 
 ### How do you invalidate a CDN cache for a specific resource?
@@ -643,7 +651,7 @@ aws cloudfront create-invalidation \
   --paths "/images/logo.png" "/css/style.css"
 ```
 
-2. **Cache Busting (Versioned URL/Filename)**: এটা সবচেয়ে বেশি ব্যবহৃত এবং সবচেয়ে নির্ভরযোগ্য কৌশল — file-এর নামে একটা version/hash যোগ করে দেওয়া হয় (যেমন `style.css?v=2` বা `style.a1b2c3.css`)। যখন content পরিবর্তন হয়, তখন নতুন version/hash-সহ একটা **সম্পূর্ণ নতুন URL** তৈরি হয়, ফলে CDN সেটাকে "নতুন resource" হিসেবে treat করে এবং পুরনো cache-এর সাথে কোনো conflict হয় না (পুরনো cache নিজে থেকেই TTL শেষ হলে expire হয়ে যায়, কিন্তু নতুন request নতুন URL-এই যায়)।
+2. **Cache Busting (Versioned URL/Filename)**: এটা সবচেয়ে বেশি ব্যবহৃত এবং সবচেয়ে নির্ভরযোগ্য কৌশল — file-এর নামে একটা version/hash যোগ করে দেওয়া হয় (যেমন `style.css?v=2` বা `style.a1b2c3.css`; তবে CloudFront এর default cache policy query string কে cache key তে ধরে না, তাই সেখানে `?v=2` কাজ নাও করতে পারে — hashed filename বেশি নিরাপদ)। যখন content পরিবর্তন হয়, তখন নতুন version/hash-সহ একটা **সম্পূর্ণ নতুন URL** তৈরি হয়, ফলে CDN সেটাকে "নতুন resource" হিসেবে treat করে এবং পুরনো cache-এর সাথে কোনো conflict হয় না (পুরনো cache নিজে থেকেই TTL শেষ হলে expire হয়ে যায়, কিন্তু নতুন request নতুন URL-এই যায়)।
 
 3. **Short TTL + Background Revalidation**: গুরুত্বপূর্ণ/ঘন ঘন পরিবর্তনশীল content-এর জন্য ইচ্ছাকৃতভাবে ছোট TTL সেট করা, যাতে বেশি সময় stale data serve না হয়।
 

@@ -553,7 +553,7 @@ class MyHashSet {
         }
 
         buckets.clear();
-        buckets.resize(values.size() * 2 + 1);   // element সংখ্যার দ্বিগুণ (load factor 0.75 এ capacity প্রায় 1.5× হয়)
+        buckets.resize(values.size() * 2 + 1);   // element সংখ্যার দ্বিগুণ; threshold 0.75 এ এটা পুরনো capacity এর প্রায় 1.5× (অনেক library সরাসরি capacity দ্বিগুণ করে)
         elementCount = 0;
 
         for (int key : values) add(key);
@@ -752,7 +752,7 @@ Consistent Hashing-এ একটি **logical circular ring** (hash ring) কল
 ```text
                  0 / 100
                     |
-          keyA(8)   |      S1(15)
+                    |  keyA(8)   S1(15)
                     |
       S4(90)  ------+------  S2(40)
                     |
@@ -898,17 +898,17 @@ Server count 4 থেকে 5 হলেই বেশিরভাগ key অন�
 উদাহরণ:
 
 - মোট key = **1000**
-- মোট server = **10**
+- মোট server = **10**, নতুন একটা server যোগ করে **11**
 
 তাহলে গড়ে মাত্র
 
 ```text
-1000 / 10 = 100
+1000 / 11 ≈ 91
 ```
 
 টি key নতুন server-এ যাবে।
 
-বাকি **900টি key** আগের server-এই থাকবে।
+বাকি প্রায় **909টি key** আগের server-এই থাকবে। (একটা server remove করলে গড়ে 1000 / 10 = 100 টি key সরবে।)
 
 এ কারণেই Consistent Hashing distributed caching system-এর জন্য অত্যন্ত কার্যকর।
 

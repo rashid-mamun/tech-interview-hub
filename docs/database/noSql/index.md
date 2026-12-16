@@ -3,7 +3,7 @@ sidebar_position: 8
 title: 'NoSQL'
 ---
 
-## 8. NoSQL Databases
+# NoSQL Databases
 
 ## 77. What is NoSQL?
 
@@ -220,7 +220,7 @@ Apache Cassandra একটি বিখ্যাত কলাম ফ্যাম
 
 একটি **Wide column store** হলো এমন একটি ডাটাবেস টেবিল যেখানে একটি নির্দিষ্ট রো (Row) এর আন্ডারে কয়েক ডজন থেকে শুরু করে কয়েক মিলিয়ন (Million) পর্যন্ত ডাইনামিক কলাম থাকতে পারে।
 
-সাধারণ রিলেশনাল ডাটাবেসে আপনি যদি 1000টি কলাম বানান এবং অনেক রো তে সেগুলো ফাঁকা (NULL) থাকে, তবে তা প্রচুর স্টোরেজ স্পেস নষ্ট করে। কিন্তু Wide Column Store এ, **যে কলামে ডেটা নেই, তার কোনো অস্তিত্বই নেই** (Sparse Data)।
+সাধারণ রিলেশনাল ডাটাবেসে আপনি যদি 1000টি কলাম বানান এবং অনেক রো তে সেগুলো ফাঁকা (NULL) থাকে, তবে schema ও metadata অনেক বড় ও জটিল হয় (যদিও PostgreSQL/InnoDB-তে NULL value নিজে প্রায় কোনো জায়গা নেয় না—শুধু null bitmap-এ একটি bit)। কিন্তু Wide Column Store এ, **যে কলামে ডেটা নেই, তার কোনো অস্তিত্বই নেই** (Sparse Data)।
 
 **উদাহরণ:** একটি ইভেন্ট ট্র্যাকিং সিস্টেমে "ইউজার 1" এর রো-তে আজকের ডেটে 100টি পেজভিজিট কলাম থাকতে পারে, আবার "ইউজার 2" এর রো-তে মাত্র 2টি কলাম থাকতে পারে। Cassandra বা HBase এগুলোকে অত্যন্ত নিখুঁতভাবে এবং কম স্পেসে ম্যানেজ করতে পারে।
 
@@ -288,7 +288,7 @@ CAP theorem বলে network partition ঘটলে distributed system এক�
 ### Examples of CP, AP, and CA systems?
 
 - **CP Systems (Consistency & Partition Tolerance):**
-  - *উদাহরণ:* MongoDB, HBase, Redis (Cluster; তবে async replication-এর কারণে failover-এ acknowledged write হারাতে পারে, তাই strict CP নয়)।
+  - *উদাহরণ:* MongoDB (majority write/read concern সহ CP-ধাঁচের আচরণ; Abadi-র PACELC default classification-এ PA/EC—নিচে দেখুন), HBase, Redis (Cluster; তবে async replication-এর কারণে failover-এ acknowledged write হারাতে পারে, তাই strict CP নয়)।
   - *কাজ:* নেটওয়ার্ক পার্টিশন হলে, এই সিস্টেমগুলো অমিল এড়ানোর জন্য মাইনরিটি নোডগুলোকে শাটডাউন বা রিড-অনলি মোডে নিয়ে যায়, যতক্ষণ না আবার সঠিক ডেটা সিঙ্ক করা যায়। অর্থাৎ এরা ভুল ডেটা দেয়ার চেয়ে সিস্টেমকে Unavailable রাখা শ্রেয় মনে করে।
 
 - **AP Systems (Availability & Partition Tolerance):**
@@ -409,7 +409,7 @@ flowchart LR
 
 **Sharding** হলো ডেটাবেস স্কেলিংয়ের একটি আর্কিটেকচারাল কনসেপ্ট (যা Horizontal Partitioning নামেও পরিচিত), যেখানে একটি বিশাল ডেটাসেটকে ছোট ছোট অনেকগুলো টুকরোতে ভাগ করা হয়। এই ছোট টুকরোগুলোকে **Shard** বলা হয়।
 
-এরপর এই Shard গুলোকে একটি সিঙ্গেল সার্ভারে না রেখে, একাধিক সার্ভারের (Nodes) হার্ডডিস্কে ছড়িয়ে বা ডিস্ট্রিবিউট করে রাখা হয়। এর ফলে ডেটা স্টোর করার ক্ষমতা এবং কুয়েরি প্রোসেসিং ক্ষমতা রৈখিকভাবে (Linearly) বাড়তে থাকে।
+এরপর এই Shard গুলোকে একটি সিঙ্গেল সার্ভারে না রেখে, একাধিক সার্ভারের (Nodes) হার্ডডিস্কে ছড়িয়ে বা ডিস্ট্রিবিউট করে রাখা হয়। এর ফলে ডেটা স্টোর করার ক্ষমতা এবং কুয়েরি প্রোসেসিং ক্ষমতা প্রায় রৈখিকভাবে (near-linearly) বাড়তে থাকে (coordination, hot partition ও cross-shard query-র কারণে পুরোপুরি linear নয়)।
 
 **Technical definition:** Sharding is a database architecture pattern related to horizontal partitioning that separates one very large global database into smaller, faster, more easily managed functional units (shards), each residing on a separate physical server instance to distribute load.
 
@@ -424,7 +424,7 @@ MongoDB তে Sharding প্রসেসটি স্বয়ংক্রি�
 **কীভাবে কাজ করে?**
 - ক্লায়েন্ট একটি কুয়েরি (যেমন: "ইউজার আইডি 5 খুঁজছি") `mongos` এ পাঠায়।
 - `mongos` কনফিগ সার্ভার থেকে আনা ম্যাপ (routing metadata) cache করে রাখে এবং সেটা দেখে ঠিক করে (আইডি 5 কোন সার্ভারে আছে?); প্রতি কুয়েরিতে কনফিগ সার্ভারকে জিজ্ঞেস করে না।
-- কনফিগ সার্ভার বলে দেয় "এটি Shard 2 এ আছে"।
+- Cache করা ম্যাপ দেখেই `mongos` বুঝে নেয় "এটি Shard 2 এ আছে" (ম্যাপ stale হলে তখন কনফিগ সার্ভার থেকে refresh করে)।
 - `mongos` তখন Shard 2 থেকে ডাটা এনে ক্লায়েন্টকে ফেরত দেয়। যদি কোনো Shard এ ডাটা অতিরিক্ত হয়ে যায়, তবে ব্যাকগ্রাউন্ডে MongoDB এর ব্যালেন্সার (Balancer) ডেটার "Chunk" গুলো অন্য খালি Shard এ পাঠিয়ে লোড ব্যালেন্স করে।
 
 ### What is shard key selection strategy?
@@ -470,7 +470,7 @@ Sharding এর মূল উদ্দেশ্য হলো "স্কেলি
 | **Data Flow** | One-way। Master এ ডেটা ঢোকে, তারপর ব্যাকগ্রাউন্ডে তা Slave গুলোতে কপি হয়। | Two-way বা Multi-way। ডাটা নোডগুলো নিজেদের মধ্যে ডেটা সিঙ্ক করে। |
 | **Conflict Resolution** | যেহেতু একজনই রাইট করে, তাই কনফ্লিক্ট বা ডেটার সাংঘর্ষিক অবস্থা তৈরি হয় না। | একই ডেটা যদি দুজন ইউজার দুটি ভিন্ন নোডে একই সময়ে আপডেট করে, কনফ্লিক্ট তৈরি হয়। তখন ভার্শন কন্ট্রোল বা লাস্ট-রাইট-উইনস (LWW) লজিক দিয়ে ঝামেলা মেটাতে হয়। |
 | **Best Used For** | Read-heavy অ্যাপ্লিকেশন। | Write-heavy অ্যাপ্লিকেশন এবং গ্লোবাল ডেটা সেন্টার সেটআপ। |
-| **Examples** | MongoDB, MySQL, PostgreSQL | Apache Cassandra, Amazon DynamoDB, CouchDB |
+| **Examples** | MongoDB, MySQL, PostgreSQL | CouchDB, MySQL Group Replication (multi-primary), DynamoDB Global Tables (Cassandra/Riak আসলে leaderless—কোনো master নেই) |
 
 ### How does MongoDB replica set work?
 

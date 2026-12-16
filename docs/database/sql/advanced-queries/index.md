@@ -187,14 +187,17 @@ WHERE customer_id IN (
 **1. NULL Handling:**
 
 ```sql
--- EXISTS doesn't care about NULL values
+-- NOT EXISTS: subquery-তে NULL থাকলেও সঠিক result দেয়
 SELECT c.customer_name
 FROM customers c
-WHERE EXISTS (
+WHERE NOT EXISTS (
     SELECT 1 FROM orders o
     WHERE o.customer_id = c.customer_id
-    AND o.status IS NULL  -- NULL values don't affect EXISTS
 );
+
+-- Trap: orders.customer_id-এ একটি NULL থাকলেই NOT IN কোনো row return করে না
+SELECT customer_name FROM customers
+WHERE customer_id NOT IN (SELECT customer_id FROM orders);
 ```
 
 **2. Early Termination:**
@@ -259,7 +262,7 @@ WHERE EXISTS (
     SELECT 1 FROM orders o
     WHERE o.customer_id = c.customer_id
 );
--- Execution time: ~2 seconds
+-- Execution time: ~2 seconds (illustrative; modern optimizer প্রায়ই IN ও EXISTS-কে একই semi-join plan এ চালায়)
 
 -- IN - slower (processes all subquery results)
 SELECT COUNT(*)
@@ -353,7 +356,7 @@ WHERE price > (
 
 #### Performance Benchmarks:
 
-**Test Setup:** 100K customers, 1M orders
+**Test Setup:** 100K customers, 1M orders (illustrative numbers; DB, index ও data অনুযায়ী বদলায়)
 
 | Query Type | Execution Time | Memory Usage |
 |------------|----------------|--------------|
@@ -501,20 +504,22 @@ HAVING AVG(sale_amount) > 15000;  -- HAVING: filters groups after
 
 ### Can HAVING be used without GROUP BY?
 
-**হ্যাঁ, কিন্তু limited cases এ।** কিছু database systems এ HAVING without GROUP BY ব্যবহার করা যায়, কিন্তু এটি পুরো table কে একটি single group হিসেবে treat করে।
+**হ্যাঁ, কিন্তু limited cases এ।** HAVING without GROUP BY standard SQL (MySQL, PostgreSQL, SQL Server, Oracle সবগুলোতে চলে), এটি পুরো table কে একটি single group হিসেবে treat করে।
 
 #### HAVING without GROUP BY:
 
 ```sql
--- Valid in some databases (MySQL, SQL Server)
+-- Standard SQL (MySQL, PostgreSQL, SQL Server, Oracle)
 SELECT COUNT(*) as total_employees
 FROM employees
 HAVING COUNT(*) > 100;
+-- Condition false হলে: কোনো row আসে না
 
--- Equivalent to:
+-- Equivalent নয়:
 SELECT COUNT(*) as total_employees
 FROM employees
 WHERE (SELECT COUNT(*) FROM employees) > 100;
+-- Condition false হলে: একটি row আসে, total_employees = 0
 ```
 
 #### Practical Example:
@@ -704,7 +709,7 @@ SELECT name, city FROM chittagong_customers;
 
 #### 1. Performance Reasons:
 
-UNION ALL significantly faster কারণ duplicate checking এর প্রয়োজন নেই।
+UNION ALL significantly faster কারণ duplicate checking এর প্রয়োজন নেই। (নিচের execution times illustrative।)
 
 ```sql
 -- Performance test with large tables
@@ -785,7 +790,7 @@ SELECT timestamp, user_id, action FROM error_logs;
 
 #### Real Performance Numbers:
 
-**Test Setup:** 2 tables with 500K rows each, 10% overlap
+**Test Setup:** 2 tables with 500K rows each, 10% overlap (illustrative numbers)
 
 | Operation | Execution Time | Memory Usage | CPU Usage |
 |-----------|----------------|--------------|-----------|
@@ -804,20 +809,20 @@ SELECT product_id, sales_amount FROM sales_q3_2023  -- 2M rows
 UNION ALL
 SELECT product_id, sales_amount FROM sales_q4_2023; -- 2M rows
 
--- 8M total rows processed in ~5 seconds vs ~45 seconds with UNION
+-- 8M total rows processed in ~5 seconds vs ~45 seconds with UNION (illustrative)
 ```
 
 ### What is INTERSECT and EXCEPT?
 
 #### INTERSECT Operator:
 
-INTERSECT returns rows যা **দুই SELECT statements এ common** আছে।
+INTERSECT returns rows যা **দুই SELECT statements এ common** আছে। (MySQL-এ INTERSECT/EXCEPT 8.0.31+ থেকে; Oracle-এ EXCEPT-এর নাম MINUS। `premium_customers` ধরে নেওয়া হয়েছে `dhaka_customers`-এর মতো `id, name, city` columns সহ একটি table।)
 
 ```sql
 -- Common customers between two regions
-SELECT customer_id, name FROM dhaka_customers
+SELECT id, name FROM dhaka_customers
 INTERSECT
-SELECT customer_id, name FROM premium_customers;
+SELECT id, name FROM premium_customers;
 
 -- Returns only customers who are both in Dhaka AND premium
 ```
@@ -828,12 +833,14 @@ EXCEPT returns rows যা **first SELECT এ আছে কিন্তু secon
 
 ```sql
 -- Customers in Dhaka but not premium
-SELECT customer_id, name FROM dhaka_customers
+SELECT id, name FROM dhaka_customers
 EXCEPT
-SELECT customer_id, name FROM premium_customers;
+SELECT id, name FROM premium_customers;
 
 -- Returns Dhaka customers who are NOT premium
 ```
+
+---
 
 ## 20. What is DISTINCT Keyword?
 

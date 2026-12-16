@@ -302,13 +302,13 @@ COMMIT;
 
 | উপায় | কীভাবে কাজ করে | সুবিধা / অসুবিধা |
 |---|---|---|
-| **Polling publisher** | একটা background job প্রতি কয়েকশ ms-এ `SELECT ... FROM outbox WHERE published = false ORDER BY created_at` চালায়, publish করে, তারপর row-কে published mark/delete করে | সহজ; কিন্তু DB-তে polling load, কিছুটা latency |
+| **Polling publisher** | একটা background job প্রতি কয়েকশ ms-এ `SELECT ... FROM outbox WHERE published = false ORDER BY created_at` চালায়, publish করে, তারপর row-কে published mark/delete করে | সহজ; কিন্তু DB-তে polling load, কিছুটা latency; `created_at` ক্রম commit ক্রমের নিশ্চয়তা দেয় না (concurrent transaction-এ পরে commit হওয়া row আগের timestamp পেতে পারে) |
 | **CDC (Change Data Capture) — যেমন Debezium** | DB-র transaction log (PostgreSQL WAL, MySQL binlog) tail করে outbox table-এর নতুন row-কে Kafka event-এ রূপান্তর করে (Debezium Outbox Event Router) | Polling নেই, low latency, commit order বজায় থাকে; কিন্তু Kafka Connect/Debezium চালানোর operational খরচ |
 
 ```mermaid
 graph LR
     S[Order Service] -->|"1 single local transaction"| DB[(orders + outbox tables)]
-    DB -->|"2 WAL/binlog"| CDC[Debezium / Poller]
+    DB -->|"2 WAL/binlog (CDC) or SELECT polling"| CDC[Debezium / Poller]
     CDC -->|"3 publish"| K[(Kafka topic)]
     K -->|"4 consume"| C[Inventory Service - idempotent consumer]
 ```
@@ -443,15 +443,15 @@ const { trace, context, propagation } = require('@opentelemetry/api');
 
 app.use((req, res, next) => {
   const extractedContext = propagation.extract(context.active(), req.headers);
-  context.with(extractedContext, () => {
-    const span = trace.getTracer('order-service').startSpan('handle-order-request');
-    // end the span only when the response is finished, so it covers the whole request
-    res.on('finish', () => {
-      span.setAttribute('http.status_code', res.statusCode);
-      span.end();
-    });
-    next();
+  // the new span's parent is the remote span from the incoming headers
+  const span = trace.getTracer('order-service').startSpan('handle-order-request', {}, extractedContext);
+  // end the span only when the response is finished, so it covers the whole request
+  res.on('finish', () => {
+    span.setAttribute('http.status_code', res.statusCode);
+    span.end();
   });
+  // make the span ACTIVE, so downstream spans/outgoing calls become its children
+  context.with(trace.setSpan(extractedContext, span), () => next());
 });
 ```
 
@@ -485,7 +485,7 @@ sequenceDiagram
 - **Duration**: প্রতিটা request কতক্ষণ সময় নিচ্ছে (latency — p50, p95, p99 percentile সহ, শুধু average না)।
 
 এছাড়াও গুরুত্বপূর্ণ:
-- **Saturation**: CPU, memory, disk, connection pool কতটা ব্যবহার হচ্ছে (resource utilization) — কখন scale up দরকার তা বোঝায়।
+- **Saturation** (USE method ও Google-এর four golden signals থেকে, RED-এর অংশ না): resource-এর উপর কতটা অতিরিক্ত কাজ queue/wait করছে (যেমন run queue, connection pool-এর waiting request); CPU, memory, disk, connection pool কতটা ব্যবহার হচ্ছে সেটা হলো **Utilization** — দুটো মিলে কখন scale up দরকার তা বোঝায়।
 - **Dependency health**: Downstream service/database call-এর success rate ও latency।
 - **Queue depth/consumer lag**: যদি message queue ব্যবহার হয়, backlog কতটা জমেছে।
 - **Business metrics**: শুধু technical metric না, business-relevant metric (যেমন `Order Service`-এ "orders per minute", "checkout failure rate")।
@@ -503,9 +503,15 @@ const httpRequestDuration = new promClient.Histogram({
 app.use((req, res, next) => {
   const end = httpRequestDuration.startTimer();
   res.on('finish', () => {
-    end({ method: req.method, route: req.route?.path, status_code: res.statusCode });
+    end({ method: req.method, route: req.route?.path ?? 'unmatched', status_code: res.statusCode });
   });
   next();
+});
+
+// Prometheus scrapes this endpoint
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', promClient.register.contentType);
+  res.end(await promClient.register.metrics());
 });
 ```
 

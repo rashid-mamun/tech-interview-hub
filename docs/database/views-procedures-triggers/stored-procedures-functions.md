@@ -59,7 +59,7 @@ END //
 
 DELIMITER ;
 
--- কল করার নিয়ম (IT ডিপার্টমেন্টের বেতন ৫% বৃদ্ধি):
+-- কল করার নিয়ম (IT ডিপার্টমেন্টের বেতন 5% বৃদ্ধি):
 CALL UpdateDeptSalary('IT', 5.00);
 
 ```
@@ -88,7 +88,7 @@ SELECT @employee_total;
 
 | ফিচার | View | Stored Procedure |
 | --- | --- | --- |
-| **মূল কাজ** | শুধু ডেটা দেখানোর (Select) জন্য। | ডেটা দেখানো ও ম্যানিপুলেট (Insert/Update/Delete) করার জন্য। |
+| **মূল কাজ** | মূলত ডেটা দেখানোর (Select) জন্য; simple updatable view দিয়ে DML-ও করা যায়। | ডেটা দেখানো ও ম্যানিপুলেট (Insert/Update/Delete) করার জন্য। |
 | **প্যারামিটার** | প্যারামিটার গ্রহণ করতে পারে না। | ইনপুট এবং আউটপুট প্যারামিটার নিতে পারে। |
 | **জটিলতা** | শুধু SQL Query ধারণ করে। | লজিক, লুপ (Loops), এবং কন্ডিশন (If-Else) ধারণ করতে পারে। |
 | **ব্যবহার** | সাধারণ টেবিলের মতো ব্যবহার হয়। | `CALL` কমান্ডের মাধ্যমে রান করতে হয়। |
@@ -152,7 +152,8 @@ DELIMITER //
 
 CREATE FUNCTION CalculateAge(birth_date DATE)
 RETURNS INT
-DETERMINISTIC
+NOT DETERMINISTIC  -- CURDATE() ব্যবহার করে, তাই একই input-এ ভিন্ন দিনে ভিন্ন output
+NO SQL
 BEGIN
     DECLARE age INT;
     SET age = TIMESTAMPDIFF(YEAR, birth_date, CURDATE());

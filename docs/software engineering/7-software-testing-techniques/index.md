@@ -12,7 +12,7 @@ flowchart TB
     System --> Acceptance[Fewer acceptance tests]
 ```
 
-Testing কে সাধারণত চারটি স্তরে ভাগ করা হয়, যা একটি **pyramid/hierarchy** আকারে কাজ করে — ছোট, isolated অংশ থেকে শুরু করে পুরো system পর্যন্ত ধীরে ধীরে বিস্তৃত হয়:
+Testing কে সাধারণত চারটি স্তরে ভাগ করা হয়, যা একটি **hierarchy** আকারে কাজ করে (test pyramid আলাদা ধারণা — নিচে দেখুন) — ছোট, isolated অংশ থেকে শুরু করে পুরো system পর্যন্ত ধীরে ধীরে বিস্তৃত হয়:
 
 **1. Unit Testing**
 সবচেয়ে ছোট, isolated অংশ (একটি function, method, বা class) কে individually test করা হয়, বাকি system থেকে আলাদা করে।
@@ -77,11 +77,12 @@ flowchart LR
 - Focus থাকে **internal logic এবং code coverage** এর উপর
 - Unit Testing এ ব্যাপকভাবে ব্যবহৃত হয়
 
-**Black-box Testing (Functional Testing):**
+**Black-box Testing (Behavioral/Specification-based Testing):**
 এই testing এ tester এর কাছে system এর **internal code সম্পর্কে কোনো জ্ঞান থাকে না** — শুধু **input এবং expected output** এর ভিত্তিতে test করা হয়, system টিকে একটি "black box" হিসেবে বিবেচনা করে।
 - সাধারণত **QA Tester** রা করেন, যাদের code জানার প্রয়োজন হয় না
 - Focus থাকে **functionality এবং user requirement** পূরণ হচ্ছে কিনা তার উপর
 - System Testing এবং Acceptance Testing এ বেশি ব্যবহৃত হয়
+- Functional এবং non-functional (যেমন performance, usability) — উভয় ধরনের testing-ই black-box হতে পারে; তাই black-box ≠ শুধু functional testing
 
 ---
 
@@ -140,7 +141,7 @@ if (b > 0) {
 ```
 
 - **Statement Coverage** অর্জনের জন্য শুধু একটি test case (a>0, b>0) যথেষ্ট, যা উভয় statement execute করবে
-- **Branch Coverage** এর জন্য একাধিক test case দরকার, যাতে `a>0`/`a<=0` এবং `b>0`/`b<=0` — উভয় সম্ভাবনা cover হয়
+- **Branch Coverage** এর জন্য একাধিক test case দরকার, যাতে `a>0`/`a<=0` এবং `b>0`/`b<=0` — উভয় সম্ভাবনা cover হয় (এখানে সর্বনিম্ন 2টি: TT এবং FF)
 - **Path Coverage** এর জন্য এই দুই condition এর **সব সম্ভাব্য combination** (4টি path: TT, TF, FT, FF) আলাদাভাবে test করতে হবে
 
 ---
@@ -252,6 +253,8 @@ flowchart LR
 
 **উদাহরণ:** যদি valid age range 1-100 হয়, তাহলে BVA test করবে: `0` (just below min), `1` (exact min), `100` (exact max), `101` (just above max)।
 
+**Exam note:** Classic (normal) BVA প্রতিটি variable এর জন্য min, min+1, nominal, max−1, max নেয় (যেমন 1, 2, 50, 99, 100); robust BVA এর সাথে min−1 ও max+1 (0, 101) যোগ করে। n টি variable হলে normal BVA test case = **4n + 1** (robust: 6n + 1)।
+
 **কেন Boundaries একটি সাধারণ Defect Source:**
 - Developer রা প্রায়ই **off-by-one error** করেন — যেমন `<=` এর বদলে `<` ব্যবহার করা, বা `>=` এর বদলে `>` ব্যবহার করা, যার ফলে boundary value ভুলভাবে handle হয়
 - Loop এর শুরু/শেষ index, array এর boundary, এবং condition check — এইসব জায়গায় **ভুল comparison operator** ব্যবহার করার সম্ভাবনা সবচেয়ে বেশি থাকে
@@ -308,7 +311,7 @@ flowchart LR
 | **Testing Type** | মূলত White-box এবং Black-box টেকনিকের মিশ্রণ, structured | মূলত Black-box, unstructured — user রা যেভাবে স্বাভাবিকভাবে ব্যবহার করবেন সেভাবেই test করেন |
 | **Feedback Mechanism** | সরাসরি developer/QA team এর সাথে direct communication | Bug report, survey, বা feedback form এর মাধ্যমে collect করা হয় |
 
-**সংক্ষেপে:** Alpha Testing হলো "আমরা কি product টা সঠিকভাবে বানিয়েছি?" এর প্রথম internal verification, আর Beta Testing হলো "actual user রা কি এই product ব্যবহার করে সন্তুষ্ট এবং এটা তাদের বাস্তব প্রয়োজন মেটাচ্ছে?" তার বাস্তব-জগতের validation।
+**সংক্ষেপে:** Alpha ও Beta — দুটোই **acceptance testing এর রূপ, অর্থাৎ validation**। Alpha Testing হলো developer site এ internal users দিয়ে প্রথম acceptance check, আর Beta Testing হলো "actual user রা কি এই product ব্যবহার করে সন্তুষ্ট এবং এটা তাদের বাস্তব প্রয়োজন মেটাচ্ছে?" তার বাস্তব-জগতের validation।
 
 ---
 
@@ -532,6 +535,8 @@ flowchart LR
 
 **Validation** check করে delivered behavior ব্যবহারকারীর বাস্তব need পূরণ করছে কি না: *“Are we building the right product?”* Prototype evaluation, system test এবং acceptance test এতে সাহায্য করে।
 
+**Exam one-liner:** Verification মূলত **static** (review, walkthrough, inspection — code execute না করে); Validation মূলত **dynamic** (code execute করে testing)।
+
 ```mermaid
 flowchart LR
     Need[Stakeholder need] --> Requirement[Requirement]
@@ -544,6 +549,8 @@ flowchart LR
 ```
 
 **Example:** Requirement-এ “OTP 5 মিনিট valid” লেখা হলে code সত্যিই 5 মিনিট enforce করছে কি না verification। কিন্তু বাস্তব banking user-এর জন্য 5 মিনিট যথেষ্ট ও নিরাপদ কি না validation। দুটোই দরকার—ভুল requirement নিখুঁতভাবে implement করলেও useful product হবে না।
+
+---
 
 ## 57. What is the difference between a test scenario, test case, and test plan?
 
@@ -568,6 +575,8 @@ flowchart TD
     Scenario2 --> Case2[Test case: insufficient funds]
     Case1 --> Evidence[Test result and evidence]
 ```
+
+---
 
 ## 58. What is the defect lifecycle, and what information should a good bug report contain?
 

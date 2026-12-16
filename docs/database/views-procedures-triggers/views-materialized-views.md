@@ -215,7 +215,8 @@ SELECT * FROM monthly_sales_summary WHERE department_name = 'Electronics';
 -- Manual refresh (সব ডেটা নতুন করে ক্যালকুলেট করে রিপ্লেস করবে)
 REFRESH MATERIALIZED VIEW monthly_sales_summary;
 
--- Concurrent Refresh (ভিউ লক না করেই ব্যাকগ্রাউন্ডে আপডেট করবে, তবে এর জন্য UNIQUE ইনডেক্স থাকতে হবে)
+-- Concurrent Refresh (refresh চলাকালীন SELECT ব্লক হয় না; তবে এটি background/async নয়,
+-- view আগে থেকে populated থাকতে হবে এবং UNIQUE ইনডেক্স থাকতে হবে)
 REFRESH MATERIALIZED VIEW CONCURRENTLY monthly_sales_summary;
 
 ```

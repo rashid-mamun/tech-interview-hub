@@ -69,7 +69,7 @@ Entity integrity ensure করে যে প্রতিটি table এর প�
 -- 3. Each row must be uniquely identifiable
 
 CREATE TABLE customers (
-    customer_id INT PRIMARY KEY AUTO_INCREMENT,    -- Cannot be NULL, must be unique
+    customer_id INT PRIMARY KEY,                   -- Cannot be NULL, must be unique
     name VARCHAR(100) NOT NULL,                    -- Required field
     email VARCHAR(100) UNIQUE NOT NULL,            -- Unique constraint
     phone VARCHAR(15) UNIQUE,                      -- Optional but if provided, must be unique
@@ -77,10 +77,10 @@ CREATE TABLE customers (
 );
 
 -- These operations violate entity integrity:
--- INSERT INTO customers (customer_id, name) VALUES (NULL, 'John');
+-- INSERT INTO customers (customer_id, name, email) VALUES (NULL, 'John', 'john@example.com');
 -- ERROR: Primary key cannot be NULL
--- INSERT INTO customers (customer_id, name) VALUES (1, 'John');
--- INSERT INTO customers (customer_id, name) VALUES (1, 'Jane');
+-- INSERT INTO customers (customer_id, name, email) VALUES (1, 'John', 'john@example.com');
+-- INSERT INTO customers (customer_id, name, email) VALUES (1, 'Jane', 'jane@example.com');
 -- ERROR: Duplicate primary key
 ```
 
@@ -159,7 +159,7 @@ CREATE TABLE users (
 |----------------|---------|----------------|---------|
 | **Entity** | Unique row identification | PRIMARY KEY, UNIQUE, NOT NULL | customer_id cannot be NULL |
 | **Referential** | Relationship consistency | FOREIGN KEY constraints | Order must have valid customer |
-| **Domain** | Value validation | CHECK constraints, Data types | Age must be between 0-120 |
+| **Domain** | Value validation | CHECK constraints, Data types | Age must be between 13-120 |
 
 ### How Does DBMS Enforce Referential Integrity?
 
@@ -169,7 +169,7 @@ DBMS মূলত **Foreign Key Constraints** এবং কিছু **Referenti
 
 #### Foreign Key Constraints (মূল ভিত্তি)
 
-যখন আপনি একটি টেবিলের কলামকে অন্য টেবিলের প্রাইমারি কী-এর সাথে Foreign Key হিসেবে ডিফাইন করেন, তখন DBMS একটি ইন্টারনাল "পাহারাদার" সেট করে দেয়। এটি প্রতিটি **INSERT** এবং **UPDATE** অপারেশন মনিটর করে।
+যখন আপনি একটি টেবিলের কলামকে অন্য টেবিলের প্রাইমারি কী (বা UNIQUE key)-এর সাথে Foreign Key হিসেবে ডিফাইন করেন, তখন DBMS একটি ইন্টারনাল "পাহারাদার" সেট করে দেয়। এটি প্রতিটি **INSERT** এবং **UPDATE** অপারেশন মনিটর করে।
 
 **বিহেভিয়ার:** আপনি যদি child টেবিলে এমন কোনো ভ্যালু ইনসার্ট করতে চান যা parent টেবিলে নেই, তবে DBMS সাথে সাথে সেটি ব্লক করে দেয়।
 
@@ -181,8 +181,8 @@ parent টেবিলের ডেটা যখন delete বা update কর�
 |--------|------------------------|
 | **CASCADE** | parent টেবিলে কোনো আইডি update বা delete করলে child টেবিলের সংশ্লিষ্ট রেকর্ডগুলো **অটোমেটিক** update বা delete হয়ে যায়। |
 | **SET NULL** | parent রো delete হলে child টেবিলের foreign কি কলামটিকে **NULL** করে দেয়। (কলামটি Nullable হতে হবে)। |
-| **RESTRICT / NO ACTION** | যদি child টেবিলে কোনো ডিপেন্ডেন্ট ডেটা থাকে, তবে parent ডেটা delete করতে দেয় না (Error দেয়)। এটিই ডিফল্ট। |
-| **SET DEFAULT** | parent রো delete হলে child টেবিলের ভ্যালুটিকে একটি **Default** ভ্যালুতে সেট করে দেয়। |
+| **RESTRICT / NO ACTION** | যদি child টেবিলে কোনো ডিপেন্ডেন্ট ডেটা থাকে, তবে parent ডেটা delete করতে দেয় না (Error দেয়)। ডিফল্ট হলো NO ACTION (MySQL-এ RESTRICT-এর সমান; PostgreSQL-এ NO ACTION check transaction-এর শেষে deferred করা যায়, RESTRICT তাৎক্ষণিক)। |
+| **SET DEFAULT** | parent রো delete হলে child টেবিলের ভ্যালুটিকে একটি **Default** ভ্যালুতে সেট করে দেয়। (MySQL InnoDB SET DEFAULT reject করে) |
 
 #### Triggers (কাস্টম এনফোর্সমেন্ট)
 
@@ -245,7 +245,7 @@ Foreign Key মূলত দুটি টেবিলের মধ্যে স�
 
 #### কেন এটি গুরুত্বপূর্ণ?
 
-Foreign Key Constraint না থাকলে ডাটাবেজে **"Orphaned Records"** তৈরি হতো। অর্থাৎ এমন কিছু রেকর্ড থাকতো যাদের কোনো অস্তিত্বশীল প্যারেন্ট নেই (যেমন এমন একজন কর্মচারী যার কোনো ডিপার্টমেন্ট নেই)। এটি ডাটাবেজ রিপোর্টিং এবং অ্যাপ্লিকেশনের লজিক নষ্ট করে দেয়।
+Foreign Key Constraint না থাকলে ডাটাবেজে **"Orphaned Records"** তৈরি হতো। অর্থাৎ এমন কিছু রেকর্ড থাকতো যাদের কোনো অস্তিত্বশীল প্যারেন্ট নেই (যেমন এমন একজন কর্মচারী যার dept_id এমন ডিপার্টমেন্টকে নির্দেশ করে যা টেবিলে নেই)। এটি ডাটাবেজ রিপোর্টিং এবং অ্যাপ্লিকেশনের লজিক নষ্ট করে দেয়।
 
 #### Best Practices for Handling Violations
 

@@ -37,7 +37,8 @@ CREATE TABLE customers (
     customer_id INT PRIMARY KEY,
     name VARCHAR(100),
     email VARCHAR(100),
-    phone VARCHAR(15)
+    phone VARCHAR(15),
+    status VARCHAR(20)
 );
 
 -- View level: User-specific data presentation
@@ -251,18 +252,18 @@ CREATE VIEW manager_employee_view AS
 SELECT emp_id, first_name, last_name, email,
        department_id, hire_date, performance_rating
 FROM employees
-WHERE department_id = @current_user_department;
+WHERE department_id = 10; -- MySQL view-এ @variable চলে না (ERROR 1351); per-user filter-এর জন্য USER()/mapping table ব্যবহার করুন
 
 -- VIEW LEVEL 3: Employee Self-Service View
 CREATE VIEW employee_self_view AS
 SELECT emp_id, first_name, last_name, email,
        department_id, hire_date
 FROM employees
-WHERE emp_id = @current_user_id;
+WHERE email LIKE CONCAT(SUBSTRING_INDEX(USER(), '@', 1), '@%'); -- login name দিয়ে নিজের row (view-এ @variable চলে না)
 
 -- PHYSICAL LEVEL: Database automatically handles
 -- - Index on emp_id for fast lookup
--- - Partitioning by department_id
+-- - Partitioning by department_id (DBA explicitly declare করলে)
 -- - Compression of text fields
 -- - Buffer management for frequent queries
 ```
@@ -358,7 +359,7 @@ FROM orders o
 JOIN customers c ON o.customer_id = c.customer_id
 JOIN order_items oi ON o.order_id = oi.order_id
 JOIN products p ON oi.product_id = p.product_id
-GROUP BY o.order_id;
+GROUP BY o.order_id, c.name, c.email, o.order_date, o.status;
 
 -- Application code becomes simpler
 -- SELECT * FROM order_summary WHERE order_id = ?
@@ -391,7 +392,7 @@ ADD COLUMN last_name VARCHAR(50);
 CREATE OR REPLACE VIEW employees AS
 SELECT
     id,
-    CONCAT(first_name, ' ', last_name) AS name,
+    COALESCE(CONCAT(first_name, ' ', last_name), name) AS name,
     department,
     salary
 FROM employees_v1;
@@ -402,7 +403,7 @@ FROM employees_v1;
 #### 5. Performance Optimization through Abstraction:
 
 ```sql
--- Materialized views for performance
+-- Materialized views for performance (PostgreSQL; MySQL-এ materialized view নেই)
 CREATE TABLE sales_data (
     sale_id INT,
     product_id INT,
@@ -414,14 +415,17 @@ CREATE TABLE sales_data (
 -- Abstract complex aggregation into materialized view
 CREATE MATERIALIZED VIEW monthly_sales_summary AS
 SELECT
-    YEAR(sale_date) AS year,
-    MONTH(sale_date) AS month,
+    EXTRACT(YEAR FROM sale_date) AS year,
+    EXTRACT(MONTH FROM sale_date) AS month,
     product_id,
     COUNT(*) AS sale_count,
     SUM(amount) AS total_sales,
     AVG(amount) AS average_sale
 FROM sales_data
-GROUP BY YEAR(sale_date), MONTH(sale_date), product_id;
+GROUP BY EXTRACT(YEAR FROM sale_date), EXTRACT(MONTH FROM sale_date), product_id;
+
+-- Base data পরিবর্তনের পর refresh করতে হয় (না হলে stale data):
+-- REFRESH MATERIALIZED VIEW monthly_sales_summary;
 
 -- Applications get fast access to pre-computed aggregations
 -- SELECT * FROM monthly_sales_summary WHERE year = 2024;
@@ -463,7 +467,7 @@ SELECT
     name,
     price,
     stock_quantity,
-    category,
+    category_id,
     description,
     is_active
 FROM products
@@ -472,29 +476,29 @@ WHERE is_active = TRUE AND stock_quantity > 0;
 -- Analytics application view
 CREATE VIEW analytics_products AS
 SELECT
-    product_id,
-    name,
-    category,
-    price,
-    stock_quantity,
-    created_date,
-    last_updated,
-    total_sales_count,
-    average_rating
+    p.product_id,
+    p.name,
+    p.category_id,
+    p.price,
+    p.stock_quantity,
+    ps.created_date,
+    ps.last_updated,
+    ps.total_sales_count,
+    ps.average_rating
 FROM products p
 LEFT JOIN product_statistics ps ON p.product_id = ps.product_id;
 
 -- Inventory management view
 CREATE VIEW inventory_products AS
 SELECT
-    product_id,
-    name,
-    stock_quantity AS current_stock,
-    reorder_level,
-    supplier_id,
-    last_restocked,
-    cost_price,
-    selling_price
+    p.product_id,
+    p.name,
+    p.stock_quantity AS current_stock,
+    i.reorder_level,
+    i.supplier_id,
+    i.last_restocked,
+    i.cost_price,
+    i.selling_price
 FROM products p
 JOIN inventory_details i ON p.product_id = i.product_id;
 ```

@@ -275,7 +275,7 @@ student_id | student_name | department_id
 3          | ফাতেমা       | 101
 4          | আয়েশা        | 103
 5          | আলী          | NULL
-6          | নাদিয়া       | 105  -- এই department exist করে না
+6          | নাদিয়া       | NULL
 ```
 
 **Departments Table:**
@@ -308,7 +308,7 @@ ON s.department_id = d.department_id;
 
 **ব্যাখ্যা:**
 - রহিম, ফাতেমা, করিম, আয়েশা → **Matching records**
-- আলী, নাদিয়া → **Students without matching departments**
+- আলী, নাদিয়া → **Students without matching departments** (department_id NULL)
 - Chemistry → **Department without any students**
 
 ### How is it different from UNION?
@@ -407,7 +407,7 @@ SELECT s.student_name, d.department_name
 FROM Students s
 LEFT JOIN Departments d ON s.department_id = d.department_id
 
-UNION
+UNION ALL  -- UNION দিলে genuine duplicate rows বাদ পড়ে যেত
 
 SELECT s.student_name, d.department_name
 FROM Students s
@@ -741,14 +741,14 @@ ON emp.manager_id = mgr.employee_id
 WHERE emp.salary > mgr.salary;
 ```
 
-**Result:** (যদি কোনো এমন case থাকে)
+**Result:** এই data তে কোনো employee তার manager এর চেয়ে বেশি বেতন পান না, তাই result empty (0 rows)।
 
 #### 3. একই Manager এর অধীনে কাজ করা কর্মচারীদের তালিকা:
 
 ```sql
 SELECT
-    e1.employee_name AS 'কর্মচারী_১',
-    e2.employee_name AS 'কর্মচারী_২',
+    e1.employee_name AS 'কর্মচারী_1',
+    e2.employee_name AS 'কর্মচারী_2',
     mgr.employee_name AS 'Common_Manager'
 FROM Employees e1
 INNER JOIN Employees e2 ON e1.manager_id = e2.manager_id
@@ -804,8 +804,8 @@ ON manager_id = employee_id;  -- কোনটা কার সাথে match?
 ```
 
 ```text
-Column 'employee_name' is ambiguous
-Column 'manager_id' is ambiguous
+MySQL:      ERROR 1066: Not unique table/alias: 'Employees'
+PostgreSQL: ERROR: table name "employees" specified more than once
 ```
 
 #### With Aliases (সঠিক approach):
@@ -835,7 +835,7 @@ FROM Employees emp
 LEFT JOIN Employees mgr ON emp.manager_id = mgr.employee_id;
 ```
 
-Database optimizer এই query কে **two separate table scan** হিসেবে treat করে optimization এর জন্য।
+Database optimizer এই query তে একই table কে **দুইটি আলাদা logical input** হিসেবে treat করে—সাধারণত `emp` এর scan এবং প্রতিটি row এর জন্য `mgr` এ primary key দিয়ে lookup (`eq_ref`)।
 
 #### 4. Readability এবং Maintenance:
 
@@ -890,10 +890,12 @@ FROM Employees emp
 LEFT JOIN Employees mgr ON emp.manager_id = mgr.employee_id;
 ```
 
-#### 3. Circular Reference Prevention:
+#### 3. Self-Reference Prevention:
 
 ```sql
 -- Data integrity এর জন্য check constraint
+-- শুধু direct self-reference আটকায়; A→B→A এর মতো cycle আটকায় না
+-- MySQL 8.0.16 এর আগে CHECK parse হয় কিন্তু enforce হয় না
 ALTER TABLE Employees
 ADD CONSTRAINT chk_no_self_manager
 CHECK (employee_id != manager_id);
@@ -955,13 +957,13 @@ WHERE s.department_id = d.department_id
 **Students Table:**
 
 ```sql
-student_id | student_name | department_id | admission_year
------------|-------------|---------------|---------------
-1          | রহিম         | 101           | 2023
-2          | করিম         | 102           | 2023
-3          | ফাতেমা       | 101           | 2022
-4          | আয়েশা        | NULL          | 2023
-5          | আলী          | 103           | 2023
+student_id | student_name | department_id | admission_year | roll_number
+-----------|-------------|---------------|----------------|------------
+1          | রহিম         | 101           | 2023           | 1001
+2          | করিম         | 102           | 2023           | 1002
+3          | ফাতেমা       | 101           | 2022           | 901
+4          | আয়েশা        | NULL          | 2023           | 1003
+5          | আলী          | 103           | 2023           | 1004
 ```
 
 **Departments Table:**
@@ -1016,7 +1018,7 @@ INNER JOIN Departments d ON s.department_id = d.department_id
 INNER JOIN Enrollments e ON s.student_id = e.student_id
 INNER JOIN Courses c ON e.course_id = c.course_id
 WHERE s.admission_year = 2023
-  AND e.grade >= 'B';
+  AND e.grade IN ('A', 'B');  -- grade >= 'B' দিলে string comparison এ B, C, D... আসত
 ```
 
 #### Same Query with WHERE Clause:
@@ -1032,7 +1034,7 @@ WHERE s.department_id = d.department_id
   AND s.student_id = e.student_id
   AND e.course_id = c.course_id
   AND s.admission_year = 2023
-  AND e.grade >= 'B';
+  AND e.grade IN ('A', 'B');
 ```
 
 Observation: JOIN syntax এ **join conditions** এবং **filter conditions** clearly আলাদা, যা readability বাড়ায়।
@@ -1158,7 +1160,7 @@ WHERE t1.id = t2.t1_id
   AND t1.active = 1;
 ```
 
-**Conclusion:** Performance difference **negligible** (0.01 second difference)।
+**Conclusion:** Execution plan একই হওয়ায় performance এ কোনো পার্থক্য নেই।
 
 ---
 
@@ -1444,7 +1446,7 @@ SET SESSION max_execution_time = 30000;  -- 30 seconds timeout
 SET statement_timeout = '30s';
 
 -- SQL Server
-SET QUERY_GOVERNOR_COST_LIMIT 120;  -- Resource limit
+SET QUERY_GOVERNOR_COST_LIMIT 120;  -- Timeout নয়: estimated cost limit, বেশি হলে query শুরুই হয় না
 ```
 
 #### Result Size Limit:

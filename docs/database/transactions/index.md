@@ -32,7 +32,7 @@ BEGIN TRANSACTION
 COMMIT;
 ```
 
-যদি first UPDATE successful হয় কিন্তু second UPDATE fail হয়, transaction rollback হবে। এতে data inconsistent হবে না।
+যদি first UPDATE successful হয় কিন্তু second UPDATE fail হয়, application (বা error handler) `ROLLBACK` করলে পুরো transaction undo হবে। এতে data inconsistent হবে না। (MySQL/SQL Server-এ একটি statement fail করলে সাধারণত শুধু ওই statement বাতিল হয়, পুরো transaction automatically rollback হয় না।)
 
 **2. Business Logic Protection:**
 
@@ -65,7 +65,8 @@ BEGIN TRANSACTION
     DELETE FROM payments WHERE order_id = 12345;        -- Step 2
     DELETE FROM orders WHERE order_id = 12345;          -- Step 3
 
-    -- If Step 2 fails, Step 1 will be rolled back automatically
+    -- If Step 2 fails, issue ROLLBACK so Step 1 is undone too
+    -- (most DBMSs do not roll back the whole transaction automatically on a statement error)
 COMMIT;
 ```
 
@@ -100,7 +101,7 @@ COMMIT;  -- এখন সব changes permanent
 ```
 
 **COMMIT এর পরে কী হয়:**
-- সব changes physical storage এ write হয়
+- Changes-এর log record (WAL/redo log) disk-এ durable হয়; data page পরে flush হতে পারে
 - Transaction locks release হয়
 - Other transactions এখন এই changes দেখতে পাবে
 - Rollback আর possible না
@@ -131,7 +132,8 @@ BEGIN TRANSACTION
     UPDATE products SET price = price * 0.5;  -- 50% discount
 COMMIT;  -- Changes are now permanent
 
-ROLLBACK;  -- ❌ This will give error: "No active transaction to rollback"
+ROLLBACK;  -- ❌ Nothing is undone. MySQL: silent no-op; PostgreSQL: WARNING "there is no transaction in progress";
+           --    SQL Server: error 3903 (no corresponding BEGIN TRANSACTION)
 ```
 
 **তবে alternatives আছে:**
@@ -146,16 +148,16 @@ UPDATE products SET price = price * 2;  -- Reverse the 50% discount
 **2. Database Backup Recovery:**
 
 ```sql
--- Restore from backup (if available)
-RESTORE DATABASE mydb FROM BACKUP_FILE = 'backup_before_changes.bak';
+-- Restore from backup (if available) — SQL Server
+RESTORE DATABASE mydb FROM DISK = 'backup_before_changes.bak';
 ```
 
 **3. Point-in-Time Recovery:**
 
-```sql
--- MySQL example
-mysqlbinlog --start-datetime="2023-12-01 09:00:00"
-           --stop-datetime="2023-12-01 09:59:59"
+```bash
+# MySQL example
+mysqlbinlog --start-datetime="2023-12-01 09:00:00" \
+           --stop-datetime="2023-12-01 09:59:59" \
            binlog_file | mysql -u root -p
 ```
 
@@ -282,7 +284,7 @@ COMMIT;
 **হ্যাঁ, nested savepoints support করা হয় কিন্তু implementation database specific।**
 
 **Important Notes about Nested Savepoints:**
-- Savepoint names must be unique within same transaction
+- Savepoint name reuse DBMS-নির্ভর: MySQL-এ একই নামে নতুন savepoint দিলে পুরোনোটি মুছে যায়; PostgreSQL পুরোনোটিও রাখে (নতুনটি আগে ব্যবহৃত হয়)
 - Outer savepoint-এ rollback করলে পরের savepoint-এর lifecycle DBMS-ভেদে ভিন্ন; একই নাম reuse-এর behavior-ও যাচাই করতে হবে
 - Memory usage increases with nested savepoints
 - Performance impact grows with nesting depth
@@ -322,7 +324,6 @@ flowchart LR
 - **সুবিধা:** Non-repeatable Read প্রতিরোধ করে।
 - **সমস্যা:** এতে **Phantom Read** হতে পারে (নতুন রো ইনসার্ট হলে তা আগের কুয়েরিতে ধরা পড়ে না কিন্তু পরেরবার পড়ে)।
 - **নোট:** MySQL-এর ডিফল্ট ইঞ্জিন InnoDB এই লেভেলে ফ্যান্টম রিডও প্রতিরোধ করতে পারে।
-- ✅ Phantom Reads (allowed in some databases)
 
 #### 4. SERIALIZABLE (Level 3):
 
@@ -532,7 +533,7 @@ flowchart LR
 
 **Deadlock** হলো ডাটাবেস বা অপারেটিং সিস্টেমের এমন একটি অবস্থা যেখানে দুটি বা তার বেশি transaction একে অপরের জন্য অপেক্ষা করতে করতে চিরস্থায়ীভাবে আটকে যায়। এটি অনেকটা ট্রাফিক জ্যামের মতো, যেখানে রাস্তার চারদিক থেকে গাড়ি এসে এমনভাবে আটকে গেছে যে কোনো গাড়িই আর নড়তে পারছে না।
 
-সহজ কথায়, transaction A একটি ডেটা লক করে রেখেছে এবং transaction B-এর কাছে থাকা আরেকটি ডেটা পেতে চাইছে। অন্যদিকে, transaction B সেই ডেটাটি ধরে রেখে transaction A-এর লক করা ডেটাটি চাইছে। ফলে কেউ কাউকে ছাড়ছে না এবং কাজও এগোচ্ছে না।এটি database system এর একটি common concurrency problem।
+সহজ কথায়, transaction A একটি ডেটা লক করে রেখেছে এবং transaction B-এর কাছে থাকা আরেকটি ডেটা পেতে চাইছে। অন্যদিকে, transaction B সেই ডেটাটি ধরে রেখে transaction A-এর লক করা ডেটাটি চাইছে। ফলে কেউ কাউকে ছাড়ছে না এবং কাজও এগোচ্ছে না। এটি database system এর একটি common concurrency problem।
 
 ### why deadlock happen?
 
@@ -568,7 +569,7 @@ Transaction 2: Wants Lock(A001) ← Holds Lock(A002)
 
 1. **Deadlock Detection:** ডাটাবেস প্রতিনিয়ত চেক করে কোনো Circular Wait তৈরি হয়েছে কি না।
 2. **Deadlock Victim:** যখন ডেডলক ধরা পড়ে, তখন ডাটাবেস ইঞ্জিন যেকোনো একটি ট্রানজেকশনকে (সাধারণত যেটিতে কাজ কম হয়েছে) জোর করে বন্ধ বা **Rollback** করে দেয়। একে বলা হয় 'Victim Selection'। এতে অন্য ট্রানজেকশনটি তার কাজ শেষ করার সুযোগ পায়।
-3. **Timeout:** নির্দিষ্ট সময় পর্যন্ত লক না পেলে ট্রানজেকশনটি অটোমেটিক বাতিল হয়ে যায়
+3. **Timeout:** নির্দিষ্ট সময় পর্যন্ত লক না পেলে অপেক্ষারত statement error দিয়ে বাতিল হয় (InnoDB ডিফল্টে শুধু ওই statement rollback করে, পুরো transaction নয়—`innodb_rollback_on_timeout=OFF`)
 
 ### How can developers prevent deadlocks?
 
@@ -582,7 +583,7 @@ Transaction 2: Wants Lock(A001) ← Holds Lock(A002)
 | Approach | How it Works | Pros | Cons | Example |
 |----------|-------------|------|------|---------|
 | **Detection** | Let deadlocks occur, detect and resolve | Simple to implement, good concurrency | Some transactions will be rolled back | DBMS wait-for graphs |
-| **Prevention** | Design system to avoid deadlocks | No rollbacks needed | More complex, may reduce concurrency | Lock ordering, Conservative 2PL |
+| **Prevention** | Design system to avoid deadlocks | No deadlock cycle; lock ordering/Conservative 2PL need no rollback | More complex, may reduce concurrency; wait-die/wound-wait still abort (restart) transactions | Lock ordering, Conservative 2PL, wait-die, wound-wait |
 
 ## 65. Difference between optimistic and pessimistic locking?
 
@@ -666,11 +667,12 @@ flowchart LR
 
 - **Shared Lock (S):** একাধিক transaction একসাথে ডেটা পড়তে পারে।
 - **Exclusive Lock (X):** যদি কেউ ডেটা লিখতে চায়, তবে অন্য কাউকেই সেই ডেটা পড়তে বা লিখতে দেয় না।
+
 2PL-এর **Growing Phase** নিশ্চিত করে যে রাইটার তার প্রয়োজনীয় Exclusive Lock না পাওয়া পর্যন্ত রাইট শুরু করবে না।
 
 #### 3. "Dirty Read" এবং "Lost Update" প্রতিরোধ করে
 
-2PL-এর মাধ্যমে একটি transaction যতক্ষণ পর্যন্ত তার কাজ শেষ করে লক রিলিজ না করছে, ততক্ষণ অন্য কোনো transaction সেই ডেটা পরিবর্তন করতে পারে না।
+2PL-এর মাধ্যমে একটি transaction যতক্ষণ পর্যন্ত তার কাজ শেষ করে লক রিলিজ না করছে, ততক্ষণ অন্য কোনো transaction সেই ডেটা পরিবর্তন করতে পারে না। তবে **basic 2PL** shrinking phase-এ commit-এর আগেই X lock ছাড়তে পারে, তাই অন্য transaction uncommitted ডেটা পড়ে ফেলতে পারে (dirty read → cascading rollback)। Dirty read পুরোপুরি ঠেকায় **Strict 2PL** (X lock commit/rollback পর্যন্ত ধরে রাখে)।
 
 **একটি উদাহরণের মাধ্যমে দেখা যাক:**
 ধরা যাক, অ্যাকাউন্ট A থেকে 100 টাকা অ্যাকাউন্ট B-তে ট্রান্সফার করা হবে।
@@ -814,7 +816,7 @@ MVCC মূলত **Snapshot Isolation** এবং transaction আইডি (Tra
 
 - **Hidden Columns:** ডাটাবেসের প্রতিটি রো (Row) এর সাথে ব্যাকএন্ডে কিছু হিডেন কলাম থাকে (যেমন— `created_by_txid` এবং `deleted_by_txid`)।
 
-- **Snapshot Read:** যখন কোনো ইউজার ডেটা পড়তে চায়, ডাটাবেস তাকে ওই মুহূর্তের একটি "স্ন্যাপশট" (Snapshot) দেয়। ইউজার কেবল সেই ডেটাগুলোই দেখতে পায় যেগুলো তার transaction শুরু হওয়ার আগে সফলভাবে **Commit** হয়েছে।
+- **Snapshot Read:** যখন কোনো ইউজার ডেটা পড়তে চায়, ডাটাবেস তাকে ওই মুহূর্তের একটি "স্ন্যাপশট" (Snapshot) দেয়। ইউজার কেবল সেই ডেটাগুলোই দেখতে পায় যেগুলো তার transaction শুরু হওয়ার আগে সফলভাবে **Commit** হয়েছে। (এটি REPEATABLE READ/Snapshot Isolation-এর আচরণ; READ COMMITTED-এ—PostgreSQL-এর default—প্রতিটি statement নতুন snapshot নেয়।)
 
 - **Update Operation:** যখন transaction 102 কোনো ডেটা আপডেট করে, ডাটাবেস পুরোনো ডেটাটি মার্ক করে দেয় যে এটি 102 দ্বারা ডিলিট হয়েছে, এবং নতুন আপডেটেড ডেটা সম্বলিত একটি নতুন রো তৈরি করে যার `created_by_txid` হয় 102। আগের ইউজাররা তখনও পুরোনো ডেটাটিই দেখতে থাকে।
 
@@ -826,7 +828,7 @@ MVCC মূলত **Snapshot Isolation** এবং transaction আইডি (Tra
 | **MySQL InnoDB** | ✅ MVCC + Locking | Undo logs for old versions |
 | **Oracle** | ✅ MVCC | Undo tablespaces |
 | **SQL Server** | ✅ Snapshot Isolation (optional) | Version store in tempdb |
-| **SQLite** | ✅ MVCC | WAL mode |
+| **SQLite** | ⚠️ Limited (full MVCC নয়) | WAL mode: reader snapshot পায়, একসাথে একটি মাত্র writer |
 | **MongoDB** | ✅ MVCC | WiredTiger storage engine |
 
 ### How does MVCC handle concurrent reads and writes?
@@ -871,7 +873,7 @@ MVCC-তে ডেটা আপডেট করার মানে হলো **�
 
 - **Transaction 1 (Reader - TXID 50):** ব্যালেন্স চেক করতে শুরু করল। সে দেখল 100 টাকা।
 - **Transaction 2 (Writer - TXID 51):** একই সময়ে অ্যাকাউন্টে 50 টাকা জমা করল। MVCC এখন ডাটাবেসে নতুন একটি রো তৈরি করবে যেখানে ব্যালেন্স 150 টাকা। কিন্তু পুরোনো 100 টাকার রো-টিও ডাটাবেসে থেকে যাবে।
-- **Transaction 1 (Reader):** transaction শেষ না হওয়া পর্যন্ত সে যদি আবার রিফ্রেশ করে ব্যালেন্স চেক করে, সে ওই **100 টাকাই দেখতে পাবে** (পুরোনো ভার্সন)। কারণ তার স্ন্যাপশট অনুযায়ী 150 টাকার ট্রানজেকশনটি তার পরে এসেছে।
+- **Transaction 1 (Reader):** transaction শেষ না হওয়া পর্যন্ত সে যদি আবার রিফ্রেশ করে ব্যালেন্স চেক করে, সে ওই **100 টাকাই দেখতে পাবে** (পুরোনো ভার্সন)। কারণ তার স্ন্যাপশট অনুযায়ী 150 টাকার ট্রানজেকশনটি তার পরে এসেছে। (এটি REPEATABLE READ/Snapshot Isolation-এ; READ COMMITTED-এ Transaction 2 commit করার পর পরের read-এ 150 দেখাবে।)
 - Transaction 1 এর কাজ শেষ হলে, ডাটাবেসের "Garbage Collector" (যেমন PostgreSQL-এর VACUUM) পুরোনো 100 টাকার রো-টি ডিলিট করে দেবে, কারণ সেটি আর কারও দরকার নেই।
 
 #### Write-Write Conflict হলে কী হয়?

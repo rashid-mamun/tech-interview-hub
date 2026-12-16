@@ -5,6 +5,8 @@ title: 'SQL Basics'
 
 ## 12. What is SQL?
 
+SQL query-র written (syntax) order:
+
 ```mermaid
 flowchart LR
     Select[SELECT] --> From[FROM]
@@ -39,7 +41,7 @@ SQL (Structured Query Language) হল একটি standard programming languag
 - Open-source relational database
 - Web applications এ popular (WordPress, Facebook early days)
 - MyISAM, InnoDB storage engines
-- Limited window functions (older versions)
+- MySQL 8.0-এর আগে window functions ছিল না (8.0 থেকে supported)
 
 **PostgreSQL:**
 - Advanced open-source object-relational database
@@ -79,7 +81,7 @@ SELECT * FROM users;
 SELECT * FROM USERS;
 ```
 
-**MySQL (Linux) এবং PostgreSQL:**
+**MySQL (Linux, default `lower_case_table_names=0`):**
 
 ```sql
 -- Different tables!
@@ -87,6 +89,8 @@ SELECT * FROM Users;   -- 'Users' table
 SELECT * FROM users;   -- 'users' table
 SELECT * FROM USERS;   -- 'USERS' table
 ```
+
+**PostgreSQL:** unquoted identifier lowercase-এ fold হয়, তাই `Users`, `users`, `USERS` একই table (`users`)। শুধু quoted identifier (`"Users"`) case-sensitive।
 
 #### Column Names:
 
@@ -101,6 +105,7 @@ SELECT FIRST_NAME FROM users;
 
 ```sql
 -- Collation-dependent: PostgreSQL এ case-sensitive; MySQL/SQL Server এর default collation এ case-insensitive
+-- ✓/✗ নিচে case-sensitive collation (যেমন PostgreSQL) ধরে; MySQL/SQL Server default এ তিনটিই match করে
 SELECT * FROM users WHERE name = 'John';     -- ✓
 SELECT * FROM users WHERE name = 'john';     -- ✗ (different)
 SELECT * FROM users WHERE name = 'JOHN';     -- ✗ (different)
@@ -165,8 +170,11 @@ HAVING COUNT(*) > 5;
 **Database-Specific Extensions:**
 
 ```sql
--- MySQL specific
+-- MySQL, PostgreSQL, SQLite
 SELECT * FROM users LIMIT 10;
+
+-- Standard SQL (PostgreSQL, Oracle 12c+, SQL Server-এ OFFSET সহ)
+SELECT * FROM users FETCH FIRST 10 ROWS ONLY;
 
 -- SQL Server specific
 SELECT TOP 10 * FROM users;
@@ -575,7 +583,7 @@ TRUNCATE TABLE employees;
 - WHERE clause support করে না
 - Minimal transaction logging
 - Much faster than DELETE
-- Identity/Auto-increment reset হয়
+- Identity/Auto-increment reset হয় (MySQL, SQL Server); PostgreSQL-এ default এ হয় না — `TRUNCATE ... RESTART IDENTITY` লাগে
 - Triggers fire হয় না (most databases)
 
 ### DROP Command
@@ -607,13 +615,15 @@ DROP INDEX idx_employee_name ON employees;
 | **WHERE Clause** | ✓ | ✗ | ✗ |
 | **Speed** | Slow | Very Fast | Fast |
 | **Rollback** | ✓ | Database dependent | Database dependent |
-| **Identity Reset** | ✗ | ✓ | ✓ |
+| **Identity Reset** | ✗ | ✓ (DB dependent) | N/A (table নেই) |
 | **Triggers** | ✓ Fire | ✗ Don't fire | ✗ Don't fire |
 | **Transaction Log** | Full logging | Minimal logging | Minimal logging |
 
 ### Which is faster and why?
 
 #### Performance Ranking: TRUNCATE > DROP > DELETE
+
+> নিচের ranking ও timings illustrative। TRUNCATE ও DROP দুটোই মূলত metadata/page-deallocation operation, তাই তাদের মধ্যে fixed ranking নেই; নিশ্চিত নিয়ম শুধু: DELETE সবচেয়ে slow।
 
 #### TRUNCATE (Fastest):
 
@@ -702,7 +712,7 @@ ROLLBACK;  -- ✓ Can be rolled back
 **MySQL/Oracle-এর অনেক DDL operation:**
 
 ```sql
-BEGIN TRANSACTION;
+START TRANSACTION;  -- MySQL (Oracle-এ BEGIN নেই; transaction implicitly শুরু হয়)
 DROP TABLE employees;
 ROLLBACK;  -- ✗ Cannot rollback, table is gone
 ```
@@ -839,7 +849,7 @@ CREATE TABLE employees (
 
 #### 3. UNIQUE Constraint
 
-Column এর values unique রাখে (কিন্তু NULL allow করে)।
+Column এর values unique রাখে (কিন্তু NULL allow করে — MySQL/PostgreSQL/Oracle-এ multiple NULL, SQL Server-এ শুধু একটি NULL)।
 
 ```sql
 CREATE TABLE users (
@@ -885,7 +895,7 @@ Column এর default value set করে।
 CREATE TABLE orders (
     id INT PRIMARY KEY,
     customer_id INT NOT NULL,
-    order_date DATE DEFAULT CURRENT_DATE,
+    order_date DATE DEFAULT (CURRENT_DATE),  -- MySQL 8.0.13+ এ parentheses লাগে
     status VARCHAR(20) DEFAULT 'PENDING',
     total DECIMAL(10,2) DEFAULT 0.00
 );

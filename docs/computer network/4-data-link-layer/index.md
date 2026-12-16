@@ -34,7 +34,7 @@ Data Link Layer (DLL, OSI Layer 2) একই link-এ যুক্ত দুই�
 
 ### How does bit stuffing work? (worked example)
 
-Rule: sender data অংশে পরপর **পাঁচটি 1** পেলেই পরে একটি **0** stuff করে (পরের bit যাই হোক)। Receiver পাঁচটি 1-এর পর 0 পেলে সেটি সরিয়ে ফেলে; 1 পেলে (অর্থাৎ ছয়টি 1) সেটি flag।
+Rule: sender data অংশে পরপর **পাঁচটি 1** পেলেই পরে একটি **0** stuff করে (পরের bit যাই হোক)। Receiver পাঁচটি 1-এর পর 0 পেলে সেটি সরিয়ে ফেলে; 1 পেলে (অর্থাৎ ছয়টি 1) এবং তারপর 0 এলে সেটি flag; সাত বা তার বেশি 1 হলে abort।
 
 ```text
 Original data : 0 11111 11111 11 00          (011111111111100)
@@ -286,7 +286,7 @@ flowchart TD
     F --> G[Attempt k = k + 1]
     G --> H{k > 15?}
     H -- Yes --> I[Abort frame]
-    H -- No --> J[Wait K x slot time<br/>K random in 0 to 2^min k,10 - 1]
+    H -- No --> J[Wait K x slot time<br/>K random in 0 .. 2^k - 1, k capped at 10]
     J --> B
 ```
 
@@ -459,7 +459,6 @@ Redundancy-র জন্য switch-গুলো loop-এ যুক্ত থা�
 - **MAC table instability:** একই MAC ভিন্ন port-এ বারবার শেখা (MAC flapping)।
 - **Duplicate frame** delivery।
 
-
 ### How does STP (802.1D) build a loop-free tree?
 
 Switch-গুলো **BPDU** (Bridge Protocol Data Unit) আদান-প্রদান করে এবং তিন ধাপে একটি loop-free tree বানায়:
@@ -471,10 +470,11 @@ Switch-গুলো **BPDU** (Bridge Protocol Data Unit) আদান-প্র�
 ```text
 Port states (802.1D): Blocking → Listening (15 s) → Learning (15 s) → Forwarding
 Blocking-এ max age 20 s → মোট convergence প্রায় 30–50 s
-RSTP (802.1w): proposal/agreement handshake → প্রায় 1–2 s-এ converge
+RSTP (802.1w): proposal/agreement handshake → প্রায় 1–2 s-এ converge (point-to-point link-এ প্রায়ই 1 s-এর কম)
 ```
 
 - Blocked port data frame forward করে না, কিন্তু BPDU শোনে; active link fail করলে সেটি forwarding-এ যায় (redundancy বজায় থাকে)।
+
 **Exam trap:** Root bridge হয় **সর্বনিম্ন** Bridge ID (সর্বোচ্চ নয়)। Default priority 32768। RSTP = **802.1w**, STP = **802.1D**, MSTP = **802.1s**, VLAN tagging = **802.1Q**।
 
 ## 38. What is a VLAN and how does 802.1Q tagging work?

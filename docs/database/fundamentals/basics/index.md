@@ -144,7 +144,7 @@ RETURN friend.name, friend.age
 | **SQL Support** | SQL থাকা বাধ্যতামূলক নয় | SQL হলো standard interface; dialect ভিন্ন হতে পারে |
 | **Data Integrity** | Product/model অনুযায়ী validation ও constraint থাকে | Declarative keys, constraints ও transaction support থাকে |
 | **Scalability** | Architecture/product অনুযায়ী | Architecture/product অনুযায়ী; vertical ও horizontal দুটোই সম্ভব |
-| **Examples** | MongoDB, Neo4j, IBM IMS, Microsoft Access | MySQL, Oracle, PostgreSQL, SQL Server |
+| **Examples** | MongoDB, Neo4j, IBM IMS | MySQL, Oracle, PostgreSQL, SQL Server, Microsoft Access |
 
 > **নোট:** File system নিজে DBMS নয়। DBMS data define, query, update, security ও concurrency manage করে; RDBMS হলো তার relational উপশ্রেণি।
 
@@ -180,7 +180,7 @@ Database কার্যত প্রতিটি modern application এবং b
 |----------|-------------|---------------|---------|
 | **Banking & Finance** | Account management, transaction | RDBMS | Core banking system, payment processing |
 | **E-commerce** | Product catalog, order, inventory | RDBMS + NoSQL | Amazon, eBay, Shopify |
-| **Social Media** | User profile, post, relationship | NoSQL + Graph | Facebook, Twitter, LinkedIn |
+| **Social Media** | User profile, post, relationship | RDBMS (sharded) + NoSQL + Graph | Facebook, Twitter, LinkedIn |
 | **Healthcare** | Patient record, medical history | RDBMS | Electronic Health Record (EHR) |
 | **Education** | Student information, course management | RDBMS | Learning Management System (LMS) |
 | **Government** | Citizen database, tax system | RDBMS | National ID system, tax processing |

@@ -126,7 +126,7 @@ Clustered index ধারণাটি বিশেষ করে SQL Server-style
 
 **Example:**
 ধরুন একটা `Students` table আছে এবং `StudentID` column-এ clustered index আছে।
-তাহলে table-এর সব row গুলো **StudentID এর increasing order** অনুযায়ী disk-এ physicaly stored থাকবে।
+তাহলে table-এর সব row গুলো **StudentID এর increasing order** অনুযায়ী (logical key order-এ) stored থাকবে।
 
 #### 2. Non-Clustered Index
 
@@ -144,7 +144,7 @@ Non-clustered index হল একটি separate structure যা table data এ
 
 ### Which is faster for SELECT queries?
 
-- **Clustered index** সাধারণত **faster** হয় যখন range query করা হয় (যেমন `WHERE StudentID BETWEEN 100 AND 200`) কারণ data physicaly sorted থাকে।
+- **Clustered index** সাধারণত **faster** হয় যখন range query করা হয় (যেমন `WHERE StudentID BETWEEN 100 AND 200`) কারণ data key order-এ sorted থাকে।
 
 - **Non-clustered index** ভালো কাজ করে যখন নির্দিষ্ট column-এ search করি, কিন্তু row fetch করার জন্য pointer ব্যবহার করতে হয় বলে একটু বেশি step লাগে।
 
@@ -164,7 +164,7 @@ Non-clustered index হল একটি separate structure যা table data এ
 অর্থাৎ:
 
 - Clustered index থাকলে → data ওই index অনুযায়ী সাজানো।
-- Clustered index না থাকলে → data unordered (heap table)।
+- Clustered index না থাকলে → data unordered (heap table)। এটি SQL Server-এর ক্ষেত্রে; InnoDB-তে সবসময় একটি clustered index থাকে (PK, না থাকলে প্রথম UNIQUE NOT NULL index, তাও না থাকলে hidden row id)।
 
 ### B-tree vs B+tree
 
@@ -284,6 +284,9 @@ Composite Index useful হয় যখন—
 - Query তে `last_name` + `first_name` ব্যবহার করলে index কাজ করবে ✅
 - Query তে `first_name` একা ব্যবহার করলে index কাজ করবে না ❌
 - Query তে `age` একা ব্যবহার করলেও index কাজ করবে না ❌
+- Query তে `last_name` + `age` ব্যবহার করলে শুধু `last_name` অংশ seek-এ কাজে লাগবে
+
+(ব্যতিক্রম: MySQL 8.0.13+ ও Oracle-এর **index skip scan**, বা পুরো index scan, কিছু ক্ষেত্রে leading column ছাড়াও index ব্যবহার করতে পারে।)
 
 অর্থাৎ index প্রথম column থেকে শুরু করে যতোটা continuous portion ব্যবহার করা হবে, ততটাই index কাজে লাগবে।
 
@@ -334,14 +337,14 @@ CREATE TABLE orders (
 ```sql
 SELECT customer_id, order_date
 FROM orders
-WHERE order_id = 101;
+WHERE customer_id = 101;
 ```
 
 যদি আমরা index বানাই:
 
 ```sql
 CREATE INDEX idx_orders_covering
-ON orders (order_id, customer_id, order_date);
+ON orders (customer_id, order_date);
 ```
 
 👉 এখন এই query এর জন্য DBMS শুধুমাত্র index থেকেই `customer_id` আর `order_date` বের করতে পারবে, main table এ যেতে হবে না।
@@ -463,7 +466,7 @@ CREATE UNIQUE INDEX idx_users_email ON users (email);
 -- When you create unique index directly:
 -- 1. Only index is created
 -- 2. No constraint metadata
--- 3. Generic error messages
+-- 3. Error message-এ constraint নয়, index name আসে
 ```
 
 **Error Messages:**
@@ -471,11 +474,11 @@ CREATE UNIQUE INDEX idx_users_email ON users (email);
 ```sql
 -- Unique Constraint violation
 INSERT INTO users (email) VALUES ('existing@email.com');
--- Error: Violation of UNIQUE KEY constraint 'UK_users_email'
+-- Error 2627: Violation of UNIQUE KEY constraint 'UK_users_email'
 
 -- Unique Index violation
 INSERT INTO users (email) VALUES ('existing@email.com');
--- Error: Cannot insert duplicate key in object 'users'
+-- Error 2601: Cannot insert duplicate key row in object 'dbo.users' with unique index 'idx_users_email'
 ```
 
 **Metadata Visibility:**
@@ -614,7 +617,7 @@ CREATE TABLE customers (
     age_group VARCHAR(10) -- Low cardinality
 );
 
--- Sample data (10 rows):
+-- Sample data (10 rows; প্রথম 5টি দেখানো হলো):
 -- ID | Gender | City    | Status  | Age_Group
 -- 1  | M      | Dhaka   | Active  | Adult
 -- 2  | F      | Chittagong | Active  | Adult
@@ -622,7 +625,7 @@ CREATE TABLE customers (
 -- 4  | F      | Sylhet  | Active  | Youth
 -- 5  | M      | Dhaka   | Active  | Adult
 
--- Bitmap index for Gender:
+-- Bitmap index for Gender (Oracle syntax; MySQL/SQL Server-এ নেই, PostgreSQL query চলার সময় bitmap scan বানায়):
 CREATE BITMAP INDEX bmp_gender ON customers (gender);
 
 -- Internal structure:
@@ -688,8 +691,7 @@ flowchart LR
     Measure[Measure actual fragmentation and workload] --> Action{Reorganize, rebuild or leave alone}
 ```
 
-**Index Fragmentation** হল এমন একটি condition যখন index pages তাদের logical order অনুযায়ী physically stored থাকে না। Index fragmentation occurs when the logical order of data pages in an index no longer matches their physical order on disk. This misalignment can cause SQL Server to work harder to retrieve ordered data, negatively impacting performance.
-
+**Index Fragmentation** হল এমন একটি condition যখন index pages তাদের logical order অনুযায়ী physically stored থাকে না।
 - সহজভাবে বললে, index যখন **out-of-order pages** বা **non-contiguous blocks** এ store হয়।
 - এটা ঘটে যখন table frequently **INSERT, UPDATE, DELETE** operations এর মধ্যে থাকে।
 - Fragmentation দুই ধরনের হয়:

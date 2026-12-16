@@ -24,7 +24,7 @@ graph TD
 | Granularity | সবচেয়ে detailed — প্রতিটা individual event | সবচেয়ে সংক্ষিপ্ত — aggregate সংখ্যা (count, average, percentile) | মাঝামাঝি — একটা নির্দিষ্ট request-এর প্রতিটা ধাপের timing এবং metadata |
 | Storage cost | সবচেয়ে বেশি (raw text, high volume) | সবচেয়ে কম (numeric time-series, compact) | মাঝামাঝি (sampling প্রয়োজন হয় বড় স্কেলে) |
 | ব্যবহার | "ঠিক কী ঘটেছিল" জানতে, debugging-এ deep dive করতে | Dashboard, trend দেখতে, alert trigger করতে | একটা request কোথায় সময় নিচ্ছে/fail করছে তা bottleneck ধরতে |
-| উদাহরণ | `"2026-08-28T10:00:00Z ERROR OrderService: payment failed for order_id=123, reason=timeout"` | `http_request_duration_seconds{service="order"} = 0.45` | Order Service (50ms) → Payment Service (300ms) → Inventory Service (20ms) |
+| উদাহরণ | `"2026-08-28T10:00:00Z ERROR OrderService: payment failed for order_id=123, reason=timeout"` | `http_request_duration_seconds{service="order"} = 0.45` | Order Service (370ms) → Payment Service (250ms), Inventory Service (70ms) |
 
 ### How do logs, metrics, and traces complement each other?
 
@@ -148,13 +148,13 @@ graph LR
 
 ```mermaid
 gantt
-    dateFormat X
+    dateFormat x
     axisFormat %L ms
     title একটা Trace-এর ভেতরে থাকা Spans (timeline view)
     section API Gateway
     Total request (span) :0, 450
     section Order Service
-    Order lookup (span)  :50, 150
+    Order handling (span) :50, 420
     section Payment Service
     Charge payment (span):150, 400
     section Inventory Service
@@ -162,7 +162,7 @@ gantt
 ```
 
 - **Trace** — একটা সম্পূর্ণ request-এর end-to-end journey representation, যেটা একাধিক **span**-এর সমন্বয়ে তৈরি। একটা trace বোঝায় "user-এর একটা request কী কী কাজ করালো, শুরু থেকে শেষ পর্যন্ত"।
-- **Span** — trace-এর একটা একক unit — একটা নির্দিষ্ট operation (যেমন একটা function call, একটা HTTP request, একটা database query), যার একটা start time, end time (duration), নাম, এবং metadata/tags থাকে। একটা span-এর "parent span" থাকতে পারে (যেমন উপরের ডায়াগ্রামে "Charge payment" span-টা "Total request" span-এর child), যা দিয়ে একটা **parent-child hierarchy/tree** তৈরি হয়।
+- **Span** — trace-এর একটা একক unit — একটা নির্দিষ্ট operation (যেমন একটা function call, একটা HTTP request, একটা database query), যার একটা start time, end time (duration), নাম, এবং metadata/tags থাকে। একটা span-এর "parent span" থাকতে পারে (যেমন উপরের ডায়াগ্রামে "Charge payment" span-টা "Order handling" span-এর child, আর "Order handling" নিজে "Total request" span-এর child), যা দিয়ে একটা **parent-child hierarchy/tree** তৈরি হয়।
 - **Trace ID** — একটা unique identifier যেটা পুরো trace-এর সব span জুড়ে একই থাকে। এই একই trace ID প্রতিটা service-এর log-এ যোগ করা হলে, সেই একটা ID দিয়ে সব service-এর সব log/span একসাথে খুঁজে পাওয়া যায় (correlation)।
 
 ```json

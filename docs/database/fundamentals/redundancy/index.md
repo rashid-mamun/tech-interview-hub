@@ -69,6 +69,7 @@ CREATE TABLE orders (
     order_id INT PRIMARY KEY,
     customer_id INT,
     order_date DATE,
+    total_amount DECIMAL(10,2),
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
 );
 
@@ -110,7 +111,7 @@ Data redundancy database system এ multiple serious problem create করে:
 
 -- Redundant approach storage calculation:
 -- Customer info per order: ~500 bytes
--- Total redundant storage: 1,000,000 × 500 = 500 MB extra storage
+-- Total customer data storage: 1,000,000 × 500 = 500 MB (এর মধ্যে 450 MB extra)
 
 -- Normalized approach:
 -- Customer info stored once: 100,000 customers × 500 bytes = 50 MB
@@ -356,7 +357,7 @@ SELECT
     o.order_id,
     o.order_date,
     oi.product_id,
-    p.product_name,
+    p.name AS product_name,
     oi.quantity,
     oi.price_at_time
 FROM customers c
@@ -450,7 +451,7 @@ DELIMITER ;
 -- ✅ Historical data snapshots
 CREATE TABLE monthly_sales_snapshot (
     snapshot_id INT PRIMARY KEY,
-    year_month VARCHAR(7),           -- e.g., '2024-01'
+    `year_month` VARCHAR(7),         -- e.g., '2024-01' (YEAR_MONTH MySQL reserved word, তাই backtick)
     product_id INT,
     product_name VARCHAR(200),       -- Redundant but preserves historical name
     category VARCHAR(100),           -- Redundant but preserves historical category

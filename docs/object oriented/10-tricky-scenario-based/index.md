@@ -6,7 +6,7 @@ title: 'Scenarios'
 
 ## 154. Can inheritance be used purely for code reuse?
 
-Technically হ্যাঁ — অনেক ভাষায় inheritance ব্যবহার করে সহজেই parent class-এর method reuse করা যায়, কম্পাইলার কোনো বাধা দেয় না। কিন্তু এটি একটি **common এবং widely-recognized design mistake**, কারণ inheritance-এর সঠিক অর্থ হলো একটি **is-a substitutability relationship** (দেখুন প্রশ্ন ২), শুধু "কোড শেয়ার করা সুবিধাজনক" নয়। যদি দুটি class-এর মধ্যে সত্যিকারের conceptual is-a সম্পর্ক না থাকে, কিন্তু শুধু কিছু common method আছে বলে একটিকে আরেকটির subclass বানানো হয়, তাহলে এটি একটি ভুল abstraction তৈরি করে যা পরে maintain করা কঠিন হয়ে পড়ে।
+Technically হ্যাঁ — অনেক ভাষায় inheritance ব্যবহার করে সহজেই parent class-এর method reuse করা যায়, কম্পাইলার কোনো বাধা দেয় না। কিন্তু এটি একটি **common এবং widely-recognized design mistake**, কারণ inheritance-এর সঠিক অর্থ হলো একটি **is-a substitutability relationship** (দেখুন প্রশ্ন ২৪), শুধু "কোড শেয়ার করা সুবিধাজনক" নয়। যদি দুটি class-এর মধ্যে সত্যিকারের conceptual is-a সম্পর্ক না থাকে, কিন্তু শুধু কিছু common method আছে বলে একটিকে আরেকটির subclass বানানো হয়, তাহলে এটি একটি ভুল abstraction তৈরি করে যা পরে maintain করা কঠিন হয়ে পড়ে।
 
 একটি classic উদাহরণ: `Stack extends Vector` (Java-এর প্রাথমিক দিনের একটি পরিচিত design ভুল) — `Stack` কে reuse-এর সুবিধার জন্য `Vector`-এর subclass বানানো হয়েছিল, যদিও conceptually একটি stack "is-a" vector নয় (stack-এর শুধু push/pop অর্থবহ, কিন্তু `Vector`-এর সব method যেমন `insertElementAt(middle)` inherited হয়ে stack-এর LIFO invariant ভেঙে দেয়)।
 
@@ -26,7 +26,7 @@ Composition ভালো যখন সম্পর্কটি আসলে "has
 // ভুল: শুধু sorting/searching reuse করার জন্য inheritance
 class EmployeeList extends ArrayList<Employee> { /* ... */ }
 
-// ভালো: composition — EmployeeList একটি List "আছে", সেটা নিজে একটি List নয়
+// ভালো: composition — EmployeeDirectory-র একটি List "আছে", সেটা নিজে একটি List নয়
 class EmployeeDirectory {
     private final List<Employee> employees = new ArrayList<>();
 
@@ -41,7 +41,7 @@ class EmployeeDirectory {
 
 ## 155. If all fields of a class are private, is the class automatically well encapsulated?
 
-**না।** `private` field শুধু **data hiding** নিশ্চিত করে (দেখুন প্রশ্ন ১২), কিন্তু encapsulation-এর আসল পরীক্ষা হলো: object কি নিজের **invariant রক্ষা করতে পারছে**? যদি একটি class-এর সব field private কিন্তু প্রতিটির জন্য একটি unrestricted public setter থাকে, তাহলে সেই private-nesss কার্যত অর্থহীন হয়ে যায়:
+**না।** `private` field শুধু **data hiding** নিশ্চিত করে (দেখুন প্রশ্ন ১২), কিন্তু encapsulation-এর আসল পরীক্ষা হলো: object কি নিজের **invariant রক্ষা করতে পারছে**? যদি একটি class-এর সব field private কিন্তু প্রতিটির জন্য একটি unrestricted public setter থাকে, তাহলে সেই private-ness কার্যত অর্থহীন হয়ে যায়:
 
 ```java
 class Account {
@@ -242,7 +242,7 @@ double calculateArea(Shape shape) {
 
 ```java
 class OrderProcessor {
-    void processOrder(Order order) {
+    void processOrder(Order order) throws SQLException {
         // validation
         if (order.getItems().isEmpty()) throw new IllegalArgumentException("Empty order");
 
@@ -480,7 +480,7 @@ class NotificationService {
         this.channels = channels;
     }
 
-    void notifyAll(Notification notification, Recipient recipient) {
+    void notifyRecipient(Notification notification, Recipient recipient) {
         for (NotificationChannel channel : channels) {
             channel.send(notification, recipient);
         }
@@ -712,7 +712,7 @@ Composition ব্যবহৃত হয় `ParkingLot`-`ParkingFloor`-`Parking
 
 ### Why are loosely coupled objects easier to test?
 
-যদি একটি class অন্য class-গুলোর সাথে **tightly coupled** হয় (যেমন সরাসরি `new DatabaseConnection()` করে ভেতরে ব্যবহার করা), তাহলে সেই class-কে test করতে গেলে একটি real database লাগবে — যা test-কে ধীর, fragile (network/environment-নির্ভর), এবং setup-জটিল করে তোলে। **Loosely coupled** design-এ (dependency injection দিয়ে interface পাস করা, দেখুন প্রশ্ন ১৯), test-এর সময় একটি lightweight fake/mock implementation পাঠানো যায়, যা কোনো external resource ছাড়াই দ্রুত, deterministic ফলাফল দেয়।
+যদি একটি class অন্য class-গুলোর সাথে **tightly coupled** হয় (যেমন সরাসরি `new DatabaseConnection()` করে ভেতরে ব্যবহার করা), তাহলে সেই class-কে test করতে গেলে একটি real database লাগবে — যা test-কে ধীর, fragile (network/environment-নির্ভর), এবং setup-জটিল করে তোলে। **Loosely coupled** design-এ (dependency injection দিয়ে interface পাস করা, দেখুন প্রশ্ন ৬৮), test-এর সময় একটি lightweight fake/mock implementation পাঠানো যায়, যা কোনো external resource ছাড়াই দ্রুত, deterministic ফলাফল দেয়।
 
 ### How do abstractions help with mocks, fakes, or alternate implementations?
 

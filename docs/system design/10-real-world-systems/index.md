@@ -39,7 +39,7 @@ Read bandwidth: 116K/s x 500 B            ≈ 58 MB/s
 
 সাধারণত দুইটা approach ব্যবহার করা হয়:
 
-1. **Base62 encoding of an auto-incrementing ID** — একটা centralized/distributed counter (যেমন database sequence, বা Zookeeper/Redis `INCR`) থেকে একটা unique numeric ID নেওয়া হয়, তারপর সেটাকে Base62 (`a-z, A-Z, 0-9`) এ encode করা হয় যাতে code ছোট হয়।
+1. **Base62 encoding of an auto-incrementing ID** — একটা centralized/distributed counter (যেমন database sequence, বা Zookeeper/Redis `INCR`) থেকে একটা unique numeric ID নেওয়া হয়, তারপর সেটাকে Base62 (`a-z, A-Z, 0-9`) এ encode করা হয় যাতে code ছোট হয়। তবে sequential ID সরাসরি encode করলে code অনুমানযোগ্য (guessable) হয় — non-guessable requirement মানতে encode করার আগে ID-কে একটা secret key দিয়ে shuffle/encrypt করা হয় (যেমন format-preserving encryption), অথবা random code ব্যবহার করা হয়।
 
 ```javascript
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -71,9 +71,10 @@ Distributed system-এ counter নিয়ে **contention** এড়াতে
 async function generateUniqueCode(longUrl, db) {
   let attempt = 0;
   while (attempt < 5) {
-    // take 48 bits of the hash and Base62-encode them (not raw hex)
+    // take 48 bits of the hash, reduce mod 62^7 and Base62-encode (not raw hex);
+    // truncating a longer Base62 string would bias the leading character
     const hashHex = md5(longUrl + attempt);
-    const code = encodeBase62(parseInt(hashHex.substring(0, 12), 16)).substring(0, 7);
+    const code = encodeBase62(parseInt(hashHex.substring(0, 12), 16) % 62 ** 7).padStart(7, ALPHABET[0]);
     // insert with a UNIQUE constraint instead of check-then-insert (avoids race)
     const inserted = await db.insertIfAbsent(code, longUrl);
     if (inserted) return code;
@@ -180,7 +181,7 @@ class TokenBucket {
 একাধিক server (horizontally scaled) এ rate limiting করতে গেলে প্রতিটা server-এ আলাদা আলাদা in-memory counter রাখলে ভুল হবে (প্রতিটা server নিজের হিসেবে limit ধরবে, ফলে actual global limit N × server_count হয়ে যাবে)। সমাধান:
 
 - **Centralized shared store (Redis)** — সব server একটা common Redis instance/cluster-এ counter রাখে, ফলে global consistent limit বজায় থাকে।
-- **Atomic operations** — Redis-এর `INCR` + `EXPIRE` অথবা Lua script দিয়ে atomic ভাবে check-and-increment করা হয়, যাতে race condition না হয়।
+- **Atomic operations** — Redis-এর `INCR` + `EXPIRE` Lua script-এর ভেতরে দিয়ে atomic ভাবে check-and-increment করা হয়, যাতে race condition না হয়। (আলাদা দুইটা command হিসেবে `INCR` তারপর `EXPIRE` পাঠালে সেটা atomic না — মাঝখানে crash হলে key-এর TTL কখনো সেট হয় না; তাই নিচের Lua version-টাই সঠিক।)
 - **Sticky sessions** ব্যবহার করে একই client-কে সবসময় একই server-এ route করা যায় (তখন local counter কাজ করবে), কিন্তু এটা load balancing flexibility কমিয়ে দেয়, তাই সাধারণত centralized store-ই বেশি reliable।
 
 ```javascript
@@ -386,20 +387,21 @@ Location history: 250K x 100 B x 86,400                ≈ 2.16 TB/day (raw, col
 Ride requests   : 10M rides/day                        ≈ 116/s (peak x3 ≈ 350/s)
 ```
 
-**Exam trap:** এখানে bottleneck ride request (মাত্র ~116/s) না, বরং driver location update (~250K/s) — তাই in-memory geo index (Redis) লাগে, শুধু SQL দিয়ে হবে না।
+**Exam trap:** এখানে bottleneck ride request (মাত্র ~116/s) না, বরং driver location update (~250K/s) — তাই in-memory geo index (Redis) লাগে, শুধু SQL দিয়ে হবে না। একটা Redis node ~100K ops/s সামলায় (Q62-এর হিসাব), তাই geo index-কে city/geohash region অনুযায়ী shard করতে হয় (250K / 100K → অন্তত 3টা shard, headroom সহ আরও বেশি)।
 
 ### How do you match drivers with riders efficiently?
 
 - Rider request করলে system তার location-এর কাছাকাছি available driver-দের একটা candidate list বের করে (Geolocation query, নিচে বিস্তারিত)।
 - **Matching algorithm** — সাধারণত এটা একটা optimization problem — শুধু nearest driver বেছে নেওয়া নয়, বরং overall system efficiency (যেমন ETA, driver utilization) বিবেচনা করে matching করা হয়। ছোট scale এ **greedy nearest-match** যথেষ্ট, কিন্তু বড় scale এ **batch matching** (একটা ছোট সময় window-এ সব pending request এবং available driver একসাথে নিয়ে optimal assignment করা, অনেকটা bipartite matching-এর মতো) বেশি efficient।
 - Match হয়ে গেলে সেটা driver-কে push notification দিয়ে পাঠানো হয়, driver accept/reject করে। Reject/timeout হলে পরবর্তী nearest driver-কে try করা হয়।
+- একই driver যেন একসাথে দুইটা ride না পায়, তার জন্য offer পাঠানোর আগে driver-এর state atomic ভাবে বদলানো হয় (compare-and-swap, যেমন `UPDATE drivers SET status='OFFERED', trip_id=? WHERE id=? AND status='AVAILABLE'`, অথবা TTL সহ Redis `SET driver_lock:<id> <trip> NX EX 15`) — শুধু যে request CAS-এ জেতে সে-ই driver পায়।
 
 ### How do you handle geolocation and proximity queries at scale?
 
 - **Geohashing** — latitude/longitude-কে একটা string code-এ (geohash) রূপান্তর করা হয়, যেখানে কাছাকাছি অবস্থানের geohash-এর prefix একইরকম হয়। এতে "কাছাকাছি ড্রাইভার খোঁজা" একটা string prefix-matching এ পরিণত হয়, যা database index দিয়ে দ্রুত করা যায়। তবে **boundary problem** আছে: cell-এর সীমানার দুই পাশের দুইটা খুব কাছের point-এর geohash prefix সম্পূর্ণ আলাদা হতে পারে — তাই শুধু নিজের cell না, চারপাশের **8টা neighbouring cell** (মোট 9টা) query করতে হয়।
 - **Quadtree** — এলাকাকে recursively চারটা ভাগে ভাগ করা হয়, ঘন এলাকায় (শহরের কেন্দ্র) ছোট cell, কম ঘন এলাকায় বড় cell — এতে density অনুযায়ী balanced query performance পাওয়া যায়।
-- **Redis Geospatial index (GEOADD/GEORADIUS)** — driver location সরাসরি Redis-এ রাখা হয়, এবং `GEORADIUS`/`GEOSEARCH` command দিয়ে সরাসরি "এই point থেকে X কিমি-এর মধ্যে কারা আছে" query করা যায় — এটা খুবই দ্রুত, কারণ পুরোটাই in-memory।
-- Driver-দের location প্রতি 2-4 সেকেন্ডে update হয় বলে, এই write load handle করতে হয় হাই-থ্রুপুট, low-latency store (Redis/in-memory geo index) দরকার হয়, প্রথাগত SQL geo-query যথেষ্ট দ্রুত হয় না এই scale-এ।
+- **Redis Geospatial index (GEOADD/GEOSEARCH)** — driver location সরাসরি Redis-এ রাখা হয়, এবং `GEOSEARCH` command (Redis 6.2+; পুরনো `GEORADIUS` deprecated) দিয়ে সরাসরি "এই point থেকে X কিমি-এর মধ্যে কারা আছে" query করা যায় — এটা খুবই দ্রুত, কারণ পুরোটাই in-memory।
+- Driver-দের location প্রতি 2-4 সেকেন্ডে update হয় বলে, এই write load handle করতে হয় হাই-থ্রুপুট, low-latency store (Redis/in-memory geo index) দরকার হয়, প্রথাগত SQL geo-query যথেষ্ট দ্রুত হয় না এই scale-এ। Write load একটা node-এ না রেখে city/geohash region অনুযায়ী একাধিক Redis shard-এ ভাগ করা হয় (প্রতিটা city-র key আলাদা shard-এ)।
 
 ### How do you handle surge pricing?
 
@@ -423,11 +425,13 @@ Ride requests   : 10M rides/day                        ≈ 116/s (peak x3 ≈ 35
 ```text
 Data     : 1B keys x 1 KB                       = 1 TB raw
 With RF=3: 1 TB x 3                             = 3 TB total on disk
-Traffic  : 100K reads/s + 20K writes/s          = 120K ops/s
-Nodes    : ~10K ops/s per node -> 120K / 10K    = 12 nodes (also enough for 3 TB at ~1 TB each)
+Traffic  : 100K reads/s + 20K writes/s          = 120K client ops/s
+Replica  : RF=3, W=2/R=2 -> 20K x 3 + 100K x 2  = 260K replica ops/s (R=1 -> 160K)
+Nodes    : ~10K ops/s per node -> 260K / 10K    = 26 nodes (R=1 -> ~16)
+Storage  : 3 TB / (1 TB per node x 60% fill)    = 5 nodes
 ```
 
-**Exam trap:** Node সংখ্যা ঠিক করতে storage আর throughput দুটো আলাদাভাবে হিসাব করে **বড়টা** নিতে হয় — এখানে storage-এ 3টা node যথেষ্ট, কিন্তু throughput-এর জন্য 12টা লাগে।
+**Exam trap:** Node সংখ্যা ঠিক করতে storage আর throughput দুটো আলাদাভাবে হিসাব করে **বড়টা** নিতে হয় — এখানে storage-এ 5টা node (60% fill ধরে) যথেষ্ট, কিন্তু throughput-এর জন্য 26টা লাগে (replication-এ প্রতিটা write 3টা replica-তে যায়, quorum read 2টা replica পড়ে — তাই client ops না, replica ops দিয়ে ভাগ করতে হয়)।
 
 ### How does consistent hashing distribute keys across nodes?
 
@@ -466,7 +470,7 @@ graph TD
 উভয়ই মূলত Amazon-এর মূল **Dynamo paper (2007)** থেকে অনুপ্রাণিত। তবে Dynamo paper-এর core principle (consistent hashing, leaderless replication, quorum-based consistency, gossip protocol, hinted handoff) সবচেয়ে কাছাকাছি মানে **Cassandra**; DynamoDB নামে মিল থাকলেও implementation আলাদা (নিচে দেখুন)।
 
 - **Apache Cassandra** — ওপেন সোর্স, **peer-to-peer masterless architecture** (কোনো single leader নেই, সব node সমান), CQL (SQL-এর মতো query language) support করে, wide-column data model, tunable consistency (`ONE`, `QUORUM`, `ALL`) দেয়।
-- **Amazon DynamoDB** — fully managed AWS service, Dynamo paper-এর ধারণা থেকে অনুপ্রাণিত কিন্তু leaderless নয়: **partition + sort key** model, automatic scaling, এবং 2012-এ launch থেকেই প্রতিটা partition-এর replica-রা (3টা AZ-এ) একটা **replication group**, যেখানে **Multi-Paxos দিয়ে একজন leader** নির্বাচিত হয় — সব write leader-এ যায়, এভাবে strongly consistent read-ও offer করা যায়। DynamoDB gossip, hinted handoff বা vector clock ব্যবহার করে না।
+- **Amazon DynamoDB** — fully managed AWS service, Dynamo paper-এর ধারণা থেকে অনুপ্রাণিত কিন্তু leaderless নয়: **partition + sort key** model, automatic scaling, এবং প্রতিটা partition-এর replica-রা (3টা AZ-এ) একটা **replication group**, যেখানে **Multi-Paxos দিয়ে একজন leader** নির্বাচিত হয় — সব write leader-এ যায়, এভাবে strongly consistent read-ও offer করা যায়। DynamoDB gossip, hinted handoff বা vector clock ব্যবহার করে না।
 - উভয় system-ই **write-heavy workload**, **horizontal scalability**, এবং **no single point of failure** — এই লক্ষ্য নিয়েই design করা, যেখানে trade-off হিসেবে জটিল multi-row transaction বা join সীমিত রাখা হয়েছে।
 
 ---
@@ -510,15 +514,15 @@ Avg egress: 67.5 PB x 8 / 86,400 s             ≈ 6.25 Tbps (peak x2 ≈ 12.5 T
 **Adaptive Bitrate Streaming (ABR)** — যেমন HLS (HTTP Live Streaming) বা DASH (Dynamic Adaptive Streaming over HTTP) — user-এর network condition অনুযায়ী automatically video quality পরিবর্তন করে, buffering কমিয়ে smooth playback দেয়।
 
 - Video-কে একাধিক bitrate/resolution-এ encode করে ছোট segment (chunk) এ ভাগ করা হয়।
-- একটা **manifest file** (HLS-এ `.m3u8`, DASH-এ `.mpd`) তৈরি করা হয় যেটাতে প্রতিটা quality level-এর segment গুলোর URL list থাকে।
+- একটা **manifest file** (HLS-এ `.m3u8`, DASH-এ `.mpd`) তৈরি করা হয় যেটাতে প্রতিটা quality level-এর segment গুলোর URL list থাকে। (HLS-এ আসলে দুই স্তর: **master playlist** প্রতিটা quality-র **variant/media playlist**-এর URL ধরে রাখে, আর প্রতিটা variant playlist তার নিজের segment গুলোর list রাখে।)
 - Player প্রতিটা segment download করার সময় বর্তমান network bandwidth measure করে, এবং পরবর্তী segment কোন quality থেকে নেওয়া হবে সেটা dynamically সিদ্ধান্ত নেয়।
 
 ```text
-manifest.m3u8
-├── 240p/segment_001.ts, segment_002.ts, ...
-├── 480p/segment_001.ts, segment_002.ts, ...
-├── 720p/segment_001.ts, segment_002.ts, ...
-└── 1080p/segment_001.ts, segment_002.ts, ...
+manifest.m3u8                (master playlist)
+├── 240p/playlist.m3u8  -> segment_001.ts, segment_002.ts, ...
+├── 480p/playlist.m3u8  -> segment_001.ts, segment_002.ts, ...
+├── 720p/playlist.m3u8  -> segment_001.ts, segment_002.ts, ...
+└── 1080p/playlist.m3u8 -> segment_001.ts, segment_002.ts, ...
 ```
 
 এভাবে internet slow হলে player স্বয়ংক্রিয়ভাবে নিচের quality-তে নেমে আসে, buffering না দেখিয়ে playback চালিয়ে যায়, এবং network ভালো হলে আবার উপরের quality-তে উঠে যায়।
@@ -566,29 +570,43 @@ Gateways   : 250M / 50K–100K per server           ≈ 2.5K–5K gateway server
 - একজন user অন্য একজনকে message পাঠালে, sender-এর gateway server সেই message নেয়, এবং একটা **connection registry** (Redis-এ maintained: "কোন user কোন gateway server-এ connected") চেক করে দেখে receiver বর্তমানে কোন server-এ আছে।
 - যদি receiver একই server-এ থাকে, সরাসরি push করা হয়; ভিন্ন server হলে, একটা internal **message broker (Kafka/Redis Pub-Sub)** দিয়ে সেই server-এ route করা হয়, যেখান থেকে সে WebSocket দিয়ে receiver-কে push করে।
 - Receiver অফলাইন থাকলে message queue-তে/database-এ pending রাখা হয় এবং **push notification** পাঠানো হয়; user online হলে undelivered message গুলো sync করা হয়।
+- **Multi-device**: একজন user-এর একাধিক device (phone + web) থাকলে registry-তে `userId → একটা server` না রেখে `userId → {deviceId: server}` (যেমন Redis hash) রাখা হয়, আর প্রতিটা device-এ আলাদাভাবে deliver করা হয়।
+- **End-to-end encryption**: message sender-এর device-এ encrypt হয়ে receiver-এর device-এ decrypt হয় (WhatsApp Signal Protocol ব্যবহার করে) — server শুধু ciphertext route/store করে, content পড়তে পারে না।
 
 ```javascript
 // Simplified WebSocket message handling (server side, Node.js + ws)
-wss.on('connection', (socket, req) => {
+// delete presence only if it still points to THIS server (user may have reconnected elsewhere)
+const delIfOwner = `
+  if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) end
+  return 0
+`;
+
+wss.on('connection', async (socket, req) => {
   const userId = authenticate(req);
   connectionRegistry.set(userId, socket); // in-memory local map
-  redisClient.set(`presence:${userId}`, SERVER_ID); // global registry
+  const key = `presence:${userId}`;
+  // global registry with TTL: a crashed gateway's entries expire on their own
+  await redisClient.set(key, SERVER_ID, 'EX', 60);
+  const heartbeat = setInterval(() => redisClient.set(key, SERVER_ID, 'EX', 60), 20000);
 
   socket.on('message', async (raw) => {
-    const msg = JSON.parse(raw);
-    await messageQueue.publish('chat.messages', msg); // persist + route
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; } // ignore malformed frames
+    // partition by conversation_id so one conversation's messages stay in order
+    await messageQueue.publish('chat.messages', msg, { key: msg.conversationId }); // persist + route
   });
 
-  socket.on('close', () => {
-    connectionRegistry.delete(userId);
-    redisClient.del(`presence:${userId}`);
+  socket.on('close', async () => {
+    clearInterval(heartbeat);
+    if (connectionRegistry.get(userId) === socket) connectionRegistry.delete(userId);
+    await redisClient.eval(delIfOwner, 1, key, SERVER_ID); // compare-and-delete, not plain DEL
   });
 });
 ```
 
 ### How do you store and retrieve chat history efficiently?
 
-- Message গুলো একটা **wide-column store (Cassandra/HBase)** বা sharded SQL database-এ রাখা হয়, যেখানে **partition key** সাধারণত `conversation_id` এবং **sort key** `timestamp/message_id` (time-ordered) — এতে "একটা conversation-এর সাম্প্রতিক N টা message" query করা খুব দ্রুত হয় (sequential range scan)।
+- Message গুলো একটা **wide-column store (Cassandra/HBase)** বা sharded SQL database-এ রাখা হয়, যেখানে **partition key** সাধারণত `conversation_id` এবং **sort key** `timestamp/message_id` (time-ordered; নির্ভুল order-এর জন্য wall-clock timestamp না, server-assigned **per-conversation sequence number** ভালো — একাধিক server-এর clock skew-এ timestamp order ভুল হতে পারে, আর queue-তে `conversation_id` দিয়ে partition করলে একটা conversation-এর message একই partition-এ order বজায় রেখে আসে) — এতে "একটা conversation-এর সাম্প্রতিক N টা message" query করা খুব দ্রুত হয় (sequential range scan)।
 - **Pagination** — chat history load করার সময় pagination (cursor-based, message_id/timestamp দিয়ে) ব্যবহার করা হয়, পুরো history একসাথে না এনে।
 - **Sharding by conversation_id** — একটা নির্দিষ্ট chat-এর সব message একই shard-এ রাখা হয়, যাতে সেই conversation-এর history পড়তে multiple shard জুড়ে query করতে না হয়।
 - **Media (image/video)** আলাদা object storage-এ রাখা হয়, database-এ শুধু তার URL/reference রাখা হয়।
@@ -648,16 +666,23 @@ class Trie {
     this.root = new TrieNode();
   }
 
+  // top-K suggestion list eagerly update করা হয়, query time-এ fast lookup-এর জন্য
+  // note: a word evicted from a node's top-5 is not re-added if a higher one later drops in frequency,
+  // so lists can go stale — that is why production rebuilds the trie periodically (see below)
+  updateTop(node, word, frequency) {
+    node.topSuggestions = node.topSuggestions.filter((s) => s.word !== word); // avoid duplicates on re-insert
+    node.topSuggestions.push({ word, frequency });
+    node.topSuggestions.sort((a, b) => b.frequency - a.frequency);
+    node.topSuggestions = node.topSuggestions.slice(0, 5);
+  }
+
   insert(word, frequency) {
     let node = this.root;
+    this.updateTop(node, word, frequency); // root too, so an empty prefix also returns suggestions
     for (const ch of word) {
       if (!node.children.has(ch)) node.children.set(ch, new TrieNode());
       node = node.children.get(ch);
-      // top-K suggestion list eagerly update করা হয়, query time-এ fast lookup-এর জন্য
-      node.topSuggestions = node.topSuggestions.filter((s) => s.word !== word); // avoid duplicates on re-insert
-      node.topSuggestions.push({ word, frequency });
-      node.topSuggestions.sort((a, b) => b.frequency - a.frequency);
-      node.topSuggestions = node.topSuggestions.slice(0, 5);
+      this.updateTop(node, word, frequency);
     }
     node.isEndOfWord = true;
     node.frequency = frequency;
@@ -765,7 +790,8 @@ Payment system-এর সবচেয়ে গুরুত্বপূর্ণ
 graph LR
     Client -->|Charge request + Idempotency-Key| API[Payment API]
     API --> Ledger[(Ledger DB - double-entry)]
-    API --> PSP[Payment Service Provider - Stripe/Visa Network]
+    API --> PSP[Payment Service Provider - Stripe/Adyen]
+    PSP --> Network[Card Network - Visa/Mastercard]
     PSP -->|Webhook: success/failure| API
     API --> Ledger
 ```
@@ -792,13 +818,19 @@ Availability: 99.99%                 ≈ 52.6 min downtime/year allowed
 ```javascript
 async function chargePayment(req, db) {
   const { idempotencyKey, amount, customerId } = req;
+  // fingerprint of the request body: same key + different amount/customer must be rejected
+  const fingerprint = sha256(JSON.stringify({ amount, customerId }));
 
   // atomic insert - unique constraint থাকলে race condition-ও প্রতিরোধ হয়
   // (INSERT ... ON CONFLICT DO NOTHING → returns false if the key already exists)
-  const inserted = await db.insertIdempotencyRecordIfAbsent(idempotencyKey, 'PROCESSING');
+  const inserted = await db.insertIdempotencyRecordIfAbsent(idempotencyKey, 'PROCESSING', fingerprint);
 
   if (!inserted) {
     const existing = await db.findByIdempotencyKey(idempotencyKey);
+    if (existing.fingerprint !== fingerprint) {
+      // key reused for a different request (e.g. another amount): never return the old result
+      throw Object.assign(new Error('Idempotency key reused with different parameters'), { statusCode: 422 });
+    }
     if (existing.status === 'PROCESSING') {
       // another request with the same key is still running: do not charge again
       throw Object.assign(new Error('Request in progress, retry later'), { statusCode: 409 });
@@ -814,6 +846,7 @@ async function chargePayment(req, db) {
   } catch (err) {
     // outcome unknown (e.g. timeout): release the claim so the client can retry with the same key;
     // this is safe because the PSP deduplicates the charge by the same idempotency key
+    // (only within the PSP's key retention window, e.g. Stripe keeps keys ~24h — retries must come before that)
     await db.deleteIdempotencyRecord(idempotencyKey);
     throw err;
   }
@@ -825,7 +858,7 @@ async function chargePayment(req, db) {
 - **Double-entry ledger system** ব্যবহার করা হয় (accounting principle থেকে অনুপ্রাণিত) — প্রতিটা transaction-এ একটা debit এবং একটা credit entry থাকে, যেটা পরে reconciliation/audit-এ সহজ করে ভুল ধরতে।
 - **Unique constraint on transaction reference** — database level-এ (যেমন `order_id` বা `idempotency_key`-এর উপর unique index) হার্ড গ্যারান্টি রাখা হয় যাতে race condition এ কখনো duplicate row insert না হয়।
 - **Refund-কে নতুন, আলাদা transaction হিসেবে treat করা হয়** (মূল charge-কে সরাসরি edit/delete না করে) — এভাবে সম্পূর্ণ audit trail বজায় থাকে (মূল charge + refund দুটোই ইতিহাসে থেকে যায়)।
-- **Reconciliation job** — নিয়মিত (দৈনিক) internal ledger আর payment provider-এর (Visa/Stripe) statement মিলিয়ে দেখা হয় কোনো mismatch আছে কিনা, mismatch পেলে alert তৈরি হয়।
+- **Reconciliation job** — নিয়মিত (দৈনিক) internal ledger আর payment provider-এর (Stripe/acquirer — Visa নিজে PSP না, card network) settlement statement মিলিয়ে দেখা হয় কোনো mismatch আছে কিনা, mismatch পেলে alert তৈরি হয়।
 
 ### What compliance considerations (PCI-DSS) affect payment system design?
 
@@ -880,23 +913,31 @@ URL seen  : Bloom filter, 1B URLs, 1% FP -> ~9.6 bits/URL ≈ 1.2 GB, k ≈ 7 ha
 // Simplified Bloom filter based URL deduplication concept
 class BloomFilter {
   constructor(size, numHashes) {
-    this.bitArray = new Uint8Array(size);
+    this.bitArray = new Uint8Array(Math.ceil(size / 8)); // real bitset: 1 bit per slot, not 1 byte
     this.size = size;
     this.numHashes = numHashes;
   }
+  // Math.floor / % instead of >> so bit indexes above 2^31 (billions of URLs) still work
+  setBit(i) { this.bitArray[Math.floor(i / 8)] |= 1 << (i % 8); }
+  getBit(i) { return (this.bitArray[Math.floor(i / 8)] >> (i % 8)) & 1; }
   add(url) {
-    for (let i = 0; i < this.numHashes; i++) this.bitArray[this.hash(url, i)] = 1;
+    for (let i = 0; i < this.numHashes; i++) this.setBit(this.hash(url, i));
   }
   mightContain(url) {
     for (let i = 0; i < this.numHashes; i++) {
-      if (!this.bitArray[this.hash(url, i)]) return false; // নিশ্চিতভাবে দেখা হয়নি
+      if (!this.getBit(this.hash(url, i))) return false; // নিশ্চিতভাবে দেখা হয়নি
     }
     return true; // সম্ভবত আগে দেখা হয়েছে (false positive সম্ভব)
   }
-  hash(url, seed) {
-    let h = seed;
-    for (const ch of url) h = (h * 31 + ch.charCodeAt(0)) % this.size;
-    return h;
+  // double hashing: h_i = h1 + i * h2 (two independent base hashes), instead of k correlated hashes
+  hash(url, i) {
+    let h1 = 0, h2 = 0;
+    for (const ch of url) {
+      h1 = (h1 * 31 + ch.charCodeAt(0)) % this.size;
+      h2 = (h2 * 131 + ch.charCodeAt(0)) % this.size;
+    }
+    h2 = h2 || 1; // step must be non-zero
+    return (h1 + i * h2) % this.size;
   }
 }
 ```
