@@ -85,7 +85,7 @@ console.log(Buffer.from(payload, 'base64url').toString());
 - **`alg: none`** — কিছু পুরনো library header-এ `none` দেখলে signature check-ই করত না, attacker নিজের মতো payload বানিয়ে নিত। সমাধান: server-side-এ allowed algorithm explicit whitelist করা।
 - **Algorithm confusion (RS256 → HS256)** — attacker header-এ `HS256` বসিয়ে server-এর **public key**-কে HMAC secret হিসেবে ব্যবহার করে sign করে; library যদি header-এর `alg` বিশ্বাস করে, forged token valid হয়ে যায়। সমাধান: key-এর সাথে algorithm bind করা, header-এর `alg` বিশ্বাস না করা।
 - **Sensitive data payload-এ রাখা** — payload শুধু encoded, তাই password/PII রাখা যাবে না (encryption দরকার হলে JWE)।
-- **Expiry ও revocation** — access token short-lived (5 থেকে 15 মিনিট) রাখা, `exp` সবসময় check করা; revoke করতে refresh token rotation + denylist (`jti` দিয়ে) ব্যবহার (Q80 দেখুন)।
+- **Expiry ও revocation** — access token short-lived (5 থেকে 15 মিনিট, সর্বোচ্চ 1 ঘণ্টা) রাখা, `exp` সবসময় check করা; revoke করতে refresh token rotation + denylist (`jti` দিয়ে) ব্যবহার (Q80 দেখুন)।
 - **কোথায় store করবেন** — browser-এ `HttpOnly; Secure; SameSite` cookie বেশি নিরাপদ (JavaScript পড়তে পারে না, তাই XSS-এ চুরি কঠিন, তবে CSRF protection লাগে); `localStorage` XSS হলে সরাসরি চুরি হয়। Mobile app-এ OS keychain/keystore।
 
 **Exam trap:** JWT **signed, encrypted নয়** — base64url decode করলেই যে কেউ payload পড়তে পারে; signature শুধু নিশ্চিত করে token পরিবর্তন হয়নি (integrity), গোপনীয়তা (confidentiality) দেয় না।
@@ -226,7 +226,7 @@ sequenceDiagram
 ### How do you implement token refresh and revocation?
 
 **Token refresh:**
-- Access token সাধারণত short-lived রাখা হয় (যেমন 15 মিনিট - 1 ঘণ্টা), যাতে leak হলেও ক্ষতি সীমিত থাকে।
+- Access token সাধারণত short-lived রাখা হয় (যেমন 5 থেকে 15 মিনিট, সর্বোচ্চ 1 ঘণ্টা), যাতে leak হলেও ক্ষতি সীমিত থাকে।
 - একটা longer-lived **refresh token** আলাদাভাবে দেওয়া হয় (যেমন কয়েক সপ্তাহ/মাস), যেটা শুধুমাত্র নতুন access token নেওয়ার জন্য ব্যবহার হয়, সরাসরি resource access-এর জন্য না।
 - Access token expire হলে, client refresh token দিয়ে authorization server-কে call করে নতুন access token নেয় — user-কে আবার login করতে হয় না।
 
@@ -344,9 +344,11 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: order-service-binding
+  namespace: production
 subjects:
   - kind: ServiceAccount
     name: order-service-sa
+    namespace: production
 roleRef:
   kind: Role
   name: order-service-role # e.g. read access to inventory config
@@ -560,7 +562,7 @@ async function encryptData(plaintext) {
 - **Automatic key rotation**: KMS/HSM উভয়ই periodically automatically key rotate করার সুবিধা দেয় (যেমন প্রতি বছর), পুরনো key দিয়ে encrypt করা data এখনো decrypt করা যায় (versioned key), কিন্তু নতুন data নতুন key দিয়ে encrypt হয়।
 - **Multi-region key replication**: Disaster recovery-এর জন্য key একাধিক region-এ replicate রাখা, কিন্তু access control ও audit consistency বজায় রেখে।
 
-সাধারণ guideline: বেশিরভাগ application-এর জন্য cloud KMS যথেষ্ট (cost-effective, managed) — HSM সাধারণত regulatory requirement (PCI-DSS, FIPS 140-2 Level 3) থাকলেই বিবেচনা করা হয়, কারণ এটা তুলনামূলক ব্যয়বহুল ও operationally জটিল।
+সাধারণ guideline: বেশিরভাগ application-এর জন্য cloud KMS যথেষ্ট (cost-effective, managed) — HSM সাধারণত regulatory requirement (PCI-DSS, FIPS 140-2/140-3 Level 3) থাকলেই বিবেচনা করা হয়, কারণ এটা তুলনামূলক ব্যয়বহুল ও operationally জটিল।
 
 ---
 

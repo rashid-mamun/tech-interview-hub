@@ -14,7 +14,7 @@ title: 'Synchronization'
 
 ### Can you give a simple example involving two threads incrementing a shared counter?
 
-ধরো একটি **shared counter** আছে যার প্রাথমিক মান **0**। দুটি thread এটিকে একবার করে **increment** করবে। তাহলে expected result হওয়া উচিত **2**।
+ধরুন একটি **shared counter** আছে যার প্রাথমিক মান **0**। দুটি thread এটিকে একবার করে **increment** করবে। তাহলে expected result হওয়া উচিত **2**।
 
 কিন্তু `counter++` (বা `counter += 1`) সাধারণত একটি **atomic operation** নয়। এটি মূলত তিনটি ধাপে সম্পন্ন হয়—
 
@@ -29,7 +29,7 @@ title: 'Synchronization'
 
 ![Race condition counter example](./race_condition_counter_diagram.svg)
 
-ধরো শুরুতে,
+ধরুন শুরুতে,
 
 > **Counter = 0**
 
@@ -99,7 +99,7 @@ Atomic operation-এর বৈশিষ্ট্য হলো—
 
 তবে atomic operation সব synchronization problem solve করে না। একাধিক step, complex invariant, বা একাধিক shared resource একসাথে protect করতে হলে lock/mutex/monitor-এর মতো mechanism দরকার হতে পারে।
 
-**Interrupt disable (শুধু single-CPU-তে):** critical section-এর আগে interrupt বন্ধ করলে কোনো preemption হয় না, তাই uniprocessor-এ race এড়ানো যায় (পুরনো kernel এভাবে করত)। কিন্তু (১) multi-core-এ কাজ করে না — অন্য core একই data-তে চলতে পারে, সব core-এ interrupt বন্ধ করা খুব ধীর; (২) user program-কে এই ক্ষমতা দেওয়া বিপজ্জনক (privileged instruction); (৩) লম্বা সময় বন্ধ থাকলে clock/I/O interrupt হারায়।
+**Interrupt disable (শুধু single-CPU-তে):** critical section-এর আগে interrupt বন্ধ করলে কোনো preemption হয় না, তাই uniprocessor-এ race এড়ানো যায় (পুরনো kernel এভাবে করত)। কিন্তু (1) multi-core-এ কাজ করে না — অন্য core একই data-তে চলতে পারে, সব core-এ interrupt বন্ধ করা খুব ধীর; (2) user program-কে এই ক্ষমতা দেওয়া বিপজ্জনক (privileged instruction); (3) লম্বা সময় বন্ধ থাকলে clock/I/O interrupt হারায়।
 
 
 | বিষয়                | ব্যাখ্যা                                                                                           |
@@ -267,7 +267,7 @@ wait(mutex);    /* critical section */  wait(mutex);
 
 **Binary Semaphore**: Binary Semaphore-এর counter-এর মান শুধুমাত্র **0** অথবা **1** হতে পারে। এটি দেখতে অনেকটা Mutex-এর মতো হলেও একটি গুরুত্বপূর্ণ পার্থক্য রয়েছে।
 এখানে Ownership নেই। তাই যে thread `wait()` করেছে, অন্য কোনো thread-ও `signal()` করতে পারে।
-এই কারণে এটি **Producer–Consumer**, **Event Notification** বা **Thread Signaling**-এর মতো ক্ষেত্রে বেশি ব্যবহৃত হয়। তবে textbook-এ binary semaphore-এর প্রধান ব্যবহার হলো **mutual exclusion** (initial value 1, `wait()` দিয়ে ঢোকা, `signal()` দিয়ে বের হওয়া) — যেসব system-এ mutex নেই, সেখানে এটিই lock।
+এই কারণে এটি **Producer–Consumer**, **Event Notification** বা **Thread Signaling**-এর মতো ক্ষেত্রেও ব্যবহার করা যায় (mutex দিয়ে যা করা যায় না)। তবে textbook-এ binary semaphore-এর প্রধান ব্যবহার হলো **mutual exclusion** (initial value 1, `wait()` দিয়ে ঢোকা, `signal()` দিয়ে বের হওয়া) — যেসব system-এ mutex নেই, সেখানে এটিই lock।
 
 **Counting Semaphore**: Counting Semaphore-এর counter-এর available value **0 থেকে N** পর্যন্ত চলে (classical blocking implementation-এ value negative হয়ে অপেক্ষমাণদের সংখ্যাও বোঝায়)। এটি তখন ব্যবহার করা হয় যখন একই ধরনের **একাধিক resource** একসাথে ব্যবহার করার সুযোগ দিতে হয়।
 
@@ -275,11 +275,35 @@ wait(mutex);    /* critical section */  wait(mutex);
 
 উদাহরণ—
 
-* ১০টি Database Connection
-* ৫টি Printer
-* ২০টি Network Socket
+* 10টি Database Connection
+* 5টি Printer
+* 20টি Network Socket
 
 যদি Semaphore-এর মান **10** হয়, তাহলে সর্বোচ্চ **10টি thread** একসাথে resource ব্যবহার করতে পারবে।
+
+### Semaphore and shared-variable numericals (exam style)
+
+**(a) Counting semaphore-এর final value** — blocking definition-এ প্রতিটি P (wait) value 1 কমায়, প্রতিটি V (signal) 1 বাড়ায়, ক্রম যা-ই হোক:
+
+> **Final S = Initial S − (P-এর সংখ্যা) + (V-এর সংখ্যা)**
+
+- S = 10, তারপর 6টি P ও 4টি V → 10 − 6 + 4 = **8**।
+- **Negative variant:** S = 3, তারপর 7টি P ও 2টি V → 3 − 7 + 2 = **−2**। 7টি P-এর পর S = −4 (4টি process block); 2টি V দুজনকে জাগায় → S = −2, অর্থাৎ এখনো **2টি process waiting list-এ**। Blocking implementation-এ negative value-এর magnitude = অপেক্ষমাণ process-এর সংখ্যা।
+
+**(b) Shared variable-এর min/max final value** — `x++` আসলে তিনটি ধাপ: `load r = x` → `r = r + 1` → `store x = r`। x = 0, দুটি thread A ও B প্রত্যেকে synchronization ছাড়া 5 বার `x++` করে:
+
+- **Maximum = 10** — কোনো overlap না হলে (A-র 5টি, তারপর B-র 5টি) কোনো update হারায় না।
+- **Minimum = 2** (1 নয়) — এই interleaving-এ:
+  1. A load করে 0 (register-এ রাখে, store করেনি)।
+  2. B তার প্রথম 4টি increment পুরো করে → x = 4।
+  3. A store করে 1 → x = 1 (B-র 4টি update হারাল)।
+  4. B তার 5ম increment-এর load করে 1 (store করেনি)।
+  5. A বাকি 4টি increment পুরো করে → x = 5।
+  6. B store করে 2 → **x = 2**।
+- **1 কেন অসম্ভব:** শেষ store-টি কোনো thread-এর শেষ (5ম) increment-এর। তার load-এর আগে ওই thread নিজে অন্তত একবার store করেছে, আর প্রতিটি store-এর মান ≥ 1 — তাই সেই load ≥ 1 পড়ে, final ≥ 2। সব সম্ভাব্য final value: **2 থেকে 10**-এর যেকোনো মান।
+- **Variant:** x = 0, A একবার `x++`, B একবার `x--` → সম্ভাব্য final value **−1, 0, 1** (0 হয় শুধু serial হলে; বাকি দুটি lost update)।
+
+**Exam trap:** semaphore-এর final value P/V-এর ক্রমের ওপর নির্ভর করে না, কিন্তু shared variable-এর final value interleaving-এর ওপর নির্ভর করে। দুই thread × n increment (n ≥ 2)-এ minimum **2**, 1 নয়; আর n = 1 হলে minimum 1। Busy-waiting definition-এ S কখনো negative হয় না — তখন অপেক্ষমাণরা spin করছে, value 0-তে থাকে।
 
 
 ### What is the difference between a mutex and a spinlock, and when would you use each?
@@ -385,7 +409,7 @@ Condition Variable মূলত একটি **waiting queue**, যেখান�
 
 **Bounded Buffer উদাহরণ**
 
-ধরো একটি **Bounded Buffer** আছে।
+ধরুন একটি **Bounded Buffer** আছে।
 
 * Buffer পূর্ণ হলে Producer `notFull.wait()` করে অপেক্ষা করবে।
 * Consumer একটি item remove করলে `notFull.signal()` করে Producer-কে জাগাবে।
@@ -505,7 +529,7 @@ Monitor হলো **Semaphore-এর তুলনায় আরও উচ্�
 // Process Pi  (j = 1 − i, অর্থাৎ অন্য process)
 while (true) {
     flag[i] = true;            // আমি ঢুকতে চাই
-    turn = j;                  // কিন্তু আগে তোমাকে সুযোগ দিচ্ছি (ভদ্রতা)
+    turn = j;                  // কিন্তু আগে আপনাকে সুযোগ দিচ্ছি (ভদ্রতা)
     while (flag[j] && turn == j)
         ;                      // অন্যজন চাইলে এবং তার পালা হলে অপেক্ষা
 
@@ -524,7 +548,7 @@ while (true) {
 
 ### Why doesn't Peterson's solution work reliably on modern hardware?
 
-আধুনিক CPU ও compiler performance-এর জন্য **independent memory operation-এর ক্রম বদলাতে (reorder)** পারে। Pi-এর `flag[i] = true` ও `turn = j` লেখা যদি অন্য core-এ উল্টো ক্রমে দৃশ্যমান হয়, দুটি process একসাথে critical section-এ ঢুকে যেতে পারে। সমাধান: **memory barrier/fence** (বা Java-তে `volatile`) ব্যবহার করা। তাই Peterson's solution মূলত **ধারণা বোঝানোর** জন্য; বাস্তবে hardware atomic instruction ব্যবহৃত হয়। এটি busy waiting-ও করে এবং শুধু দুটি process-এর জন্য (n process-এর জন্য generalization হলো Bakery algorithm)।
+আধুনিক CPU ও compiler performance-এর জন্য **independent memory operation-এর ক্রম বদলাতে (reorder)** পারে। Pi-এর `flag[i] = true` ও `turn = j` লেখা যদি অন্য core-এ উল্টো ক্রমে দৃশ্যমান হয়, দুটি process একসাথে critical section-এ ঢুকে যেতে পারে। x86-এর মতো strongly-ordered (TSO) CPU-তেও এটি ভাঙে: store buffer-এর কারণে নিজের store (`flag[i]`, `turn`) অন্য core-এ দৃশ্যমান হওয়ার আগেই পরের load (`flag[j]` পড়া) হয়ে যেতে পারে (**store→load reordering**) — তখন দুজনই অন্যের `flag` false দেখে ঢুকে পড়ে। সমাধান: **full memory barrier/fence** — x86-এ `mfence`, বা C11/C++ `seq_cst` atomic (Java-তে `volatile`) ব্যবহার করা। তাই Peterson's solution মূলত **ধারণা বোঝানোর** জন্য; বাস্তবে hardware atomic instruction ব্যবহৃত হয়। এটি busy waiting-ও করে এবং শুধু দুটি process-এর জন্য (n process-এর জন্য generalization হলো Bakery algorithm)।
 
 **Dekker's algorithm:** দুটি process-এর জন্য **প্রথম সঠিক software-only** mutual-exclusion solution (ডাচ গণিতবিদ Th. J. Dekker, Dijkstra প্রকাশ করেন) — `flag[2]` ও `turn` ব্যবহার করে, কিন্তু Peterson-এর চেয়ে জটিল (অপেক্ষার সময় নিজের flag সাময়িক নামিয়ে আবার তোলে)। Peterson (1981) একই লক্ষ্য অনেক সরলভাবে অর্জন করে। MCQ: "First correct software solution to the critical-section problem for two processes" → **Dekker's algorithm**।
 
@@ -562,7 +586,7 @@ lock = 0;
 ```
 
 * এই সাধারণ lock-গুলো **mutual exclusion ও progress** পূরণ করে, কিন্তু **bounded waiting নয়** — একটি unlucky process বারবার হারতে পারে। (Bounded-waiting সংস্করণে একটি `waiting[n]` array দিয়ে বের হওয়ার সময় পরের অপেক্ষমাণকে সরাসরি পালা দেওয়া হয়।)
-* বাস্তব instruction: x86-এ `XCHG`, `LOCK CMPXCHG`; ARM-এ `LDREX/STREX` (load-linked/store-conditional)।
+* বাস্তব instruction: x86-এ `XCHG`, `LOCK CMPXCHG`; ARMv7-এ `LDREX/STREX` (load-linked/store-conditional), ARMv8-এ `LDXR/STXR` বা LSE extension-এর `CAS` instruction।
 
 ### What are atomic variables, and how does a CAS loop work?
 
@@ -727,7 +751,7 @@ priority:  H > M > L
 
 ### What happened on the Mars Pathfinder?
 
-১৯৯৭ সালে NASA-র Mars Pathfinder বারবার নিজে থেকে **reset** হচ্ছিল। কারণ: একটি low-priority meteorological task একটি shared bus-এর mutex ধরে রাখত, high-priority bus management task সেটির জন্য অপেক্ষা করত, আর মাঝে medium-priority communication task চলতে থাকত। High-priority task সময়মতো চলতে না পারায় **watchdog timer** system reset করে দিত। সমাধান: পৃথিবী থেকে VxWorks RTOS-এ সেই mutex-এর **priority inheritance** option চালু করা হয়।
+1997 সালে NASA-র Mars Pathfinder বারবার নিজে থেকে **reset** হচ্ছিল। কারণ: একটি low-priority meteorological task একটি shared bus-এর mutex ধরে রাখত, high-priority bus management task সেটির জন্য অপেক্ষা করত, আর মাঝে medium-priority communication task চলতে থাকত। High-priority task সময়মতো চলতে না পারায় **watchdog timer** system reset করে দিত। সমাধান: পৃথিবী থেকে VxWorks RTOS-এ সেই mutex-এর **priority inheritance** option চালু করা হয়।
 
 ### What are priority inheritance and priority ceiling?
 

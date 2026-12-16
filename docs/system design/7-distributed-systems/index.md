@@ -251,14 +251,14 @@ stateDiagram-v2
     Follower --> Candidate: Election timeout (leader-এর heartbeat না পেলে)
     Candidate --> Leader: Majority vote পেলে
     Candidate --> Follower: অন্য কেউ leader হয়ে গেলে
-    Leader --> Follower: বড় term সহ নতুন leader দেখা গেলে
+    Leader --> Follower: যেকোনো message-এ বড় term দেখা গেলে
     Candidate --> Candidate: Split vote, নতুন term-এ retry
 ```
 
 Raft-এ সময়কে **term**-এ ভাগ করা হয় (একটা counter)। প্রতিটা term-এ সর্বোচ্চ একজন leader থাকতে পারে। প্রক্রিয়াটা:
 
 1. প্রতিটা follower একটা randomized **election timeout** নিয়ে অপেক্ষা করে। কোনো leader-এর heartbeat না পেলে সে নিজেকে **candidate** বানিয়ে নতুন term শুরু করে এবং সবার কাছে **RequestVote** পাঠায়।
-2. যদি candidate **majority (quorum)** vote পায়, সে leader হয়ে যায় এবং সবাইকে heartbeat (`AppendEntries`) পাঠাতে থাকে।
+2. Node একটা term-এ সর্বোচ্চ একজনকে vote দেয়, এবং শুধু তখনই দেয় যদি candidate-এর log তার নিজের log-এর মতো অন্তত up-to-date হয় (**election restriction** — তাই committed entry হারানো leader জিততে পারে না)। যদি candidate **majority (quorum)** vote পায়, সে leader হয়ে যায় এবং সবাইকে heartbeat (`AppendEntries`) পাঠাতে থাকে।
 3. Leader client-এর write request গ্রহণ করে, log entry বানায়, majority follower-কে replicate করায়, এবং majority acknowledge করলে সেটা **committed** হয়।
 
 Majority-based ভোটিং এর কারণে Raft **network partition**-এও নিরাপদভাবে কাজ করে — যেই দিকে majority থাকে, শুধু সেদিকেই একজন valid leader থাকতে পারে।
@@ -348,7 +348,7 @@ sequenceDiagram
 - **Clock drift / GC pause** — যদি client একটা lock ধরে রাখা অবস্থায় **long GC pause** বা process freeze-এ পড়ে, lock-এর TTL শেষ হয়ে অন্য client লক পেয়ে যেতে পারে, কিন্তু প্রথম client পরে জেগে উঠে ধরে নেয় সে এখনো owner — এতে **দুইজনই একসাথে critical section-এ ঢুকে যায়**।
 - **Network partition / timing assumption** — Redlock ধরে নেয় network delay, process pause আর clock drift সীমিত; কিন্তু network delay, GC pause বা clock jump হলে lock expire হওয়ার পরেও পুরনো client নিজেকে owner ভাবতে পারে। Martin Kleppmann এই timing assumption-এর উপর নির্ভরতা এবং **fencing token না থাকা**-র কারণেই Redlock-এর নিরাপত্তা নিয়ে প্রশ্ন তুলেছিলেন।
 - **Lock এর TTL ভুল সেট করা** — খুব কম হলে কাজ শেষ হওয়ার আগেই lock expire হয়ে যেতে পারে; খুব বেশি হলে failure-এর পরে অনেকক্ষণ resource block থাকে।
-- **Single point of failure** — যদি coordination store (Redis/ZooKeeper) নিজেই down হয়ে যায়, পুরো system lock নিতে পারবে না।
+- **Single point of failure** — যদি coordination store (যেমন single Redis node) নিজেই down হয়ে যায়, পুরো system lock নিতে পারবে না (ZooKeeper/etcd replicated quorum cluster হিসেবে চলে, তাই majority বেঁচে থাকলে চলতে থাকে)।
 - **Fencing token ছাড়া ব্যবহার করলে** — lock expire হয়ে যাওয়ার পরেও পুরনো client resource-এ write চালিয়ে যেতে পারে, তাই resource-এর সাথে **fencing token** (monotonically increasing number) যুক্ত করা নিরাপদ practice।
 
 ### When should you use optimistic locking instead of a distributed lock?
@@ -494,7 +494,7 @@ graph LR
 sequenceDiagram
     participant A as General A
     participant B as General B
-    A->>B: "আগামীকাল সকাল ৬টায় আক্রমণ করব" (messenger)
+    A->>B: "আগামীকাল সকাল 6টায় আক্রমণ করব" (messenger)
     Note over A,B: Message হারিয়ে যেতে পারে!
     B-->>A: "সম্মত" (acknowledgment messenger)
     Note over A,B: এই ack-ও হারিয়ে যেতে পারে!
@@ -505,7 +505,7 @@ sequenceDiagram
 
 ### Why can you not guarantee consensus in an unreliable network?
 
-কারণ প্রতিটা confirmation message নিজেও একটা নতুন confirmation দাবি করে — এটা একটা **infinite regress**। যদি n-তম message-এর acknowledgment না পাওয়া যায়, sender জানে না সেই message পৌঁছেছে কিনা নাকি ack-টা হারিয়ে গেছে। তাই finite protocol দিয়ে **absolute certainty**-সহ consensus পাওয়া অসম্ভব — যেকোনো unreliable (asynchronous, message-loss-prone) network-এ এটা একটা fundamental **impossibility result**, অনেকটা FLP impossibility result-এর মতোই।
+কারণ প্রতিটা confirmation message নিজেও একটা নতুন confirmation দাবি করে — এটা একটা **infinite regress**। যদি n-তম message-এর acknowledgment না পাওয়া যায়, sender জানে না সেই message পৌঁছেছে কিনা নাকি ack-টা হারিয়ে গেছে। তাই finite protocol দিয়ে **absolute certainty**-সহ agreement পাওয়া অসম্ভব — message-loss-prone (lossy channel) network-এ এটা একটা fundamental **impossibility result**। এটা FLP impossibility থেকে আলাদা: FLP বলে message হারায় না এমন **asynchronous** network-এও মাত্র একটা node crash করতে পারলে কোনো deterministic consensus algorithm সবসময় শেষ হওয়ার (termination) guarantee দিতে পারে না। বাস্তবে Raft/Paxos lossy network-এও consensus করে — safety সবসময় বজায় থাকে, শুধু liveness-এর জন্য timing assumption লাগে।
 
 ### How does this relate to real-world distributed systems?
 

@@ -58,7 +58,7 @@ Hypervisor-এর কাজ:
 **আরও মূল ধারণা:**
 
 * Hypervisor-এর আরেক নাম **VMM (Virtual Machine Monitor)**।
-* **Popek–Goldberg-এর তিনটি শর্ত** — একটি সঠিক VMM-কে অবশ্যই দিতে হবে: (১) **equivalence/fidelity** — VM-এ program আসল hardware-এর মতোই আচরণ করবে; (২) **resource control/safety** — VMM-ই সব resource নিয়ন্ত্রণ করবে, guest নিজের সীমার বাইরে যেতে পারবে না; (৩) **efficiency** — বেশিরভাগ instruction সরাসরি CPU-তে চলবে, VMM-এর হস্তক্ষেপ ছাড়া।
+* **Popek–Goldberg-এর তিনটি শর্ত** — একটি সঠিক VMM-কে অবশ্যই দিতে হবে: (1) **equivalence/fidelity** — VM-এ program আসল hardware-এর মতোই আচরণ করবে; (2) **resource control/safety** — VMM-ই সব resource নিয়ন্ত্রণ করবে, guest নিজের সীমার বাইরে যেতে পারবে না; (3) **efficiency** — বেশিরভাগ instruction সরাসরি CPU-তে চলবে, VMM-এর হস্তক্ষেপ ছাড়া।
 * **VM exit / VM entry:** guest যখন এমন কিছু করে যা hypervisor-কে সামলাতে হয় (I/O, privileged register, page table পরিবর্তন), CPU guest থেকে hypervisor-এ যায় (**VM exit**), কাজ শেষে ফেরে (**VM entry**)। প্রতিটি exit-এর খরচ আছে — virtualization performance tuning মূলত exit কমানো।
 * **Live migration:** চলমান VM-কে downtime প্রায় ছাড়াই এক physical host থেকে আরেকটিতে সরানো — memory page-গুলো বারবার copy করা হয় (পরিবর্তিত page আবার), শেষে খুব অল্প সময় pause করে বাকি অংশ ও CPU state পাঠানো হয়। Cloud provider এভাবে hardware maintenance করে।
 * **অন্যান্য সুবিধা:** snapshot ও clone, একই hardware-এ ভিন্ন OS, পুরনো OS-এর জন্য test environment।
@@ -232,7 +232,7 @@ Containers lightweight কারণ:
 * **Security:** সব container **একই host kernel** share করে — kernel-এর একটি bug দিয়ে container থেকে host-এ বের হওয়া (**container escape**) সম্ভব; VM-এর boundary (hardware virtualization) অনেক শক্ত। তাই multi-tenant (অপরিচিত মানুষের code) চালাতে container-এর ওপর আরও স্তর লাগে।
 * **Hybrid সমাধান:** **Kata Containers** ও **AWS Firecracker** (Lambda-তে ব্যবহৃত) — প্রতিটি container একটি ছোট **microVM**-এর ভেতরে, VM-এর isolation কিন্তু প্রায় container-এর গতি; **gVisor** — user-space-এ একটি kernel যা container-এর system call আটকে নিজে সামলায়।
 * **Mac/Windows-এ Docker:** container-এর Linux kernel দরকার — তাই Docker Desktop আসলে পেছনে একটি **ছোট Linux VM** চালায়, তার ভেতরে container।
-* **Image layer:** Docker image কয়েকটি **read-only layer**-এর স্তূপ (প্রতিটি Dockerfile instruction একটি layer); container চালু হলে ওপরে একটি পাতলা **writable layer** যোগ হয় — **overlayfs** (union file system)। একই base image-এর অনেক container layer share করে — disk সাশ্রয় ও দ্রুত start। Container-এর writable layer-এ লেখা data container মুছলে হারায় — স্থায়ী data-র জন্য **volume**।
+* **Image layer:** Docker image কয়েকটি **read-only layer**-এর স্তূপ (filesystem বদলায় এমন Dockerfile instruction — `RUN`, `COPY`, `ADD` — একটি layer তৈরি করে; `ENV`, `CMD`, `EXPOSE` ইত্যাদি শুধু metadata বদলায়); container চালু হলে ওপরে একটি পাতলা **writable layer** যোগ হয় — **overlayfs** (union file system)। একই base image-এর অনেক container layer share করে — disk সাশ্রয় ও দ্রুত start। Container-এর writable layer-এ লেখা data container মুছলে হারায় — স্থায়ী data-র জন্য **volume**।
 
 ## 71. How do containers achieve isolation using Linux namespaces and cgroups?
 
@@ -337,7 +337,7 @@ Container C: limited block I/O bandwidth
 
 **Namespace কীভাবে তৈরি হয়:** তিনটি system call — **`clone()`** (নতুন namespace-সহ নতুন process তৈরি), **`unshare()`** (বর্তমান process-কে নতুন namespace-এ সরানো), **`setns()`** (বিদ্যমান namespace-এ যোগ দেওয়া — `docker exec` এটিই করে)। একটি process কোন namespace-এ আছে দেখা যায় `/proc/<pid>/ns/`-এ। হাতে-কলমে: `unshare --pid --fork --mount-proc bash` চালালে নতুন shell-এ `ps` শুধু নিজেকে দেখে।
 
-**Container-এ PID 1-এর বিশেষ দায়িত্ব:** নতুন PID namespace-এর প্রথম process **PID 1** — সে (১) orphan process-দের adopt করে **zombie reap** করতে হয়, (২) kernel PID 1-কে default signal handler দেয় না — handler না থাকলে `SIGTERM` উপেক্ষিত হয়, ফলে `docker stop` 10 s অপেক্ষা করে `SIGKILL` দেয়। সমাধান: `tini`/`docker run --init`, বা application-এ signal handler।
+**Container-এ PID 1-এর বিশেষ দায়িত্ব:** নতুন PID namespace-এর প্রথম process **PID 1** — সে (1) orphan process-দের adopt করে **zombie reap** করতে হয়, (2) kernel PID 1-কে default signal handler দেয় না — handler না থাকলে `SIGTERM` উপেক্ষিত হয়, ফলে `docker stop` 10 s অপেক্ষা করে `SIGKILL` দেয়। সমাধান: `tini`/`docker run --init`, বা application-এ signal handler।
 
 **User namespace ও rootless container:** container-এর ভেতরের **root (UID 0)**-কে host-এর একটি সাধারণ unprivileged UID-তে map করা হয় — container থেকে বের হলেও host-এ root ক্ষমতা নেই। Podman ও rootless Docker এর ভিত্তি।
 
@@ -463,7 +463,7 @@ Guest virtual address → guest physical address → host physical address trans
 
 **আরও technical detail:**
 
-* **Paravirtualization-এ hypercall:** modified guest kernel privileged instruction চালানোর বদলে সরাসরি hypervisor-কে call করে — **hypercall** হলো hypervisor-এর জন্য system call-এর সমতুল্য। Xen PV guest-কে **ring 1**-এ চালানো হতো (32-bit x86-এ; 64-bit-এ guest kernel ring 3-এ চলত) (ring 0 hypervisor-এর, ring 3 user-এর — "ring compression")। আজ পুরো PV কম, কিন্তু **paravirtualized driver** (virtio — disk ও network) সর্বত্র, কারণ device emulation সবচেয়ে ধীর অংশ।
+* **Paravirtualization-এ hypercall:** modified guest kernel privileged instruction চালানোর বদলে সরাসরি hypervisor-কে call করে — **hypercall** হলো hypervisor-এর জন্য system call-এর সমতুল্য। Xen PV guest-কে **ring 1**-এ চালানো হতো (32-bit x86-এ; 64-bit-এ guest kernel ring 3-এ চলত; ring 0 hypervisor-এর, ring 3 user-এর — "ring compression")। আজ পুরো PV কম, কিন্তু **paravirtualized driver** (virtio — disk ও network) সর্বত্র, কারণ device emulation সবচেয়ে ধীর অংশ।
 * **Hardware-assisted (Intel VT-x / AMD-V):** CPU-তে দুটি নতুন mode — **VMX root** (hypervisor) ও **VMX non-root** (guest)। Guest নিজের ring 0-এ চলে (kernel বদলাতে হয় না), sensitive operation-এ CPU নিজেই **VM exit** করে। প্রতিটি VM-এর state থাকে **VMCS (Virtual Machine Control Structure)**-এ।
 * **Memory virtualization:** আগে hypervisor প্রতিটি guest page table-এর একটি **shadow page table** রাখত (guest virtual → host physical) — guest-এর প্রতিটি page table পরিবর্তনে VM exit, খুব ব্যয়বহুল। এখন hardware **EPT (Intel) / NPT (AMD)** — দুই স্তরের translation (guest virtual → guest physical → host physical) hardware নিজেই করে। খরচ: TLB miss-এ page walk অনেক লম্বা (two-dimensional walk), তাই huge page সহায়ক।
 

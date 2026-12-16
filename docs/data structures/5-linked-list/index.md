@@ -67,6 +67,7 @@ head -> 10 -> 20 -> 30 -> NULL
 struct Node {
     int data;
     Node* next;
+    Node(int v) : data(v), next(nullptr) {}
 };
 ```
 

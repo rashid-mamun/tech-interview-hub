@@ -191,7 +191,7 @@ Stable sort এ A আগে ছিল, তাই sorted result এও A আগ�
 
 ### Why does stability matter when sorting objects with multiple keys?
 
-Stability useful যখন multiple key দিয়ে sort করতে হয়। যেমন first by name, then by marks, অথবা first by secondary key, then stable sort by primary key।
+Stability useful যখন multiple key দিয়ে sort করতে হয়। যেমন marks অনুযায়ী, আর marks সমান হলে name অনুযায়ী সাজাতে: আগে secondary key (name) দিয়ে sort, তারপর primary key (marks) দিয়ে stable sort।
 
 Example:
 
@@ -745,7 +745,7 @@ Binary search প্রতি step এ search space half করে:
 
 ```text
 n -> n/2 -> n/4 -> n/8 -> ... -> 1
-steps = log2(n)
+steps ≈ log2(n); maximum comparisons = ⌊log2 n⌋ + 1 (n = 1000 → 10)
 ```
 
 C++ STL:

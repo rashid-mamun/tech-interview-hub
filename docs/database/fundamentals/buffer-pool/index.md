@@ -28,7 +28,7 @@ flowchart LR
 
 #### Buffer Pool এর গঠন:
 
-```sql
+```ini
 -- Buffer Pool Structure (Conceptual)
 -- +------------------+
 -- | Buffer Pool      |
@@ -84,21 +84,21 @@ Buffer pool dramatically improves database performance through multiple mechanis
 -- Query: SELECT * FROM products WHERE category = 'Electronics';
 -- Process:
 -- 1. Read index page from disk (10ms)
--- 2. Read data pages from disk (50ms per page)
--- 3. Total for 10 pages: 10ms + (50ms × 10) = 510ms
+-- 2. Read data pages from disk (10ms per page, HDD random read)
+-- 3. Total for 10 pages: 10ms + (10ms × 10) = 110ms
 
 -- WITH Buffer Pool (Memory access):
 -- First time (cold cache):
 -- 1. Read index page from disk to buffer pool (10ms)
--- 2. Read data pages from disk to buffer pool (50ms × 10 = 500ms)
--- 3. Return result: 510ms
+-- 2. Read data pages from disk to buffer pool (10ms × 10 = 100ms)
+-- 3. Return result: 110ms
 --
 -- Subsequent times (warm cache):
--- 1. Find index page in buffer pool (0.1ms)
--- 2. Find data pages in buffer pool (0.1ms × 10 = 1ms)
--- 3. Return result: 1.1ms
+-- 1. Find index page in buffer pool (0.01ms)
+-- 2. Find data pages in buffer pool (0.01ms × 10 = 0.1ms)
+-- 3. Return result: 0.11ms
 --
--- Performance improvement: 510 / 1.1 ≈ 464x faster!
+-- Performance improvement: 110 / 0.11 = 1000x faster!
 ```
 
 #### 2. Cache Hit Ratio Optimization:
@@ -149,7 +149,7 @@ UPDATE customers SET status = 'active' WHERE city = 'Dhaka';
 
 ```sql
 -- Complex query example
-SELECT c.name, COUNT(o.order_id) as order_count, SUM(o.total) as total_spent
+SELECT c.name, COUNT(o.order_id) as order_count, SUM(o.total_amount) as total_spent
 FROM customers c
 LEFT JOIN orders o ON c.customer_id = o.customer_id
 WHERE c.registration_date >= '2024-01-01'
@@ -161,7 +161,7 @@ LIMIT 10;
 -- 1. Caching customer table pages
 -- 2. Caching order table pages
 -- 3. Caching index pages for joins
--- 4. Keeping intermediate result pages
+-- 4. (Intermediate result buffer pool-এ থাকে না; sort buffer/temp table-এ থাকে)
 -- 5. Subsequent similar queries run much faster
 ```
 
@@ -250,15 +250,15 @@ UPDATE products SET price = price * 1.1 WHERE category = 'Electronics';
 
 #### 3. Buffer Pool Management Strategies:
 
-```sql
+```ini
 -- Strategy 1: Background Flushing
 -- MySQL InnoDB example configuration:
 [mysqld]
-innodb_max_dirty_pages_pct = 75        # Trigger flush when 75% pages are dirty
+innodb_max_dirty_pages_pct = 90        # Dirty page target (MySQL 8.0+ default 90); preflush শুরু হয় innodb_max_dirty_pages_pct_lwm (default 10) থেকে
 innodb_io_capacity = 200               # Background I/O rate
 innodb_flush_neighbors = 1             # Flush adjacent pages together
 
--- Strategy 2: Adaptive Replacement
+-- Strategy 2: Clock Sweep (LRU approximation; ARC নয়)
 -- PostgreSQL uses "Clock Sweep" algorithm
 -- - Each page has a "usage count"
 -- - When full, scan pages and decrement usage counts
@@ -282,11 +282,11 @@ SELECT COUNT(*) FROM large_orders_table; -- 10GB table, 2GB buffer pool
 -- 1. Query starts loading pages into buffer pool
 -- 2. Buffer pool fills up quickly
 -- 3. Older pages get evicted using LRU
--- 4. If table > buffer pool, some pages loaded multiple times
--- 5. Performance degrades for other queries during scan
+-- 4. If table > buffer pool, পরের scan-এ pages আবার disk থেকে load হয়
+-- 5. Plain LRU-তে hot page evict হয়ে অন্য query slow হয় (InnoDB midpoint LRU এটি কমায় — নিচে দেখুন)
 
 -- Mitigation:
--- Use LIMIT or WHERE clause to reduce data access:
+-- Use WHERE clause (indexed column-এ) to reduce data access (COUNT(*)-এ LIMIT কাজে লাগে না):
 SELECT COUNT(*) FROM large_orders_table WHERE order_date >= '2024-01-01';
 ```
 
@@ -324,10 +324,10 @@ SELECT product_id, SUM(quantity) FROM order_items GROUP BY product_id;
 -- Check buffer pool utilization
 SELECT
     @@innodb_buffer_pool_size / 1024 / 1024 / 1024 AS buffer_pool_size_gb,
-    DATABASE_PAGES * @@innodb_page_size / 1024 / 1024 / 1024 AS data_size_gb,
-    FREE_BUFFERS * @@innodb_page_size / 1024 / 1024 / 1024 AS free_size_gb,
-    (DATABASE_PAGES * @@innodb_page_size / @@innodb_buffer_pool_size) * 100 AS utilization_pct
-FROM information_schema.innodb_buffer_pool_stats;
+    SUM(DATABASE_PAGES) * @@innodb_page_size / 1024 / 1024 / 1024 AS data_size_gb,
+    SUM(FREE_BUFFERS) * @@innodb_page_size / 1024 / 1024 / 1024 AS free_size_gb,
+    (SUM(DATABASE_PAGES) * @@innodb_page_size / @@innodb_buffer_pool_size) * 100 AS utilization_pct
+FROM information_schema.innodb_buffer_pool_stats; -- প্রতি instance-এ এক row, তাই SUM
 
 -- Check cache hit ratio
 SELECT
@@ -353,7 +353,7 @@ WHERE datname = current_database();
 
 #### Strategy 1: Right-sizing Buffer Pool:
 
-```sql
+```ini
 -- Calculate optimal buffer pool size
 -- Rule of thumb: 70-80% of available RAM for dedicated database server
 
@@ -418,7 +418,7 @@ CREATE INDEX idx_product_name ON products(name);
 
 Buffer pool পরিচালনা করে:
 - **Automatic page replacement** when full
-- **LRU algorithm** for optimal page selection
+- **LRU algorithm** (বা তার variant) for page selection — theoretical optimal হলো OPT/Belady, LRU তার approximation
 - **Dirty page handling** to ensure data consistency
 - **Background processes** for efficient I/O
 - **Performance monitoring** tools for optimization

@@ -284,7 +284,7 @@ Top after pop: 20
 | Cache locality | ভালো (contiguous memory) | খারাপ (scattered memory) |
 | Size limit | Resize হতে পারে (dynamic array হলে) | Dynamically unlimited (memory থাকা পর্যন্ত) |
 
-Practical ব্যবহারে array-based stack (যেমন `std::vector` বা `std::stack`) সাধারণত **preferred**, কারণ cache locality এর কারণে বাস্তবে দ্রুত কাজ করে, যদিও theoretical worst-case এ occasionally resize এর cost আছে।
+Practical ব্যবহারে array-based stack (যেমন `std::vector`, বা `std::stack` — যার default underlying container `std::deque`, একটা chunked array) সাধারণত **preferred**, কারণ cache locality এর কারণে বাস্তবে দ্রুত কাজ করে, যদিও theoretical worst-case এ occasionally resize এর cost আছে।
 
 ### How would you implement a stack using two queues?
 
@@ -914,7 +914,7 @@ After another pop, minimum: 3
 
 ### What additional data structure would you use alongside the stack?
 
-উপরের approach এ একটা **second stack (min stack)** ব্যবহার করা হয়েছে, যেটা মূল stack এর প্রতিটি element এর সাথে **সেই মুহূর্তের minimum value** synchronized ভাবে রাখে। বিকল্প হিসেবে, memory optimize করতে চাইলে min stack এ **শুধু তখনই push করা যায় যখন নতুন minimum পাওয়া যায়** (duplicate না রেখে), কিন্তু তখন pop করার সময় সাবধানে handle করতে হয় (নিচে বর্ণিত)।
+উপরের approach এ একটা **second stack (min stack)** ব্যবহার করা হয়েছে, যেটা মূল stack এর প্রতিটি element এর সাথে **সেই মুহূর্তের minimum value** synchronized ভাবে রাখে। বিকল্প হিসেবে, memory optimize করতে চাইলে min stack এ **শুধু তখনই push করা যায় যখন নতুন (ছোট বা সমান) minimum পাওয়া যায়** (পুরনো minimum এর copy না রেখে), কিন্তু তখন pop করার সময় সাবধানে handle করতে হয় (নিচে বর্ণিত)।
 
 ### How do you handle duplicates when popping elements?
 
@@ -1054,6 +1054,8 @@ Index:  0   1   2   3   4
 Value: [60][ ] [30][40][50]
         ^       ^
        rear   front
+
+(এই diagram এ rear = শেষ element এর index; নিচের code এ rear = পরের খালি slot এর index — দুইটা convention, নিচে ব্যাখ্যা করা হয়েছে।)
 ```
 
 ### What are the full and empty conditions of a circular queue, and how are enqueue/dequeue implemented?

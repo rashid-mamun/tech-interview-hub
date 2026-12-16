@@ -367,7 +367,8 @@ SELECT * FROM orders WHERE user_id = 123 AND status = 'pending';
 -- এই index দিয়ে কাজ করবে (leftmost column user_id দিয়ে filter)
 SELECT * FROM orders WHERE user_id = 123;
 
--- কিন্তু এটা কার্যকরভাবে index ব্যবহার করবে না (leftmost column skip করা হয়েছে)
+-- কিন্তু এটা সাধারণত কার্যকরভাবে index ব্যবহার করবে না (leftmost column skip করা হয়েছে);
+-- ব্যতিক্রম: MySQL 8.0.13+ ও Oracle এর skip scan কখনো কখনো এই index ব্যবহার করতে পারে
 SELECT * FROM orders WHERE status = 'pending';
 ```
 
@@ -423,7 +424,7 @@ sequenceDiagram
 
 | Category | Databases | Behavior during Partition |
 |---|---|---|
-| **CP (Consistency + Partition Tolerance)** | MongoDB (default config), HBase, Zookeeper, etcd (Redis Sentinel/Cluster CP না — asynchronous replication এর কারণে failover এ acknowledged write হারাতে পারে) | Partition হলে minority side এর node গুলো request reject করে বা unavailable হয়ে যায়, যাতে stale/wrong data না দেখায় |
+| **CP (Consistency + Partition Tolerance)** | MongoDB (majority write/read concern সহ; default config এ PA/EC), HBase, Zookeeper, etcd (Redis Sentinel/Cluster CP না — asynchronous replication এর কারণে failover এ acknowledged write হারাতে পারে) | Partition হলে minority side এর node গুলো request reject করে বা unavailable হয়ে যায়, যাতে stale/wrong data না দেখায় |
 | **AP (Availability + Partition Tolerance)** | Cassandra, DynamoDB, CouchDB, Riak | Partition হলেও সব node request accept করতে থাকে, পরে data eventually sync/reconcile হয় |
 
 উল্লেখ্য, অনেক আধুনিক database (যেমন MongoDB, Cassandra) actually **tunable consistency** দেয় — অর্থাৎ per-query ভিত্তিতে আপনি বেছে নিতে পারেন কতটা consistency বনাম availability চান (যেমন Cassandra তে **quorum-based read/write** কনফিগার করা যায়)। তাই বাস্তবে এটা একদম black-and-white না, বরং একটা spectrum।
@@ -516,7 +517,7 @@ Eventual consistency অনেক real-world scenario তে সম্পূর�
 |---|---|---|---|
 | Cassandra, DynamoDB (default) | Availability | Latency | PA/EL |
 | HBase, VoltDB, Google Spanner | Consistency | Consistency | PC/EC |
-| MongoDB (default) | Consistency | Latency | PC/EL (সাধারণত এভাবে classify করা হয়) |
+| MongoDB (default) | Availability | Consistency | PA/EC (Abadi এর classification; majority write/read concern দিলে PC/EC) |
 
 **Consistency models (strongest থেকে weaker):**
 
@@ -531,7 +532,7 @@ Eventual consistency অনেক real-world scenario তে সম্পূর�
 
 - **Read-your-writes**: একজন user নিজে যা লিখেছে, পরের read এ সে সেটা অবশ্যই দেখবে (অন্য user হয়তো পরে দেখবে)। উদাহরণ: profile update এর পর নিজের profile এ নতুন ছবি দেখা।
 - **Monotonic reads**: একজন user একবার নতুন value দেখার পর আর কখনো তার চেয়ে পুরনো value দেখবে না (time এ "পিছিয়ে যাওয়া" নেই)। এটা সাধারণত একই user কে একই replica তে route করে অর্জন করা হয়।
-- **Monotonic writes / writes-follow-reads**: একজন user এর write গুলো সে যে order এ করেছে সেই order এই apply হবে।
+- **Monotonic writes**: একজন user এর write গুলো সে যে order এ করেছে সেই order এই apply হবে। (**Writes-follow-reads** আলাদা guarantee: user যে read দেখে write করেছে, সেই write ওই read এর পরে order হবে।)
 
 উদাহরণ: User A comment লিখলেন (replica 1 এ write হলো), তারপর page refresh এ request গেল replica 2 তে যেখানে replication lag 2 সেকেন্ড — read-your-writes না থাকলে তিনি নিজের comment দেখবেন না; monotonic reads না থাকলে পরের refresh এ comment একবার দেখা যাবে, আবার হারিয়ে যাবে।
 
@@ -647,7 +648,7 @@ Write skew উদাহরণ: hospital এর rule হলো "কমপক্�
 
 System design এ guideline: বেশিরভাগ OLTP workload এ Read Committed যথেষ্ট; টাকা/inventory এর মতো invariant রক্ষায় Serializable, `SELECT ... FOR UPDATE`, বা optimistic locking (version column) ব্যবহার করুন।
 
-**Exam trap:** Snapshot Isolation কে অনেকে "Serializable" মনে করে (Oracle এর পুরনো SERIALIZABLE আসলে snapshot isolation ছিল), কিন্তু snapshot isolation write skew আটকায় না। আর MVCC কোনো isolation level না — এটা isolation implement করার একটা technique।
+**Exam trap:** Snapshot Isolation কে অনেকে "Serializable" মনে করে (Oracle এর SERIALIZABLE আজও আসলে snapshot isolation; PostgreSQL 9.1 এর আগেও তাই ছিল), কিন্তু snapshot isolation write skew আটকায় না। আর MVCC কোনো isolation level না — এটা isolation implement করার একটা technique।
 
 ---
 
@@ -681,7 +682,8 @@ Zero-downtime migration মানে হলো, migration চলাকালী�
 - **Long-running/heavy operation background এ করা** — বড় table এ ALTER TABLE বা index তৈরি করা online/non-blocking mode এ করা (যেমন PostgreSQL এর `CREATE INDEX CONCURRENTLY`, MySQL এর `pt-online-schema-change` tool)।
 
 ```sql
--- PostgreSQL: non-blocking index creation, table lock করে না
+-- PostgreSQL: SHARE UPDATE EXCLUSIVE lock নেয়, তাই read/write block করে না;
+-- তবে transaction block এর ভেতরে চালানো যায় না
 CREATE INDEX CONCURRENTLY idx_users_email ON users(email);
 ```
 

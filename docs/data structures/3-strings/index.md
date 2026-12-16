@@ -190,7 +190,7 @@ Result length: 50000
 
 ### How does StringBuilder (or equivalent) improve performance?
 
-C++ এ `std::string` নিজেই mutable এবং internally **dynamic array এর মতো doubling strategy** ব্যবহার করে বলে আলাদা `StringBuilder` লাগে না, তবে performance আরো optimize করতে `reserve()` ব্যবহার করে **আগে থেকেই capacity allocate** করে রাখা যায় (Java এর `StringBuilder(int capacity)` constructor এর মতো):
+C++ এ `std::string` নিজেই mutable এবং internally **dynamic array এর মতো geometric growth strategy** (libstdc++ এ ~2x, MSVC এ ~1.5x) ব্যবহার করে বলে আলাদা `StringBuilder` লাগে না, তবে performance আরো optimize করতে `reserve()` ব্যবহার করে **আগে থেকেই capacity allocate** করে রাখা যায় (Java এর `StringBuilder(int capacity)` constructor এর মতো):
 
 ```text
 Without reserve:

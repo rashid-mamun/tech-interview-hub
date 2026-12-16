@@ -71,7 +71,7 @@ OOP ভালো fit যখন domain-এ দীর্ঘদিন বেঁচ�
 
 - Data transformation pipeline হলে functional style পরিষ্কার — input থেকে output-এ একাধিক pure transformation ধাপে ধাপে apply করা সহজ হয় (যেমন `map`, `filter`, `reduce` chain)।
 - একটি ছোট automation script হলে procedural code যথেষ্ট, class hierarchy তৈরি করার দরকার নেই।
-- Numerical/HPC workload হলে data-oriented design cache locality ভালো দিতে পারে — object-এর পরিবর্তে array-of-structs ব্যবহার CPU cache-friendly হয়।
+- Numerical/HPC workload হলে data-oriented design cache locality ভালো দিতে পারে — object-এর array (array-of-structs)-এর পরিবর্তে struct-of-arrays (SoA) ব্যবহার CPU cache-friendly হয়।
 - Stateless validation বা conversion হলে plain function class-এর চেয়ে সহজ ও testable হয়।
 - Event-heavy system-এ event-driven architecture primary organizing model হতে পারে, যেখানে object শুধু event handler হিসেবে কাজ করে।
 
@@ -116,7 +116,7 @@ final class CardPayment implements PaymentMethod {
     @Override
     public PaymentResult pay(Money amount) {
         if (amount.isNegative()) {
-            throw new IllegalArgumentException("Amount must be positive");
+            throw new IllegalArgumentException("Amount must not be negative");
         }
         return gateway.charge(amount);
     }
@@ -132,7 +132,7 @@ final class MobilePayment implements PaymentMethod {
     @Override
     public PaymentResult pay(Money amount) {
         if (amount.isNegative()) {
-            throw new IllegalArgumentException("Amount must be positive");
+            throw new IllegalArgumentException("Amount must not be negative");
         }
         return wallet.deduct(amount);
     }
@@ -206,7 +206,7 @@ Language অনুযায়ী class-এ থাকতে পারে:
 
 ## 4. What is an object?
 
-**Object** হলো class/type-এর runtime instance যার identity, বর্তমান state এবং behavior আছে। `new BankAccount("A-101", 5000)` execute করলে memory-তে একটি নির্দিষ্ট account object তৈরি হয়, যার নিজস্ব memory address (identity), নিজস্ব balance value (state), এবং class-এ definition করা method-গুলো (behavior) ব্যবহারের সুযোগ থাকে।
+**Object** হলো class/type-এর runtime instance যার identity, বর্তমান state এবং behavior আছে। `new BankAccount("A-101", 5000)` execute করলে memory-তে একটি নির্দিষ্ট account object তৈরি হয়, যার নিজস্ব unique identity (ধারণাগতভাবে memory address-এর মতো; Java-তে GC object সরাতে পারে, তাই identity মানে নির্দিষ্ট address নয়), নিজস্ব balance value (state), এবং class-এ definition করা method-গুলো (behavior) ব্যবহারের সুযোগ থাকে।
 
 Conceptually:
 

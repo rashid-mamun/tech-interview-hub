@@ -42,6 +42,12 @@ class CircuitBreaker {
     this.failureCount = 0;
     this.nextAttemptTime = 0;
     this.trialsInFlight = 0;
+    this.generation = 0; // প্রতিটা state পরিবর্তনে বাড়ে
+  }
+
+  setState(state) {
+    this.state = state;
+    this.generation++; // পুরনো generation-এর late result আর state বদলাতে পারবে না
   }
 
   async call(...args) {
@@ -49,7 +55,7 @@ class CircuitBreaker {
       if (Date.now() < this.nextAttemptTime) {
         throw new Error('Circuit OPEN: failing fast without calling downstream');
       }
-      this.state = 'HALF_OPEN'; // probe করার সময় হয়ে গেছে
+      this.setState('HALF_OPEN'); // probe করার সময় হয়ে গেছে
       this.trialsInFlight = 0;
     }
 
@@ -63,27 +69,28 @@ class CircuitBreaker {
       isTrial = true;
     }
 
+    const gen = this.generation; // call শুরুর সময়ের generation
     try {
       const result = await this.fn(...args);
-      this.onSuccess();
+      if (gen === this.generation) this.onSuccess(); // stale (পুরনো state-এর) result উপেক্ষা
       return result;
     } catch (err) {
-      this.onFailure();
+      if (gen === this.generation) this.onFailure();
       throw err;
     } finally {
-      if (isTrial) this.trialsInFlight--;
+      if (isTrial && gen === this.generation) this.trialsInFlight--;
     }
   }
 
   onSuccess() {
     this.failureCount = 0;
-    this.state = 'CLOSED'; // half-open থেকে সফল হলে closed-এ ফেরত যায়
+    if (this.state !== 'CLOSED') this.setState('CLOSED'); // half-open থেকে সফল হলে closed-এ ফেরত যায়
   }
 
   onFailure() {
     this.failureCount++;
     if (this.state === 'HALF_OPEN' || this.failureCount >= this.failureThreshold) {
-      this.state = 'OPEN';
+      this.setState('OPEN');
       this.nextAttemptTime = Date.now() + this.cooldownMs;
     }
   }
@@ -321,7 +328,7 @@ Reliability pattern (failover, degradation) কতটা দরকার, সে
 | Backup & restore | শুধু backup/snapshot; disaster হলে নতুন করে infra বানানো | ঘণ্টা থেকে দিন / ঘণ্টা | সবচেয়ে কম |
 | Pilot light | Core data live replicate হয়, app server বন্ধ বা খুব ছোট | দশ মিনিট থেকে ঘণ্টা / মিনিট | কম |
 | Warm standby | পুরো stack ছোট scale-এ চালু, failover-এ scale up | মিনিট / সেকেন্ড থেকে মিনিট | মাঝারি |
-| Multi-site active-active | সব region full traffic serve করে | প্রায় 0 / প্রায় 0 | সবচেয়ে বেশি |
+| Multi-site active-active | সব region full traffic serve করে | প্রায় 0 / async replication-এ কয়েক সেকেন্ড, শুধু sync/consensus replication-এ 0 | সবচেয়ে বেশি |
 
 **Exam trap:** RTO = কতক্ষণ down থাকা যাবে (time to recover), RPO = কতটা data হারানো যাবে (point in time-এ ফেরা) — দুটো উল্টে ফেলা সবচেয়ে common ভুল। আর error budget "100% − SLO", SLA থেকে নয়।
 
@@ -410,7 +417,7 @@ graph TD
 
 ### What is a gray failure and why is it harder to detect than a hard failure?
 
-**Hard failure** হলো স্পষ্ট, স্পষ্টভাবে detectable ব্যর্থতা — server সম্পূর্ণ down, process crash, connection refused। এগুলো standard health check/monitoring দিয়ে সহজে ধরা পড়ে (binary: up অথবা down)।
+**Hard failure** হলো স্পষ্ট, সহজে detectable ব্যর্থতা — server সম্পূর্ণ down, process crash, connection refused। এগুলো standard health check/monitoring দিয়ে সহজে ধরা পড়ে (binary: up অথবা down)।
 
 **Gray failure** হলো একটা subtle, আংশিক ব্যর্থতা যেখানে component সম্পূর্ণভাবে down হয় না, বরং **আংশিকভাবে/অস্বাভাবিকভাবে কাজ করতে থাকে** — যেমন একটা server health check-এ "healthy" reply দিচ্ছে, কিন্তু আসল request গুলো handle করার সময় অস্বাভাবিকভাবে ধীর অথবা মাঝেমধ্যে ভুল response দিচ্ছে। উদাহরণ: একটা disk যেটা মাঝেমধ্যে read error দেয় কিন্তু পুরোপুরি fail করে না, একটা network link যেটা মাঝেমধ্যে 5% packet drop করে, বা একটা server যার একটা নির্দিষ্ট CPU core নষ্ট কিন্তু বাকিগুলো ঠিকঠাক।
 

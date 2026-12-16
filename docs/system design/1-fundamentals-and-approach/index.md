@@ -80,8 +80,8 @@ quadrantChart
     title Impact vs Effort for Feature Prioritization
     x-axis Low Effort --> High Effort
     y-axis Low Impact --> High Impact
-    quadrant-1 Do First
-    quadrant-2 Plan Carefully
+    quadrant-1 Plan Carefully
+    quadrant-2 Do First
     quadrant-3 Fill-in Tasks
     quadrant-4 Reconsider
     "Photo Upload": [0.3, 0.9]
@@ -358,7 +358,7 @@ graph LR
 
 এটা মূলত **CAP theorem** এর উপর ভিত্তি করে নেওয়া decision — যেখানে distributed system এ **network partition (P)** ঘটলে আপনাকে **Consistency (C)** এবং **Availability (A)** এর মধ্যে যেকোনো একটা বেছে নিতে হয়। Partition tolerance বাস্তবে সবসময় থাকতেই হবে (কারণ network failure হবেই), তাই আসল decision টা হলো C বনাম A এর মধ্যে।
 
-- **Choose Consistency (CP system)**: যদি আপনার system এ data accuracy সবচেয়ে গুরুত্বপূর্ণ হয় — যেমন **banking/financial system**, যেখানে ভুল বা stale account balance দেখানো একদমই মানা যাবে না। এক্ষেত্রে network partition হলে system কিছুক্ষণের জন্য request reject করে দেয় বা unavailable হয়ে যায়, কিন্তু কখনোই wrong data দেখায় না। উদাহরণ database: **MongoDB (with strong read concern), HBase, Zookeeper**।
+- **Choose Consistency (CP system)**: যদি আপনার system এ data accuracy সবচেয়ে গুরুত্বপূর্ণ হয় — যেমন **banking/financial system**, যেখানে ভুল বা stale account balance দেখানো একদমই মানা যাবে না। এক্ষেত্রে network partition হলে system কিছুক্ষণের জন্য request reject করে দেয় বা unavailable হয়ে যায়, কিন্তু কখনোই wrong data দেখায় না। উদাহরণ database: **MongoDB (majority write/read concern সহ; default config এ PA/EC), HBase, Zookeeper**।
 - **Choose Availability (AP system)**: যদি system সবসময় response দেওয়াটাই বেশি গুরুত্বপূর্ণ হয়, এবং সামান্য stale data acceptable হয় — যেমন **social media feed**, **product review/like count**, **shopping cart**। এখানে **eventual consistency** model ব্যবহার করা হয়, যেখানে সব node কিছুক্ষণ পরে sync হয়ে যায়। উদাহরণ database: **Cassandra, DynamoDB, CouchDB**।
 
 ```mermaid
@@ -391,14 +391,19 @@ function enqueueWrite(record) {
   }
 }
 
-// প্রতি ২০০ms এ বাকি থাকা record গুলো flush হবে,
+// প্রতি 200ms এ বাকি থাকা record গুলো flush হবে,
 // যাতে খুব কম traffic এও data বেশিক্ষণ আটকে না থাকে
 setInterval(flush, FLUSH_INTERVAL_MS);
 
-function flush() {
+async function flush() {
   if (buffer.length === 0) return;
   const batch = buffer.splice(0, buffer.length);
-  db.bulkInsert(batch); // একটাই DB round trip, ১টার বদলে ৫০০টা record একসাথে যাচ্ছে
+  try {
+    await db.bulkInsert(batch); // 500টা আলাদা round trip এর বদলে একটাই DB round trip এ 500টা record যাচ্ছে
+  } catch (err) {
+    buffer.unshift(...batch); // fail হলে record হারাবে না, পরের flush এ আবার চেষ্টা হবে
+    console.error("bulkInsert failed:", err);
+  }
 }
 ```
 

@@ -39,7 +39,7 @@ Binary → Decimal: 10101000
 
 ## 41. What is classful addressing, and why was it abandoned?
 
-1981 সালের মূল scheme (RFC 791)-এ first octet-এর leading bits দেখে class ঠিক হতো, আর class থেকেই network/host boundary।
+1981 সালের মূল scheme (RFC 791)-এ first octet-এর leading bits দেখে class ঠিক হতো, আর class থেকেই network/host boundary। RFC 791-এ শুধু Class A, B, C ছিল; Class D (multicast) আসে পরে RFC 1112 (1989)-এ, Class E পরে reserved করা হয়।
 
 | Class | Leading bits | First octet | Default mask | Networks | Hosts/network (2^h − 2) | Use |
 |---|---|---|---|---|---|---|

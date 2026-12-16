@@ -41,9 +41,9 @@ Array memory:
 ### What is the difference between a static array and a dynamic array (e.g., ArrayList, Python list)?
 
 **Static Array:**
-- Size **fixed** থাকে compile-time এ বা creation-time এ (যেমন C/Java তে `int arr[10]`)
+- Size **fixed** থাকে compile-time এ বা creation-time এ (যেমন C তে `int arr[10]`; Java তে `int[] arr = new int[10]`, যা সবসময় heap-এ থাকে)
 - একবার size define করার পর সেটা runtime এ change করা যায় না
-- Memory allocation সাধারণত **stack** এ হয় (অথবা fixed heap block)
+- Memory allocation সাধারণত **stack** এ হয় (C/C++ local array), অথবা fixed heap block এ (যেমন Java array)
 - খুবই memory-efficient কিন্তু flexibility কম
 
 **Dynamic Array** (যেমন Python এর `list`, Java এর `ArrayList`, C++ এর `vector`):

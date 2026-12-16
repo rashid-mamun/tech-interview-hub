@@ -49,7 +49,7 @@ int main() {
 ```
 
 **Output:**
-```
+```text
 Dog বলছে: Bark!
 Cat বলছে: Meow!
 ```
@@ -109,7 +109,7 @@ graph TD
 
 ## 129. What is a pure virtual function?
 
-**Pure virtual function** হলো এমন একটি virtual function, যার কোনো implementation (body) base class-এ দেওয়া থাকে না (বা optional ভাবে দেওয়া যায়, কিন্তু directly call করা যায় না object-এর মাধ্যমে) এবং একে `= 0` দিয়ে declare করা হয়। যেকোনো derived class, যদি সে instantiate হতে চায়, তাকে অবশ্যই এই function-টি override/implement করতে হবে।
+**Pure virtual function** হলো এমন একটি virtual function, যার কোনো implementation (body) base class-এ দেওয়া থাকে না (বা optional ভাবে দেওয়া যায়, কিন্তু virtual dispatch দিয়ে call করা যায় না — শুধু qualified call `Shape::calculateArea()` দিয়ে যায়) এবং একে `= 0` দিয়ে declare করা হয়। যেকোনো derived class, যদি সে instantiate হতে চায়, তাকে অবশ্যই এই function-টি override/implement করতে হবে।
 
 ```cpp
 class Shape {
@@ -217,7 +217,7 @@ int main() {
 ```
 
 **Output (virtual destructor থাকলে):**
-```
+```text
 Derived constructor: memory allocated
 Derived destructor: memory freed
 Base destructor called
@@ -266,7 +266,7 @@ int main() {
 ```
 
 **Output (non-virtual destructor থাকলে — problematic):**
-```
+```text
 Derived constructor: memory allocated
 Base destructor called
 ```
@@ -397,7 +397,7 @@ int main() {
 ```
 
 **Output:**
-```
+```text
 Tommy makes a generic sound
 ```
 
@@ -446,7 +446,7 @@ int main() {
 |---|---|---|
 | কখন নির্ধারিত হয় | Compile-time | Runtime |
 | কীসের উপর নির্ভর করে | Pointer/Reference-এর **declared (static) type** | Object-এর **actual (dynamic) type** |
-| Function type | Non-virtual function | Virtual function |
+| Function type | Non-virtual function | Virtual function (শুধু pointer/reference দিয়ে call করলে; object-এ সরাসরি call হলে static binding) |
 | Performance | দ্রুততর (কোনো runtime lookup নেই) | সামান্য ধীর (vtable lookup প্রয়োজন) |
 | Polymorphism | সমর্থন করে না | Runtime polymorphism সমর্থন করে |
 
@@ -710,6 +710,7 @@ private:
 public:
     // কোনো destructor, copy/move constructor, copy/move assignment define করার প্রয়োজন নেই
     // compiler-generated default গুলোই সঠিকভাবে কাজ করবে
+    // (unique_ptr member থাকায় Team move-only — implicit copy constructor/assignment deleted)
 };
 ```
 
@@ -783,7 +784,7 @@ private:
     int* data;
     size_t size;
 public:
-    Buffer(size_t s) : size(s), data(new int[s]) {
+    Buffer(size_t s) : data(new int[s]), size(s) {
         cout << "Constructor: memory allocated" << endl;
     }
 
@@ -917,7 +918,7 @@ int main() {
 
 ## 139. What are `override` and `final` in C++?
 
-C++11-এ প্রবর্তিত `override` এবং `final` হলো দুটি **contextual keyword** (identifier hিসেবেও ব্যবহারযোগ্য, শুধু নির্দিষ্ট context-এ special অর্থ বহন করে), যা virtual function-এর সাথে সম্পর্কিত ভুল প্রতিরোধ করতে এবং inheritance নিয়ন্ত্রণ করতে ব্যবহৃত হয়।
+C++11-এ প্রবর্তিত `override` এবং `final` হলো দুটি **contextual keyword** (identifier হিসেবেও ব্যবহারযোগ্য, শুধু নির্দিষ্ট context-এ special অর্থ বহন করে), যা virtual function-এর সাথে সম্পর্কিত ভুল প্রতিরোধ করতে এবং inheritance নিয়ন্ত্রণ করতে ব্যবহৃত হয়।
 
 **`override`** ব্যবহার করা হয় derived class-এ, নিশ্চিত করতে যে একটি function সত্যিই base class-এর একটি virtual function-কে override করছে।
 

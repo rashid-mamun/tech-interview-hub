@@ -43,7 +43,7 @@ Sender ──── UDP Packet ────▶ Receiver
 
 #### কখন UDP ব্যবহার হয়?
 
-- **Video Streaming** (YouTube, Netflix) — কিছু frame drop হলেও চলে
+- **Live Video Streaming** (low-latency live stream) — কিছু frame drop হলেও চলে (on-demand YouTube/Netflix TCP/QUIC ব্যবহার করে)
 - **Online Gaming** — latency কম রাখা দরকার
 - **VoIP / Video Call** (Zoom, WhatsApp) — real-time দরকার
 - **DNS Lookup** — quick single query-response
@@ -162,7 +162,8 @@ TCP use করলে যা হতো:
 SYN →
       ← SYN-ACK
 ACK →
-      ← Data
+Query →
+      ← Data (Response)
 FIN →       ← শুধু একটা IP পেতে এত কাণ্ড! 😅
 ```
 
@@ -201,7 +202,7 @@ Client → TCP connection open করে same query পাঠায়
 কখন response বড় হয়?
 - একটা domain এর অনেক IP আছে (large record set)
 - **DNSSEC** — digital signature সহ response আসে, অনেক বড়
-- **IPv6 (AAAA records)** — একসাথে অনেক record
+- **IPv6 (AAAA records)** — একসাথে অনেক record (তবে মূল কারণ সাধারণত DNSSEC signature বা বড় RRset, শুধু AAAA নয়)
 
 #### 2. Zone Transfer (AXFR/IXFR)
 
@@ -212,7 +213,7 @@ Primary DNS Server ──────────────────▶ Sec
 
 - একটা DNS server আরেকটাকে **পুরো database** দেয়
 - এটা হাজার হাজার records — UDP-তে সম্ভব না
-- **সবসময় TCP use করে**
+- **AXFR (full transfer) সবসময় TCP use করে**; IXFR (incremental) প্রথমে UDP চেষ্টা করতে পারে, বড় হলে TCP (RFC 1995)
 - Port: **TCP/53**
 
 #### 3. DNSSEC Responses
@@ -232,7 +233,7 @@ Primary DNS Server ──────────────────▶ Sec
 
 **QUIC (Quick UDP Internet Connections)** হলো Google-এর তৈরি একটি নতুন প্রোটোকল, যেটি HTTP/3 এর ভিত্তি। (পূর্ণরূপটি Google-এর আদি সংস্করণের; IETF standard QUIC — RFC 9000 — এ নামটি আর acronym নয়।)
 
-- এটি TCP-র দুর্বলতা বা স্লোনেস কমানোর জন্য তৈরি। TCP-তে কানেকশন তৈরি (Handshake) করতে 2-3 বার ডেটা আদান-প্রদান করতে হয়, যা latency বাড়ায়।
+- এটি TCP-র দুর্বলতা বা স্লোনেস কমানোর জন্য তৈরি। TCP-তে কানেকশন তৈরি (Handshake) করতে 2-3 বার ডেটা আদান-প্রদান করতে হয়, যা latency বাড়ায় — TCP + TLS 1.3-এ প্রথম request-এর আগে 2 RTT লাগে, QUIC-এ transport ও TLS handshake একসাথে হয় বলে 1 RTT, আর resumption-এ 0-RTT।
 - QUIC মূলত UDP-এর উপরেই তৈরি। কিন্তু এটি নিজেই TCP-র মতো reliability, congestion control এবং encryption নিয়ে আসে। ফলে speed (UDP এর মতো) নিশ্চিত হওয়ার পাশাপাশি বিশ্বস্ততাও (TCP এর মতো) থাকে।
 
 **Exam trap:** DNS শুধু UDP নয় — truncated (TC bit) response ও zone transfer (AXFR)-এ TCP/53 ব্যবহার হয়। Buffered VoD (Netflix, YouTube) সাধারণত TCP বা QUIC ব্যবহার করে; plain UDP মূলত real-time call ও live low-latency stream-এ।
@@ -462,7 +463,7 @@ TCP হলো **stream-based**:
 TCP Stream:
 ════════════════════════════════▶
 A-B-C-D-E-F-G  (continuous flow, ordered)
-একটা river এর মতো — সব পানি একসাথে বয়)
+একটা river এর মতো — সব পানি একসাথে বয়
 ```
 
 UDP হলো **datagram-based**:
@@ -771,6 +772,7 @@ Receiver এ reassemble হয় → তারপর UDP এ দেয়
 #### Fragmentation worked numerical (offset, MF, total length)
 
 ধরা যাক উপরের 4000 bytes হলো IP payload (UDP header 8 + data 3992), MTU 1500, IPv4 header 20 bytes।
+(ধরে নেওয়া: 4000 B এখানে IP header ছাড়া payload — তাই শেষ fragment 1040 B; TCP/IP chapter-এ 4000 B header সহ ধরায় শেষ fragment 1020 B।)
 
 ```text
 Max data per fragment = 1500 - 20 = 1480   (8-এর গুণিতক: 1480 / 8 = 185)

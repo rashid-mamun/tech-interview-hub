@@ -3,7 +3,7 @@ sidebar_position: 5
 title: 'Normalization'
 ---
 
-### Running example
+## Running example
 
 একটি order row-তে customer বারবার রাখলে update anomaly হয়। 3NF design-এ entity আলাদা করে relationship key দিয়ে রাখা যায়:
 
@@ -172,7 +172,7 @@ flowchart LR
 
 1. Table must be in **1NF**
 2. **No partial dependency** should exist
-3. Every **non-key attribute** must be **fully functionally dependent** on the **entire primary key**
+3. Every **non-prime attribute** (কোনো candidate key-র অংশ নয় এমন) must be **fully functionally dependent** on **every candidate key** (শুধু primary key নয়)
 
 **Understanding Partial Dependency:**
 **Partial Dependency** occurs যখন একটি **non-key attribute** শুধুমাত্র **composite primary key এর একটি অংশের উপর depend** করে।
@@ -246,7 +246,7 @@ flowchart LR
 
 1. Table must be in **2NF**
 2. **No transitive dependency** should exist
-3. **Non-key attributes** should not depend on other **non-key attributes**
+3. **Non-prime attributes** should not depend on other **non-prime attributes** (অর্থাৎ কোনো non-prime attribute কোনো candidate key-র উপর transitively dependent নয়)
 
 **Understanding Transitive Dependency:**
 **Transitive Dependency** occurs যখন:
@@ -288,6 +288,8 @@ flowchart LR
 | 103 | Math | 4 | 503 | 30 |
 | 104 | Chemistry | 3 | 504 | 20 |
 
+*(এখানে Course-এর `Dept_ID` = course যে department offer করে; Instructor-এর `Dept_ID` = instructor-এর নিজের department। দুটি আলাদা fact, তাই `Instructor_ID → Course.Dept_ID` ধরা হয়নি; sample data-তে মান মিলে যাওয়া কাকতালীয়।)*
+
 *Step 4: Create Instructor Table*
 
 | Instructor_ID (PK) | Instructor_Name | Qualification | Dept_ID (FK) |
@@ -297,7 +299,7 @@ flowchart LR
 | 503 | Dr. Ali | PhD in Math | 30 |
 | 504 | Dr. Hassan | PhD in Chem | 20 |
 
-*Step 5: Enrollment Table (unchanged)*
+*Step 5: Enrollment Table (Enrollment_Date ও Grade যোগ করা হয়েছে)*
 
 | Student_ID (FK) | Course_ID (FK) | Enrollment_Date | Grade |
 | :--- | :--- | :--- | :--- |
@@ -310,8 +312,8 @@ flowchart LR
 **Benefits of 3NF:**
 
 - ✅ **Eliminates transitive dependency completely**
-- ✅ **Maximum data redundancy reduction**
-- ✅ **All anomalies eliminated:**
+- ✅ **Significant data redundancy reduction** (BCNF/4NF আরও কমাতে পারে)
+- ✅ **Most anomalies eliminated** (overlapping candidate key থাকলে কিছু থেকে যেতে পারে—BCNF দেখুন):
   - Insert: Can add department without student
   - Update: Change department location once
   - Delete: Deleting student doesn't affect department info
@@ -680,7 +682,7 @@ Several strategies can optimize queries on normalized databases:
 - Use EXPLAIN PLAN to analyze execution
 - Write efficient JOIN conditions
 - Filter early with WHERE clauses
-- Use EXISTS instead of IN for subqueries
+- Use `NOT EXISTS` instead of `NOT IN` when the subquery can return NULL (`NOT IN` তখন কোনো row ফেরত দেয় না); positive `IN`/`EXISTS` modern optimizers-এ সাধারণত একই plan পায়
 
 **3. Denormalization Techniques:**
 
@@ -729,7 +731,7 @@ functionally dependencies চিহ্নিত করতে নিম্নল�
 1. **Domain knowledge:** প্রথমে ডাটাবেসের প্রতিটি attributes এবং তাদের মধ্যে সম্পর্ক বোঝা প্রয়োজন। এর জন্য Business Rules এবং ডাটার প্রকৃতি বিশ্লেষণ করতে হয়। উদাহরণস্বরূপ, একটি স্টুডেন্ট ডাটাবেসে Student_ID সবসময় একটি নির্দিষ্ট Student_Name নির্ধারণ করে।
 2. **Data examination:** টেবিলের ডাটা পরীক্ষা করে দেখতে হবে কোন attribute বা attribute set অন্য attribute এর মান নির্ধারণ করছে কিনা। এটি data sample থেকে বা domain knowledge থেকে নির্ধারণ করা যায়।
 3. **Uniqueness checking:** একটি attribute `X` এর প্রতিটি মানের জন্য `Y` এর মান যদি সবসময় একই হয়, তাহলে `X → Y` একটি functional dependency। উদাহরণ: যদি প্রতিটি Employee_ID একটি নির্দিষ্ট Department নির্ধারণ করে, তাহলে `Employee_ID → Department`।
-4. **Key and Candidate Key:** Candidate Key হলো এমন attribute বা attribute set যা পুরো টেবিলের প্রতিটি Row কে ইউনিকলি চিহ্নিত করে এবং অন্যান্য সব attributes যার উপর ফাংশনালি ডিপেন্ডেন্ট থাকে। এটি চিহ্নিত করা functional dependencies বোঝার জন্য গুরুত্বপূর্ণ।
+4. **Key and Candidate Key:** Candidate Key হলো এমন **minimal** attribute বা attribute set যা পুরো টেবিলের প্রতিটি Row কে ইউনিকলি চিহ্নিত করে এবং অন্যান্য সব attributes যার উপর ফাংশনালি ডিপেন্ডেন্ট থাকে (minimal = এর কোনো proper subset এই কাজ করতে পারে না; না হলে সেটি শুধু superkey)। এটি চিহ্নিত করা functional dependencies বোঝার জন্য গুরুত্বপূর্ণ।
 5. **Normalization:** Normalization করার সময় functional dependencies চিহ্নিত করা হয়। এটি ডাটাবেসের Redundancy কমাতে এবং Data Integrity নিশ্চিত করতে সাহায্য করে।
 
 ### What is trivial vs non-trivial functional dependency?

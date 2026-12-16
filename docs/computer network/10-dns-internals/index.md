@@ -181,7 +181,7 @@ Resolver ──► Authoritative Server
 5. **🛡️ Resolver to Authoritative Server:** রিসলভার এবার অথরিটেটিভ সার্ভারকে প্রশ্ন করবে। এই সার্ভার তার ডেটাবেস থেকে `example.com`-এর আইপি অ্যাড্রেসটি রিসলভারকে দেবে।
 6. **✅ Return to User:** রিসলভার আইপিটি পেয়ে ব্রাউজারকে রিটার্ন করবে এবং ভবিষ্যতের জন্য নিজের কাছে ক্যাশ করে রাখবে।
 
-**Exam trap:** Root ও TLD server **কখনো IP দেয় না, শুধু referral দেয়**; root/TLD একে অপরকে query করে না, resolver নিজে প্রত্যেককে query করে।
+**Exam trap:** Root ও TLD server **কখনো চূড়ান্ত উত্তরের IP দেয় না, শুধু referral দেয়** (পরের server-এর NS record + তাদের glue A/AAAA IP); root/TLD একে অপরকে query করে না, resolver নিজে প্রত্যেককে query করে।
 
 ### How do TTL and negative caching work?
 
@@ -353,7 +353,7 @@ DNS একটি **Tree-shaped** হায়ারার্কি অনুস�
 
 DNS হায়ারার্কির একদম **শীর্ষে** অবস্থান। এটিকে `.` (dot) দিয়ে প্রকাশ করা হয়। বিশ্বে মাত্র **13টি Root Server identity** আছে (A থেকে M পর্যন্ত, পরিচালনা করে 12টি প্রতিষ্ঠান), যদিও আসল anycast instance-এর সংখ্যা ~1,900+।
 
-এটি কোনো IP জানে না — শুধু জানে কোন TLD-র দায়িত্ব কোন সার্ভারের।
+এটি চূড়ান্ত উত্তরের IP জানে না — শুধু জানে কোন TLD-র দায়িত্ব কোন সার্ভারের (referral: NS record + glue A/AAAA IP)।
 
 ```text
 প্রশ্ন: "google.com কোথায়?"
@@ -372,7 +372,7 @@ TLD মানে **Top-Level Domain**। Root-এর নিচের স্ত�
 | New gTLD | `.app`, `.shop`, `.xyz` | বেসরকারি প্রতিষ্ঠান |
 | Infrastructure | `.arpa` | IANA/IAB (reverse DNS) |
 
-TLD সার্ভারও IP জানে না — শুধু জানে কোন ডোমেইনের Authoritative সার্ভার কোথায়।
+TLD সার্ভারও চূড়ান্ত উত্তরের IP জানে না — শুধু জানে কোন ডোমেইনের Authoritative সার্ভার কোথায় (NS record + glue IP)।
 
 ```text
 প্রশ্ন: "google.com কোথায়?"
@@ -479,6 +479,7 @@ Anycast স্বয়ংক্রিয়ভাবে
 ```
 
 তাছাড়া Resolver-এ **Cache** থাকে — তাই Root Server ছাড়াও কিছুক্ষণ ইন্টারনেট চলতে পারে। আর একটি পুরো letter (যেমন সব F-root instance) down হলে resolver বাকি 12টি letter-এর যেকোনোটিতে query করে।
+
 > 💡 **সহজ কথা:** Root Server 13টি *নামে*, কিন্তু ~1,900+ *শরীরে* — বিশ্বজুড়ে ছড়িয়ে আছে। ICANN/IANA root zone-এর content দেখে, কিন্তু একা নিয়ন্ত্রণ করে না — এটাই ইন্টারনেটের শক্তি।
 
 **Exam trap:** "13টি physical root server" ভুল; 13টি **identity/letter**, operator 12টি, physical instance হাজারের বেশি। 13 সংখ্যাটি এসেছে পুরনো 512-byte UDP limit থেকে।
@@ -486,7 +487,9 @@ Anycast স্বয়ংক্রিয়ভাবে
 ---
 
 ## 87. What happens when a DNS query fails, and how is it handled?
+
 ![DNS query failure resolution flow](./dns_query_failure_flow.svg)
+
 ### DNS Query Fail হলে কী হয়?
 
 DNS query বিভিন্ন কারণে fail করতে পারে। প্রতিটি ব্যর্থতার নিজস্ব কারণ এবং সমাধান আছে।
@@ -498,14 +501,17 @@ DNS query বিভিন্ন কারণে fail করতে পারে�
 Resolver নির্দিষ্ট সময়ের মধ্যে উত্তর না পেলে **Timeout** হয়। সাধারণত 2–5 সেকেন্ড অপেক্ষা করে।
 
 ```text
+Recursive resolver path:
 Resolver → Root Server (কোনো সাড়া নেই)
-         → 2 সেকেন্ড পর আবার চেষ্টা
+         → 2 সেকেন্ড পর আবার চেষ্টা (ওই zone-এর অন্য NS server-এ)
          → আবার নেই → পরের ধাপ
 ```
 
 #### 2. Retry — পুনরায় চেষ্টা
 
-Timeout হলে Resolver **একই সার্ভারে 2–3 বার** পুনরায় চেষ্টা করে। তারপরও ব্যর্থ হলে **Fallback Resolver**-এ যায়।
+দুই জায়গায় retry আলাদা:
+- **Stub resolver (OS/client) path:** Timeout হলে stub **একই resolver-এ 2–3 বার** পুনরায় চেষ্টা করে। তারপরও ব্যর্থ হলে configured **Fallback Resolver**-এ যায় (নিচের table)।
+- **Recursive resolver path:** Root/TLD/authoritative সাড়া না দিলে recursive resolver ওই zone-এর **অন্য NS server**-এ retry করে; সব ব্যর্থ হলে serve-stale (enabled থাকলে, নিচে) বা SERVFAIL।
 
 | ধাপ | কী হয় |
 | --- | --- |
@@ -515,7 +521,7 @@ Timeout হলে Resolver **একই সার্ভারে 2–3 বার*
 
 #### 3. Cache — প্রথম ধাপ, আর serve-stale শেষ ভরসা
 
-বাস্তবে cache কোনো query পাঠানোর **আগেই** check হয়। Resolver প্রথমে TTL-valid cached answer ব্যবহার করতে পারে—এটি normal cache hit, stale নয়। TTL শেষ হলে সাধারণত answer expire হয়; কেবল resolver-এর **serve-stale** (RFC 8767) policy enabled থাকলে, সব authoritative server unreachable হলে শেষ উপায় হিসেবে সীমিত সময়ের জন্য (সাধারণত 30 s TTL দিয়ে) expired answer দেওয়া হতে পারে।
+বাস্তবে cache কোনো query পাঠানোর **আগেই** check হয়। Recursive resolver প্রথমে TTL-valid cached answer ব্যবহার করতে পারে—এটি normal cache hit, stale নয়। TTL শেষ হলে সাধারণত answer expire হয়; কেবল resolver-এর **serve-stale** (RFC 8767) policy enabled থাকলে, সব authoritative server unreachable হলে শেষ উপায় হিসেবে সীমিত সময়ের জন্য (সাধারণত 30 s TTL দিয়ে) expired answer দেওয়া হতে পারে।
 
 #### 4. Error Response — চূড়ান্ত ব্যর্থতা
 
@@ -539,7 +545,7 @@ Resolver উত্তর বের করতে পারেনি: Authoritativ
 | --- | --- | --- |
 | `REFUSED` | সার্ভার query প্রত্যাখ্যান করেছে | অন্য DNS ব্যবহার |
 | `FORMERR` | Query-র গঠন ভুল | ক্লায়েন্ট বাগ |
-| `NOTIMP` | সার্ভার এই query বোঝে না | DNS আপগ্রেড |
+| `NOTIMP` | সার্ভার এই opcode (query-র ধরন) support করে না; অজানা record type (QTYPE) হলে NOTIMP নয়, NOERROR/NODATA আসে | DNS আপগ্রেড |
 
 > `TIMEOUT` কোনো DNS RCODE নয়: উত্তরই আসেনি, তাই কোনো code-ও নেই। এটি client-side condition (নেটওয়ার্ক বিচ্ছিন্ন, firewall UDP 53 block করছে); সমাধান সংযোগ পরীক্ষা।
 
@@ -551,7 +557,7 @@ Resolver উত্তর বের করতে পারেনি: Authoritativ
 | 1 | FORMERR | Query-র format ভুল |
 | 2 | SERVFAIL | Server উত্তর বের করতে পারেনি |
 | 3 | NXDOMAIN | Name-টি একেবারেই নেই |
-| 4 | NOTIMP | এই query type/opcode support করে না |
+| 4 | NOTIMP | এই opcode support করে না (অজানা QTYPE-এ NOERROR/NODATA) |
 | 5 | REFUSED | Policy কারণে উত্তর দেবে না |
 
 **Exam trap:** NXDOMAIN = name **নেই**; NODATA = name আছে কিন্তু ওই type নেই (RCODE 0); SERVFAIL = server উত্তর বের করতে পারেনি। NXDOMAIN-ও cache হয় (negative caching)।

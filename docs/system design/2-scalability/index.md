@@ -457,7 +457,7 @@ Traditional `hash(key) % N` পদ্ধতিতে, যদি `N` (node সং
 - যখন একটা **নতুন node যোগ** করা হয়, সেটা ring-এর একটা নির্দিষ্ট position-এ বসে। শুধুমাত্র সেই node-এর ঠিক আগের (counter-clockwise) node থেকে নতুন node পর্যন্ত যতটুকু range, ততটুকু key-ই নতুন node-এ move হয় — এই key-গুলো আগে নতুন node-এর clockwise successor node-এর দায়িত্বে ছিল, তাই শুধু সেই successor থেকেই data move হয় — বাকি সব key তাদের আগের node-এই থেকে যায়।
 - যখন একটা **node সরিয়ে ফেলা হয়** (fail/remove), শুধু সেই node-এর দায়িত্বে থাকা key-গুলো তার পরবর্তী (clockwise) node-এ চলে যায় — অন্য কোনো key affected হয় না।
 
-গাণিতিকভাবে, `N` node থাকলে একটা node যোগ/বাদ দিলে গড়ে মাত্র **`K/N`** পরিমাণ key move করতে হয় (যেখানে `K` = মোট key সংখ্যা), যা traditional modulo hashing-এর তুলনায় (যেখানে প্রায় সব key move হয়) অনেক কম।
+গাণিতিকভাবে, `N` node থাকলে একটা node যোগ দিলে গড়ে মাত্র **`K/(N+1)`** এবং বাদ দিলে **`K/N`** পরিমাণ key move করতে হয় (যেখানে `K` = মোট key সংখ্যা), যা traditional modulo hashing-এর তুলনায় (যেখানে প্রায় সব key move হয়) অনেক কম।
 
 ### What is a virtual node (vnode) in consistent hashing?
 

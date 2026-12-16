@@ -30,6 +30,9 @@ public class BankAccount {
     }
 
     public void withdraw(double amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Withdraw amount must be positive");
+        }
         if (amount > this.balance) {
             throw new IllegalStateException("Insufficient balance");
         }
@@ -155,9 +158,9 @@ public class AccessModifierExample {
 - **`public`**: সম্পূর্ণভাবে open — যেকোনো class, package, বা module থেকে access করা যায়। এটি একটি class-এর "public API" define করে।
 - **`private`**: সবচেয়ে বেশি restrictive — শুধুমাত্র সেই class-এর ভিতর থেকেই access করা যায়। মূলত internal implementation detail hide করতে ব্যবহৃত হয়।
 - **`protected`**: same package-এর সব class, এবং different package-এর subclass থেকে access করা যায় (inheritance-এর জন্য দরকারি)। সূক্ষ্ম নিয়ম: অন্য package-এর subclass শুধু **নিজের (বা নিজের subclass-এর) object-এর মাধ্যমে** protected member access করতে পারে, parent-type reference দিয়ে নয় (উদাহরণ প্রশ্ন ১২৫-এ)।
+- **Package-private (default)**: কোনো modifier না দিলে, সেই member শুধুমাত্র same package-এর ভিতরের class গুলো থেকে access করা যায়। একে "internal" visibility হিসেবেও ভাবা যায়, যা অন্য কিছু language-এ (যেমন C#-এর `internal`) explicit keyword হিসেবে থাকে।
 
 Top-level class শুধু `public` অথবা default (package-private) হতে পারে — `private`/`protected` শুধু nested class-এ চলে (দেখুন প্রশ্ন ১২৬)।
-- **Package-private (default)**: কোনো modifier না দিলে, সেই member শুধুমাত্র same package-এর ভিতরের class গুলো থেকে access করা যায়। একে "internal" visibility হিসেবেও ভাবা যায়, যা অন্য কিছু language-এ (যেমন C#-এর `internal`) explicit keyword হিসেবে থাকে।
 
 ```mermaid
 graph TD
@@ -252,7 +255,7 @@ account.setBalance(account.getBalance() - amount); // validation caller-এর �
 
 ## 15. What is an immutable object?
 
-**Immutable object** হলো এমন একটি object, যার state (field values) একবার তৈরি হওয়ার পর আর কখনো পরিবর্তন করা যায় না। Object তৈরি হওয়ার সময় যে data দেওয়া হয়, সেটাই তার সম্পূর্ণ jীবনচক্র জুড়ে অপরিবর্তিত থাকে।
+**Immutable object** হলো এমন একটি object, যার state (field values) একবার তৈরি হওয়ার পর আর কখনো পরিবর্তন করা যায় না। Object তৈরি হওয়ার সময় যে data দেওয়া হয়, সেটাই তার সম্পূর্ণ জীবনচক্র জুড়ে অপরিবর্তিত থাকে।
 
 ```java
 public final class Point {
@@ -281,7 +284,7 @@ public final class Point {
 }
 ```
 
-Java-তে সবচেয়ে পরিচিত immutable class হলো `String`। যখন আমরা `str.toUpperCase()` call করি, এটি একটি নতুন `String` object return করে, original object-টি পরিবর্তন হয় না।
+Java-তে সবচেয়ে পরিচিত immutable class হলো `String`। যখন আমরা `str.toUpperCase()` call করি, কোনো character বদলালে এটি একটি নতুন `String` object return করে (কিছু না বদলালে JDK সাধারণত একই object ফেরত দেয়), original object-টি কখনো পরিবর্তন হয় না।
 
 ### How is immutability achieved?
 
@@ -291,7 +294,7 @@ Java-তে immutable class তৈরি করতে সাধারণত ন�
 2. সব field `private` এবং `final` declare করুন।
 3. Constructor-এর মাধ্যমে সব field initialize করুন, এবং কোনো setter method রাখবেন না।
 4. যদি field mutable object (যেমন `List`, `Date`) হয়, তাহলে:
-   - Constructor-এ deep copy তৈরি করুন (defensive copy)।
+   - Constructor-এ defensive copy তৈরি করুন (element immutable হলে shallow copy যথেষ্ট, যেমন নিচের `List<String>`; element mutable হলে deep copy)।
    - Getter থেকেও original reference return না করে copy বা unmodifiable view return করুন।
 
 ```java
@@ -659,7 +662,7 @@ classDiagram
     }
     Flyable <|.. Duck
     Flyable <|.. Airplane
-    FlightController --> Flyable : depends on abstraction
+    FlightController ..> Flyable : depends on abstraction
 ```
 
 ### Can unrelated classes implement the same interface?

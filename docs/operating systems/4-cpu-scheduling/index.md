@@ -74,7 +74,7 @@ Process arrive করার পর প্রথমবার CPU পাওয়�
 > **Response Time = First Start Time − Arrival Time**
 
 
-ধরো একটি process **t = 0**-তে arrive করল, **t = 5**-এ প্রথমবার CPU পেল, **t = 30**-এ execution শেষ হলো এবং এর **Burst Time = 20**।
+ধরুন একটি process **t = 0**-তে arrive করল, **t = 5**-এ প্রথমবার CPU পেল, **t = 30**-এ execution শেষ হলো এবং এর **Burst Time = 20**।
 
 তাহলে,
 
@@ -98,7 +98,7 @@ Process arrive করার পর প্রথমবার CPU পাওয়�
 
 ![Preemptive vs non-preemptive scheduling](./preemptive_vs_nonpreemptive_scheduling.svg)
 
-ধরো **P2** `t = 2`-তে arrive করেছে, কিন্তু non-preemptive scheduling-এ **P1** CPU ছাড়ার আগে তাকে অপেক্ষা করতে হতে পারে, যদিও **P2**-এর burst time কম।
+ধরুন **P2** `t = 2`-তে arrive করেছে, কিন্তু non-preemptive scheduling-এ **P1** CPU ছাড়ার আগে তাকে অপেক্ষা করতে হতে পারে, যদিও **P2**-এর burst time কম।
 
 
 **Preemptive scheduling** — Operating System প্রয়োজন হলে একটি running process-কে interrupt করে CPU অন্য process-কে দিতে পারে। সাধারণত **timer interrupt**, **উচ্চতর priority-র process arrive করা**, অথবা **time quantum শেষ হয়ে যাওয়া**-র কারণে preemption ঘটে।
@@ -162,7 +162,7 @@ Hard real-time system-এ নির্দিষ্ট **deadline** মেনে 
 
 **FCFS, SJF/SRTF, Priority, এবং Round Robin**
 
-প্রতিটি algorithm আলাদাভাবে বুঝতে চারটির Gantt chart পাশাপাশি দেখা সবচেয়ে কার্যকর। ধরো তিনটি process: **P1 (Burst = 6), P2 (Burst = 2), P3 (Burst = 4)** — সবাই **t = 0**-তে arrive করেছে।
+প্রতিটি algorithm আলাদাভাবে বুঝতে চারটির Gantt chart পাশাপাশি দেখা সবচেয়ে কার্যকর। ধরুন তিনটি process: **P1 (Burst = 6), P2 (Burst = 2), P3 (Burst = 4)** — সবাই **t = 0**-তে arrive করেছে।
 
 ![Common CPU scheduling algorithms](./four_scheduling_algorithms_gantt.svg)
 
@@ -369,7 +369,7 @@ Long-running lower-queue task যেন starve না করে, অনেক ML
 
 এভাবে scheduler process-এর behavior অনুযায়ী নিজেকে adapt করে এবং interactive process-কে দ্রুত response দিতে পারে।
 
-**একটি MLFQ সংজ্ঞায়িত হয় ৫টি parameter দিয়ে:** (1) queue-এর সংখ্যা, (2) প্রতিটি queue-এর scheduling algorithm, (3) কখন process উপরে **upgrade** হবে, (4) কখন নিচে **demote** হবে, (5) নতুন process কোন queue-তে ঢুকবে।
+**একটি MLFQ সংজ্ঞায়িত হয় 5টি parameter দিয়ে:** (1) queue-এর সংখ্যা, (2) প্রতিটি queue-এর scheduling algorithm, (3) কখন process উপরে **upgrade** হবে, (4) কখন নিচে **demote** হবে, (5) নতুন process কোন queue-তে ঢুকবে।
 
 **Classic 3-queue উদাহরণ:**
 
@@ -386,7 +386,7 @@ Long-running lower-queue task যেন starve না করে, অনেক ML
 
 ### How does "aging" help prevent starvation in priority-based scheduling?
 
-ধরো **P1**-এর priority সবচেয়ে বেশি (সংখ্যায় ১), তাই সে বারবার CPU পাচ্ছে। অন্যদিকে **P3**-এর priority সবচেয়ে কম (সংখ্যায় ৯), তাই সে দীর্ঘ সময় CPU পাচ্ছে না। এই অবস্থাকেই **Starvation** বলা হয়।
+ধরুন **P1**-এর priority সবচেয়ে বেশি (সংখ্যায় 1), তাই সে বারবার CPU পাচ্ছে। অন্যদিকে **P3**-এর priority সবচেয়ে কম (সংখ্যায় 9), তাই সে দীর্ঘ সময় CPU পাচ্ছে না। এই অবস্থাকেই **Starvation** বলা হয়।
 
 **Aging** হলো এই সমস্যার সমাধান।
 
@@ -421,16 +421,16 @@ Real-time scheduler-কে অবশ্যই **preemptive, priority-based** হ
 
 * **Static priority:** period যত ছোট, priority তত বেশি (rate বেশি = priority বেশি)। Preemptive।
 * Static-priority algorithm-গুলোর মধ্যে **optimal** — RMS না পারলে অন্য কোনো static-priority algorithm-ও পারবে না।
-* **Schedulability bound (Liu & Layland):** n task-এর জন্য **U ≤ n(2^(1/n) − 1)** হলে নিশ্চিতভাবে schedulable। n = 2 → **0.828**; n → ∞ → **ln 2 ≈ 0.693**। এটি **sufficient** শর্ত, necessary নয় — bound-এর বেশি হলেও কখনো কখনো schedulable হতে পারে, তখন simulation করে দেখতে হয়।
+* **Schedulability bound (Liu & Layland):** n task-এর জন্য **U ≤ n(2^(1/n) − 1)** হলে নিশ্চিতভাবে schedulable। n = 1 → **1** (100%); n = 2 → **0.828**; n → ∞ → **ln 2 ≈ 0.693**। এটি **sufficient** শর্ত, necessary নয় — bound-এর বেশি হলেও কখনো কখনো schedulable হতে পারে, তখন simulation করে দেখতে হয়।
 
-**উদাহরণ ১ (schedulable):** T1 (p = 50, c = 20), T2 (p = 100, c = 35) → U = 0.40 + 0.35 = **0.75 ≤ 0.828** ✔
+**উদাহরণ 1 (schedulable):** T1 (p = 50, c = 20), T2 (p = 100, c = 35) → U = 0.40 + 0.35 = **0.75 ≤ 0.828** ✔
 
 ```text
 | T1 | T2 | T1 | T2 | idle | T1 | ...
 0    20   50   70   75     100
 ```
 
-**উদাহরণ ২ (RMS ব্যর্থ):** T1 (p = 50, c = 25), T2 (p = 80, c = 35) → U = 0.50 + 0.4375 = **0.9375 > 0.828**
+**উদাহরণ 2 (RMS ব্যর্থ):** T1 (p = 50, c = 25), T2 (p = 80, c = 35) → U = 0.50 + 0.4375 = **0.9375 > 0.828**
 
 ```text
 RMS:  | T1 | T2 | T1 | T2 ...
@@ -445,7 +445,7 @@ t = 50-এ T1 (ছোট period, বেশি priority) এসে T2-কে pree
 * Task-কে periodic হতে হয় না, burst নির্দিষ্ট হতে হয় না — শুধু deadline জানাতে হয়।
 * তাত্ত্বিকভাবে **optimal**: **U ≤ 1** হলেই schedulable (context switch cost উপেক্ষা করে)।
 
-একই উদাহরণ ২ EDF-এ:
+একই উদাহরণ 2 EDF-এ:
 
 ```text
 EDF:  | T1 | T2 | T1 | T2 | T1 | ...
@@ -457,11 +457,11 @@ t = 50-এ T1-এর নতুন deadline 100, কিন্তু T2-এর dea
 | বিষয় | RMS | EDF |
 |---|---|---|
 | Priority | Static (period অনুযায়ী) | Dynamic (deadline অনুযায়ী) |
-| Utilization bound | n(2^(1/n) − 1), ≈ 69%–83% | 100% |
+| Utilization bound | n(2^(1/n) − 1); n ≥ 2-এ ≈ 69%–83% (n = 1 → 100%) | 100% |
 | Overhead | কম, predictable | বেশি (প্রতি arrival-এ priority বদলায়) |
 | Overload-এ আচরণ | কম priority-র task আগে miss করে (predictable) | Cascade-এ অনেক task miss করতে পারে |
 
-**Interview point:** Linux-এ real-time class **SCHED_FIFO** ও **SCHED_RR** (static priority 1–99) এবং **SCHED_DEADLINE** (EDF-ভিত্তিক) আছে; এগুলো সাধারণ process-এর scheduler-এর চেয়ে সবসময় আগে চলে। Real-time system-এ **priority inversion** একটি বড় ঝুঁকি (synchronization chapter-এ বিস্তারিত)।
+**Interview point:** Linux-এ real-time class **SCHED_FIFO** ও **SCHED_RR** (static priority 1–99) এবং **SCHED_DEADLINE** (EDF-ভিত্তিক) আছে; এগুলো সাধারণ process-এর scheduler-এর চেয়ে সবসময় আগে চলে (তবে default **RT throttling** — `sched_rt_runtime_us` = 950000 µs প্রতি 1 s — RT task-কে CPU-র সর্বোচ্চ ~95% দেয়, যাতে সাধারণ task একেবারে starve না করে)। Real-time system-এ **priority inversion** একটি বড় ঝুঁকি (synchronization chapter-এ বিস্তারিত)।
 
 ---
 

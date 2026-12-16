@@ -145,7 +145,7 @@ Administrative distance (AD) হলো route source-এর **trustworthiness**: 
 | Unknown / unreachable | 255 |
 
 - মনে রাখার ক্রম: **C-S-eB-E-O-I-R-iB** = 0, 1, 20, 90, 110, 115, 120, 200।
-- **AD vs metric:** AD ভিন্ন protocol-এর মধ্যে তুলনা করে; metric একই protocol-এর ভেতরে path তুলনা করে। RIP metric = hop count, OSPF = cost, EIGRP = composite (bandwidth + delay), BGP = attributes, metric বলে কিছু একক নেই।
+- **AD vs metric:** AD ভিন্ন protocol-এর মধ্যে তুলনা করে; metric একই protocol-এর ভেতরে path তুলনা করে। RIP metric = hop count, OSPF = cost, EIGRP = composite (bandwidth + delay), BGP = attributes (MED attribute-কেই BGP-র "metric" বলা হয়)।
 
 **Exam trap:** eBGP (20) ও iBGP (200)-এর AD আলাদা। eBGP সবচেয়ে বিশ্বাসযোগ্য dynamic route, iBGP প্রায় সবচেয়ে কম। Static route-এর AD 1, 0 নয়; 0 শুধু directly connected।
 

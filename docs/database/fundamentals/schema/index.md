@@ -5,7 +5,7 @@ title: 'Schema'
 
 # Database Schema
 
-**Database Schema** হলো একটি ডাটাবেসের Blueprint or Skeleton। এটি ডাটাবেসের logical structure সংজ্ঞায়িত করে, অর্থাৎ data কীভাবে organization করা হবে, table মধ্যে সম্পর্ক কেমন হবে এবং কী কী  Constraints থাকবে—সবই schema মাধ্যমে নির্ধারিত হয়।
+**Database Schema** হলো একটি ডাটাবেসের Blueprint or Skeleton। এটি ডাটাবেসের logical structure সংজ্ঞায়িত করে, অর্থাৎ data কীভাবে organization করা হবে, table মধ্যে সম্পর্ক কেমন হবে এবং কী কী Constraints থাকবে—সবই schema মাধ্যমে নির্ধারিত হয়।
 
 ## 5. What is a schema in databases?
 
@@ -85,7 +85,7 @@ CREATE TABLE order_items (
 
 সহজ কথায় বলতে গেলে, **Schema** হলো একটি বাড়ির **Blueprint**, আর **Instance** হলো ওই নকশা অনুযায়ী তৈরি করা **বাড়ি এবং তার ভেতরের আসবাবপত্র (Actual Data)**।
 
-- **Schema:** এটি ডাটাবেসের একটি logical structure। এতে table নাম, column নাম, data টাইপ এবং  Constraints ডিফাইন করা থাকে। এটি ডাটাবেস তৈরির সময় নির্ধারণ করা হয়।
+- **Schema:** এটি ডাটাবেসের একটি logical structure। এতে table নাম, column নাম, data টাইপ এবং Constraints ডিফাইন করা থাকে। এটি ডাটাবেস তৈরির সময় নির্ধারণ করা হয়।
 - **Instance:** একটি নির্দিষ্ট সময়ে (at a particular moment) ডাটাবেসের মধ্যে যে data জমা থাকে, তাকে ওই ডাটাবেসের ইনস্ট্যান্স বলা হয়।
 
 | **বিষয়** | **Schema** | **Instance** |
@@ -172,7 +172,7 @@ CREATE TABLE production.users (...);
 #### 3. Access Control by Schema:
 
 ```sql
--- Different user permission for different schema
+-- Different user permission for different schema (MySQL syntax; PostgreSQL: GRANT SELECT ON ALL TABLES IN SCHEMA user_management TO hr_team;)
 GRANT SELECT ON user_management.* TO 'hr_team'@'%';
 GRANT SELECT, INSERT, UPDATE ON inventory_management.* TO 'inventory_team'@'%';
 GRANT ALL PRIVILEGES ON reporting.* TO 'analytics_team'@'%';

@@ -31,7 +31,7 @@ flowchart TD
 ```sql
 -- Physical level change (storage optimization)
 -- Database admin decides to change index structure
-DROP INDEX idx_customer_name;
+DROP INDEX idx_customer_name ON customers;
 CREATE INDEX idx_customer_name ON customers(name) USING HASH; -- Changed from B-tree to Hash (InnoDB HASH ignore করে B-tree বানায়; MEMORY engine-এ Hash)
 
 -- Logical level remains unchanged
@@ -165,11 +165,12 @@ SELECT * FROM customer_contact; -- Same query still works
 
 -- Initial setup
 CREATE TABLE orders (
-    order_id INT PRIMARY KEY,
+    order_id INT,
     customer_id INT,
     order_date DATE,
     total_amount DECIMAL(10,2),
-    status VARCHAR(20)
+    status VARCHAR(20),
+    PRIMARY KEY (order_id, order_date)  -- MySQL partitioning-এর জন্য partition column PK-তে থাকতে হয়
 );
 
 -- Physical optimizations (no application change needed):
@@ -284,7 +285,8 @@ Data independence application development এবং maintenance এ crucial role
 CREATE INDEX idx_product_search ON products(name, category, price);
 
 -- Application code remains same but gets performance boost
--- SELECT * FROM products WHERE name LIKE '%laptop%' AND category = 'Electronics';
+-- SELECT * FROM products WHERE name LIKE 'laptop%' AND category = 'Electronics';
+-- (Leading wildcard '%laptop%' হলে leftmost-prefix rule ভাঙে, index seek হয় না)
 -- No application deployment needed
 ```
 
@@ -372,7 +374,7 @@ GROUP BY product_id;
 
 -- Database team can optimize underlying structure:
 
--- Option 1: Create materialized view
+-- Option 1: Create materialized view (PostgreSQL; MySQL-এ নেই)
 CREATE MATERIALIZED VIEW sales_summary_cache AS
 SELECT
     product_id,
@@ -386,8 +388,11 @@ GROUP BY product_id;
 CREATE OR REPLACE VIEW sales_report AS
 SELECT * FROM sales_summary_cache;
 
--- Option 2: Partition large tables
-ALTER TABLE order_items PARTITION BY RANGE(YEAR(order_date)) (...);
+-- Cache stale হয়, তাই periodically refresh করতে হয়:
+-- REFRESH MATERIALIZED VIEW sales_summary_cache;
+
+-- Option 2: Partition large tables (MySQL syntax)
+ALTER TABLE order_items PARTITION BY RANGE(order_id) (...);
 
 -- Option 3: Add summary tables
 CREATE TABLE daily_sales_summary (

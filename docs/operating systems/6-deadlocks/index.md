@@ -132,8 +132,8 @@ flowchart TB
 Textbook (Silberschatz) অনুযায়ী deadlock সামলানোর **তিনটি পদ্ধতি**:
 
 1. **Prevent বা Avoid** — system যেন কখনো deadlock-এ না ঢোকে।
-2. **Detect ও Recover** — deadlock হতে দাও, তারপর খুঁজে বের করে ভাঙো।
-3. **Ignore (Ostrich algorithm)** — ধরে নাও deadlock হবেই না; হলে manually restart। **Linux ও Windows সহ বেশিরভাগ general-purpose OS আসলে এটিই করে** — কারণ deadlock বিরল, আর বাকি পদ্ধতির খরচ অনেক বেশি; deadlock এড়ানোর দায়িত্ব application developer-এর (lock ordering ইত্যাদি)। Database system ব্যতিক্রম — তারা detection ও recovery করে।
+2. **Detect ও Recover** — deadlock হতে দিন, তারপর খুঁজে বের করে ভাঙুন।
+3. **Ignore (Ostrich algorithm)** — ধরে নিন deadlock হবেই না; হলে manually restart। **Linux ও Windows সহ বেশিরভাগ general-purpose OS আসলে এটিই করে** — কারণ deadlock বিরল, আর বাকি পদ্ধতির খরচ অনেক বেশি; deadlock এড়ানোর দায়িত্ব application developer-এর (lock ordering ইত্যাদি)। Database system ব্যতিক্রম — তারা detection ও recovery করে।
 
 নিচে প্রতিটি strategy আলাদাভাবে (recovery হলো detection-এর পরের ধাপ):
 
@@ -165,11 +165,11 @@ Never acquire:  Lock C → Lock A
 | Condition | কীভাবে ভাঙে | সমস্যা |
 |---|---|---|
 | **Mutual exclusion** | Resource shareable করা (read-only file) | সাধারণত ভাঙা যায় না — mutex, printer স্বভাবতই non-shareable |
-| **Hold and wait** | Protocol ১: শুরুতেই **সব** resource একসাথে চাও; Protocol ২: resource চাইতে হলে আগে **নিজের সব** ছেড়ে দাও | **Low resource utilization** (অনেকক্ষণ অব্যবহৃত ধরে রাখা) ও **starvation** (অনেক জনপ্রিয় resource একসাথে পাওয়া কঠিন) |
+| **Hold and wait** | Protocol ১: শুরুতেই **সব** resource একসাথে চান; Protocol ২: resource চাইতে হলে আগে **নিজের সব** ছেড়ে দিন | **Low resource utilization** (অনেকক্ষণ অব্যবহৃত ধরে রাখা) ও **starvation** (অনেক জনপ্রিয় resource একসাথে পাওয়া কঠিন) |
 | **No preemption** | একটি process নতুন resource না পেলে তার ধরে রাখা সব resource কেড়ে নেওয়া হয়; সব ফিরে পেলে তবেই restart | শুধু যেসব resource-এর state save/restore করা যায় (CPU register, memory page), সেগুলোতে কাজ করে — mutex/printer-এ নয় |
-| **Circular wait** | সব resource type-কে একটি ক্রম দাও **F(Rᵢ)**; process শুধু **বাড়তি ক্রমে** request করতে পারবে (F(Rⱼ) > F(Rᵢ)) | **সবচেয়ে practical** — বাস্তবে lock ordering; তবে সব developer-কে নিয়ম মানতে হয় |
+| **Circular wait** | সব resource type-কে একটি ক্রম দিন **F(Rᵢ)**; process শুধু **বাড়তি ক্রমে** request করতে পারবে (F(Rⱼ) > F(Rᵢ)) | **সবচেয়ে practical** — বাস্তবে lock ordering; তবে সব developer-কে নিয়ম মানতে হয় |
 
-**Circular wait কেন অসম্ভব (proof idea):** ধরো cycle আছে P0 → P1 → … → Pn → P0, যেখানে Pᵢ এমন Rᵢ চায় যা Pᵢ₊₁ ধরে আছে। ক্রম মানলে F(R0) < F(R1) < … < F(Rn) < F(R0) — অর্থাৎ F(R0) < F(R0), যা অসম্ভব।
+**Circular wait কেন অসম্ভব (proof idea):** ধরুন cycle আছে P0 → P1 → … → Pn → P0, যেখানে Pᵢ এমন Rᵢ চায় যা Pᵢ₊₁ ধরে আছে। ক্রম মানলে F(R0) < F(R1) < … < F(Rn) < F(R0) — অর্থাৎ F(R0) < F(R0), যা অসম্ভব।
 
 **Pros**
 
@@ -318,7 +318,7 @@ System check করে এমন কোনো order আছে কি না য�
 ধাপগুলো:
 
 1. `Work = Available`
-2. এমন process খুঁজো যার `Need <= Work`
+2. এমন process খুঁজুন যার `Need <= Work`
 3. সেই process hypothetically finish করলে তার allocated resource release হবে
 4. `Work = Work + Allocation[process]`
 5. সব process finish করা গেলে system safe
@@ -335,11 +335,11 @@ System check করে এমন কোনো order আছে কি না য�
    * `Available = Available − Request[i]`
    * `Allocation[i] = Allocation[i] + Request[i]`
    * `Need[i] = Need[i] − Request[i]`
-4. এই নতুন অবস্থায় safety algorithm চালাও।
+4. এই নতুন অবস্থায় safety algorithm চালান।
 5. **Safe** হলে → request grant, পরিবর্তন স্থায়ী।
-6. **Unsafe** হলে → পুরনো অবস্থা ফিরিয়ে আনো (rollback), Pi অপেক্ষা করে।
+6. **Unsafe** হলে → পুরনো অবস্থা ফিরিয়ে আনুন (rollback), Pi অপেক্ষা করে।
 
-**Safety algorithm (formal):** `Work = Available`, প্রতিটি i-এর জন্য `Finish[i] = false`। এমন i খোঁজো যার **`Finish[i] == false` এবং `Need[i] <= Work`**; পেলে `Work = Work + Allocation[i]`, `Finish[i] = true`, আবার খোঁজো। শেষে সব `Finish[i] == true` হলে safe। Complexity **O(m × n²)** (n process, m resource type)।
+**Safety algorithm (formal):** `Work = Available`, প্রতিটি i-এর জন্য `Finish[i] = false`। এমন i খুঁজুন যার **`Finish[i] == false` এবং `Need[i] <= Work`**; পেলে `Work = Work + Allocation[i]`, `Finish[i] = true`, আবার খুঁজুন। শেষে সব `Finish[i] == true` হলে safe। Complexity **O(m × n²)** (n process, m resource type)।
 
 **Single-instance resource হলে** Banker's লাগে না — **resource-allocation graph algorithm** যথেষ্ট: প্রতিটি process ভবিষ্যতে কোন resource চাইতে পারে তা **claim edge** (Pi ⇢ Rj, dashed) দিয়ে আগে ঘোষণা করে। Request তখনই grant হয় যখন request edge-কে assignment edge-এ রূপান্তর করলে graph-এ (claim edge সহ) কোনো **cycle তৈরি হয় না**।
 
@@ -519,8 +519,8 @@ System periodically wait-for graph-এ cycle খোঁজে; cycle detection-�
 Banker's safety algorithm-এর মতো, কিন্তু **Need-এর বদলে বর্তমান Request** ব্যবহার করে (কারণ কে ভবিষ্যতে কী চাইবে জানা নেই):
 
 1. `Work = Available`; যে process-এর `Allocation[i] == 0`, তার `Finish[i] = true` (কিছু ধরে না থাকলে deadlock-এর অংশ হতে পারে না); বাকিদের `false`।
-2. এমন i খোঁজো যার `Finish[i] == false` এবং **`Request[i] <= Work`**।
-3. পেলে `Work = Work + Allocation[i]`, `Finish[i] = true` (আশাবাদী অনুমান: সে আর কিছু চাইবে না, শেষ করে সব ছেড়ে দেবে)। ধাপ ২-এ ফিরে যাও।
+2. এমন i খুঁজুন যার `Finish[i] == false` এবং **`Request[i] <= Work`**।
+3. পেলে `Work = Work + Allocation[i]`, `Finish[i] = true` (আশাবাদী অনুমান: সে আর কিছু চাইবে না, শেষ করে সব ছেড়ে দেবে)। ধাপ 2-এ ফিরে যান।
 4. শেষে যাদের `Finish[i] == false` → **তারাই deadlocked**।
 
 **উদাহরণ:** A = 7, B = 2, C = 6 instance; **Available = (0, 0, 0)**
@@ -769,7 +769,7 @@ T1 A ধরে B চায়, T2 B ধরে A চায় → deadlock। দ
 | কৌশল | কীভাবে | কোন Coffman condition ভাঙে |
 |---|---|---|
 | **Global lock ordering** | সব জায়গায় একই ক্রমে lock — যেমন account id ছোট-বড় ক্রমে | Circular wait |
-| **`tryLock` + timeout** | `lock.tryLock(100, ms)` — না পেলে ধরে রাখা lock ছেড়ে, backoff দিয়ে আবার চেষ্টা | Hold and wait (livelock এড়াতে random backoff) |
+| **`tryLock` + timeout** | `lock.tryLock(100, TimeUnit.MILLISECONDS)` — না পেলে ধরে রাখা lock ছেড়ে, backoff দিয়ে আবার চেষ্টা | Hold and wait (livelock এড়াতে random backoff) |
 | **একটি coarse lock** | কয়েকটি lock-এর বদলে একটি | Circular wait (কিন্তু concurrency কমে) |
 | **Lock ধরে external call নয়** | Lock-এর ভেতরে callback, I/O, অন্য service call না করা | Hold and wait |
 | **Lock-free / immutable design** | Atomic variable, concurrent collection, immutable object | Mutual exclusion |

@@ -86,7 +86,7 @@ graph TD
     end
 ```
 
-বাস্তবে অনেক system (যেমন HDFS 3.x, Google Colossus) দুটোরই মিশ্রণ ব্যবহার করে — recently written/hot data-এর জন্য replication (দ্রুত access), আর older/cold data erasure coding-এ রাখে (storage cost কমানোর জন্য)। তবে HDFS 3.x-এ এটা automatic না — erasure coding একটা **per-directory policy** (যেমন `hdfs ec -setPolicy -path /cold -policy RS-6-3-1024k`), আর পুরনো file-কে EC-তে নিতে সেগুলো নতুন EC directory-তে copy (যেমন `distcp`) করতে হয়।
+বাস্তবে অনেক system (যেমন HDFS 3.x, Google Colossus) দুটোরই মিশ্রণ ব্যবহার করে — recently written/hot data-এর জন্য replication (দ্রুত access), আর older/cold data erasure coding-এ রাখে (storage cost কমানোর জন্য)। তবে HDFS 3.x-এ এটা automatic না — erasure coding একটা **per-directory policy** (যেমন `hdfs ec -setPolicy -path /cold -policy RS-6-3-1024k` — এটা 6 data + 3 parity, উপরের 6+4 উদাহরণ থেকে আলাদা scheme: 50% extra storage, যেকোনো 3টা fragment হারানো সহ্য করে), আর পুরনো file-কে EC-তে নিতে সেগুলো নতুন EC directory-তে copy (যেমন `distcp`) করতে হয়।
 
 ### How do you handle file chunking and metadata management?
 
@@ -182,7 +182,7 @@ Amazon S3 তার বিখ্যাত **"11 nines" (99.999999999%) durabilit
 | কে filesystem চালায় | Client-এর OS (ext4, NTFS, XFS) | Storage server/NAS নিজে | কোনো filesystem নেই — key দিয়ে GET/PUT |
 | Sharing | সাধারণত একটা server-এ attach (single-writer) | অনেক client একসাথে shared mount | Internet-এর যেকোনো জায়গা থেকে HTTP দিয়ে |
 | Partial update | হ্যাঁ — যেকোনো block in-place লেখা যায় | হ্যাঁ — file-এর অংশ লেখা যায় (POSIX) | না — পুরো object আবার PUT করতে হয় |
-| Latency | সবচেয়ে কম (sub-ms থেকে কয়েক ms) | কম-মাঝারি (কয়েক ms) | বেশি (দশক ms, first-byte latency) |
+| Latency | সবচেয়ে কম (sub-ms থেকে কয়েক ms) | কম-মাঝারি (কয়েক ms) | বেশি (কয়েক দশ ms, first-byte latency) |
 | Scalability | Volume-ভিত্তিক সীমা (যেমন AWS EBS প্রতি volume সর্বোচ্চ কয়েক দশ TiB) | মাঝারি থেকে বড় (EFS petabyte পর্যন্ত elastic) | প্রায় অসীম (S3 — exabyte-scale, object সংখ্যার কোনো সীমা নেই) |
 | Cloud উদাহরণ | AWS EBS, Azure Managed Disk, GCP Persistent Disk | AWS EFS (NFS), Amazon FSx (SMB/Lustre), Azure Files | Amazon S3, Azure Blob, Google Cloud Storage |
 | On-prem উদাহরণ | SAN | NAS appliance (NetApp, Synology) | MinIO, Ceph RGW |
@@ -268,7 +268,7 @@ sequenceDiagram
     S-->>C: success - object created
 ```
 
-- File-কে ছোট ছোট **part** এ ভাগ করা হয় (S3-তে সাধারণত 5MB থেকে 5GB per part)।
+- File-কে ছোট ছোট **part** এ ভাগ করা হয় (S3-তে সাধারণত 5MB থেকে 5GB per part; শুধু শেষ part 5MB-এর ছোট হতে পারে, আর সর্বোচ্চ 10,000 part — তাই প্রায় 48.8 GiB-এর বড় file-এ part size 5 MiB-এর বেশি নিতে হয়)।
 - প্রতিটা part **independently, এবং parallel-ভাবে** আপলোড করা যায় — throughput বাড়ে।
 - কোনো একটা part আপলোড fail করলে, শুধু সেই part-টুকু retry করলেই চলে, পুরো file আবার আপলোড করতে হয় না।
 - সব part আপলোড শেষ হলে client একটা "complete" request পাঠায় (সব part-এর ID/ETag সহ), server তখন সব part একসাথে জুড়ে final object তৈরি করে।
@@ -276,27 +276,55 @@ sequenceDiagram
 
 ```javascript
 // Example: multipart upload with AWS SDK (Node.js)
-const { S3Client, CreateMultipartUploadCommand, UploadPartCommand, CompleteMultipartUploadCommand } = require('@aws-sdk/client-s3');
+// reads one part at a time from disk (no whole-file buffer), uploads up to 4 parts in parallel
+const fs = require('fs/promises');
+const {
+  S3Client, CreateMultipartUploadCommand, UploadPartCommand,
+  CompleteMultipartUploadCommand, AbortMultipartUploadCommand,
+} = require('@aws-sdk/client-s3');
 
 const s3 = new S3Client({ region: 'us-east-1' });
+const MIN_PART = 5 * 1024 * 1024; // 5 MiB minimum (only the last part may be smaller)
+const MAX_PARTS = 10000;          // S3 limit: at most 10,000 parts per upload
 
-async function multipartUpload(bucket, key, fileBuffer) {
+async function multipartUpload(bucket, key, filePath, concurrency = 4) {
+  const { size } = await fs.stat(filePath);
+  // big files: grow part size so the part count stays <= 10,000 (5 MiB x 10,000 ≈ 48.8 GiB)
+  const partSize = Math.max(MIN_PART, Math.ceil(size / MAX_PARTS));
+  const totalParts = Math.max(1, Math.ceil(size / partSize));
+
   const { UploadId } = await s3.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key }));
-
-  const partSize = 5 * 1024 * 1024; // 5MB per part
+  const file = await fs.open(filePath, 'r');
   const parts = [];
+  let next = 1;
 
-  for (let i = 0, partNumber = 1; i < fileBuffer.length; i += partSize, partNumber++) {
-    const partBuffer = fileBuffer.slice(i, i + partSize);
-    const { ETag } = await s3.send(new UploadPartCommand({
-      Bucket: bucket, Key: key, UploadId, PartNumber: partNumber, Body: partBuffer,
-    }));
-    parts.push({ ETag, PartNumber: partNumber });
+  async function worker() {
+    while (next <= totalParts) {
+      const partNumber = next++; // safe: JS is single-threaded between awaits
+      const offset = (partNumber - 1) * partSize;
+      const length = Math.min(partSize, size - offset);
+      const buf = Buffer.alloc(length);
+      await file.read(buf, 0, length, offset); // only this part is in memory
+      const { ETag } = await s3.send(new UploadPartCommand({
+        Bucket: bucket, Key: key, UploadId, PartNumber: partNumber, Body: buf,
+      }));
+      parts.push({ ETag, PartNumber: partNumber });
+    }
   }
 
-  await s3.send(new CompleteMultipartUploadCommand({
-    Bucket: bucket, Key: key, UploadId, MultipartUpload: { Parts: parts },
-  }));
+  try {
+    await Promise.all(Array.from({ length: concurrency }, worker)); // bounded parallelism
+    parts.sort((a, b) => a.PartNumber - b.PartNumber); // Complete needs ascending order
+    await s3.send(new CompleteMultipartUploadCommand({
+      Bucket: bucket, Key: key, UploadId, MultipartUpload: { Parts: parts },
+    }));
+  } catch (err) {
+    // otherwise the already-uploaded parts stay (and are billed) until a lifecycle rule removes them
+    await s3.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId }));
+    throw err;
+  } finally {
+    await file.close();
+  }
 }
 ```
 

@@ -269,7 +269,7 @@ adj[0].push_back({2, 2}); // 0 -> 2, weight 2
 | **Shortest Path Algorithm** | **BFS** যথেষ্ট (কারণ প্রতিটি edge-এর cost সমান, তাই fewest edges = shortest path) | BFS কাজ করে না, বরং **Dijkstra's Algorithm** (non-negative weight) বা **Bellman-Ford** (negative weight থাকলে) লাগে |
 | **Data Structure ব্যবহার** | সাধারণ **Queue** (FIFO) | **Priority Queue (Min-Heap)** ব্যবহার করতে হয়, যাতে সবসময় সবচেয়ে কম cost-এর path আগে explore হয় |
 | **"নিকটতম" node নির্ধারণ** | edge সংখ্যা (level) দিয়ে নির্ধারিত হয় | সঞ্চিত **total weight/cost** দিয়ে নির্ধারিত হয় |
-| **MST (Minimum Spanning Tree)** | প্রযোজ্য নয় (সব edge সমান হলে MST-এর কোনো মানে থাকে না) | **Prim's** বা **Kruskal's Algorithm** ব্যবহার করে ন্যূনতম total weight-এর spanning tree বের করা হয় |
+| **MST (Minimum Spanning Tree)** | Trivial (সব edge-এর weight `1` ধরলে যেকোনো spanning tree-এর total weight `V-1`, তাই যেকোনো spanning tree-ই MST) | **Prim's** বা **Kruskal's Algorithm** ব্যবহার করে ন্যূনতম total weight-এর spanning tree বের করা হয় |
 
 > **MST precision:** Unweighted graph-কেও সব edge-এর weight `1` ধরে MST define করা যায়। তখন connected graph-এর যেকোনো spanning tree-এর total weight `V-1`, তাই optimizationটি trivial হলেও MST “প্রযোজ্য নয়” নয়।
 
@@ -278,9 +278,9 @@ adj[0].push_back({2, 2}); // 0 -> 2, weight 2
 **Multigraph** হলো এমন একটি graph, যেখানে **দুইটি নির্দিষ্ট vertex-এর মধ্যে একাধিক (multiple) edge** থাকতে পারে। সাধারণ (simple) graph-এ দুই vertex-এর মধ্যে সর্বোচ্চ **একটি** edge থাকে, কিন্তু multigraph-এ এই নিয়ম শিথিল।
 
 ```text
-A ═══ B     (A ও B-এর মধ্যে ৩টি আলাদা edge)
-  ╲╱
-  ╱╲
+  /-----\
+A ------- B     (A ও B-এর মধ্যে 3টি আলাদা edge)
+  \-----/
 ```
 
 Real-world examples:
@@ -313,10 +313,12 @@ flowchart TB
 ```
 
 **BFS** হলো একটি graph traversal algorithm, যা **level-by-level** (breadth-wise) ভাবে graph explore করে। এটি প্রথমে source node-এর সব **immediate neighbor** visit করে, তারপর তাদের neighbor-দের visit করে — এভাবে "ঢেউ" (wave) আকারে বাইরের দিকে ছড়িয়ে পড়ে।
+
 **Data Structure: Queue (FIFO)**
 
 
 **DFS** হলো একটি graph traversal algorithm, যা একটি path ধরে যতদূর সম্ভব **গভীরে (depth-wise)** চলে যায়, তারপর **backtrack** করে অন্য path explore করে।
+
 **Data Structure: Stack (recursive call stack অথবা explicit stack)**
 
 ```cpp
@@ -1374,7 +1376,7 @@ Both algorithms:
 
 ```text
 Time Complexity = O(V + E)
-Space Complexity = O(V + E)
+Space Complexity = Kosaraju: O(V + E) (reversed graph লাগে); Tarjan: O(V) extra (graph বাদে)
 ```
 
 

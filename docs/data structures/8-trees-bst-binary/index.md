@@ -1,5 +1,5 @@
 ---
-sidebar_position: 8
+sidebar_position: 9
 title: 'Binary Search Tree'
 ---
 
@@ -89,7 +89,7 @@ BST শুধু ordering property maintain করে। Balanced BST ordering �
 
 | বিষয় | সাধারণ BST | Balanced BST |
 |---|---|---|
-| **সংজ্ঞা** | শুধু **ordering property** (left < node < right) মেনে চলে | Ordering property + প্রতিটি node-এর left ও right subtree-এর **height পার্থক্য সীমিত** (সাধারণত সর্বোচ্চ 1) রাখে |
+| **সংজ্ঞা** | শুধু **ordering property** (left < node < right) মেনে চলে | Ordering property + overall **height O(log n)-এ সীমিত** রাখে (AVL-এ প্রতিটি node-এর left ও right subtree-এর height পার্থক্য সর্বোচ্চ 1; Red-Black-এ color rules) |
 | **Structure** | যেকোনো shape-এ থাকতে পারে, এমনকি একদম **skewed** (linked-list-এর মতো) হতে পারে | সবসময় তুলনামূলকভাবে **সুষম (height-balanced)** shape বজায় রাখে |
 | **Worst Case Height** | **O(n)** — যদি sorted order-এ data insert করা হয়, তাহলে tree একদিকে skewed হয়ে যায় | **O(log n)** — balance বজায় রাখার কারণে height সবসময় নিয়ন্ত্রিত থাকে |
 | **Search/Insert/Delete Time (Worst Case)** | **O(n)** | **O(log n)** |
@@ -116,14 +116,14 @@ BST-এর তিনটি মূল operation-ই তার **ordering property
 
 **1️⃣ Search Operation**: Root থেকে শুরু করে, target value-এর সাথে current node-এর value compare করা হয়:
 - যদি **equal** হয় → node পাওয়া গেছে
-- যদি target **ছোট** হয় → **left subtree**-এ যাও
-- যদি target **বড়** হয় → **right subtree**-এ যাও
+- যদি target **ছোট** হয় → **left subtree**-এ যান
+- যদি target **বড়** হয় → **right subtree**-এ যান
 
 ```cpp
 bool searchBST(Node* root, int key) {
     while (root != nullptr) {
-        if (root->val == key) return true;
-        if (key < root->val) root = root->left;
+        if (root->value == key) return true;
+        if (key < root->value) root = root->left;
         else root = root->right;
     }
     return false;
@@ -133,15 +133,15 @@ bool searchBST(Node* root, int key) {
 **Time Complexity:** Balanced tree-তে **O(log n)**, Skewed tree-তে worst case **O(n)**
 
 
-**2️⃣ Insert Operation**: Search-এর মতোই traverse করা হয়, কিন্তু যেখানে গিয়ে **None** (empty spot) পাওয়া যায়, সেখানেই নতুন node **leaf** হিসেবে যুক্ত করা হয়।
+**2️⃣ Insert Operation**: Search-এর মতোই traverse করা হয়, কিন্তু যেখানে গিয়ে **nullptr** (empty spot) পাওয়া যায়, সেখানেই নতুন node **leaf** হিসেবে যুক্ত করা হয়।
 
 ```cpp
 Node* insertBST(Node* root, int key) {
     if (!root) return new Node(key);
 
-    if (key < root->val) {
+    if (key < root->value) {
         root->left = insertBST(root->left, key);
-    } else if (key > root->val) {
+    } else if (key > root->value) {
         root->right = insertBST(root->right, key);
     }
     return root;
@@ -162,7 +162,7 @@ Node* findMin(Node* root) {
 }
 ```
 
-**Case 1: Node-এর কোনো Child নেই (Leaf Node)**: সহজভাবে node-টি মুছে ফেলে তার parent-এর সাথে সংযোগ **None** করে দেওয়া হয়।
+**Case 1: Node-এর কোনো Child নেই (Leaf Node)**: সহজভাবে node-টি মুছে ফেলে তার parent-এর সাথে সংযোগ **nullptr** করে দেওয়া হয়।
 
 **Case 2: Node-এর একটি Child আছে**: Node-টি মুছে ফেলে তার **single child**-কে সরাসরি তার parent-এর সাথে যুক্ত করে দেওয়া হয় (node-টিকে তার child দিয়ে replace করা হয়)।
 
@@ -172,9 +172,9 @@ Node* findMin(Node* root) {
 Node* deleteBST(Node* root, int key) {
     if (!root) return nullptr;
 
-    if (key < root->val) {
+    if (key < root->value) {
         root->left = deleteBST(root->left, key);
-    } else if (key > root->val) {
+    } else if (key > root->value) {
         root->right = deleteBST(root->right, key);
     } else {
         if (!root->left) {
@@ -189,8 +189,8 @@ Node* deleteBST(Node* root, int key) {
         }
 
         Node* successor = findMin(root->right);
-        root->val = successor->val;
-        root->right = deleteBST(root->right, successor->val);
+        root->value = successor->value;
+        root->right = deleteBST(root->right, successor->value);
     }
     return root;
 }
@@ -213,7 +213,7 @@ Node* deleteBST(Node* root, int key) {
 
 **In-order Successor** (right subtree-এর সবচেয়ে ছোট value) সবসময় deleted node-এর জায়গায় বসালে BST-এর property বজায় থাকে, কারণ:
 - এটি deleted node-এর **left subtree**-এর সব value থেকে **বড়** (যেহেতু right subtree-এর অংশ)
-- এটি deleted node-এর **right subtree**-এর বাকি সব value থেকে **ছোট বা সমান** (যেহেতু এটি right subtree-এর মধ্যে সবচেয়ে ছোট)
+- এটি deleted node-এর **right subtree**-এর বাকি সব value থেকে **ছোট** (যেহেতু এটি right subtree-এর মধ্যে সবচেয়ে ছোট)
 
 ```text
 Delete করার আগে:              Delete করার পরে (10 delete):
@@ -339,7 +339,7 @@ bool isValidBST(TreeNode* root, long long minVal = LLONG_MIN, long long maxVal =
 
 ```mermaid
 flowchart LR
-    Sorted["Insert 1, 2, 3, 4"] --> Skewed["Skewed BST: height n"]
+    Sorted["Insert 1, 2, 3, 4"] --> Skewed["Skewed BST: height n - 1"]
     Skewed --> Linear["Search: O(n)"]
     Sorted --> Balanced["AVL or Red-Black rotations"]
     Balanced --> Log["Height: O(log n); operations: O(log n)"]
@@ -392,14 +392,14 @@ tree.insert(5);
 **Self-Balancing Tree** (যেমন **AVL Tree**, **Red-Black Tree**) স্বয়ংক্রিয়ভাবে tree-এর **structure পুনর্বিন্যাস (restructure)** করে, যাতে insertion order যেমনই হোক না কেন, tree সবসময় **balanced** থাকে।
 
 **1. Balance Factor Monitor করা:**
-প্রতিবার **insert** বা **delete** করার পর, affected node থেকে root পর্যন্ত সব **ancestor**-দের **balance factor** (left ও right subtree-এর height পার্থক্য) check করা হয়।
+প্রতিবার **insert** বা **delete** করার পর, affected node থেকে root পর্যন্ত সব **ancestor**-দের **balance factor** (left ও right subtree-এর height পার্থক্য) check করা হয় (এটি AVL-এর পদ্ধতি; Red-Black Tree balance factor নয়, color rules check করে recoloring + rotation করে)।
 
 **2. Rotation ব্যবহার করে Rebalance করা:**
-যদি কোনো node-এর balance factor নির্ধারিত সীমা (সাধারণত **-1, 0, +1**) অতিক্রম করে, তাহলে **Rotation** (Left Rotation, Right Rotation, Left-Right Rotation, Right-Left Rotation) প্রয়োগ করে tree-টিকে পুনরায় balanced করা হয়।
+যদি কোনো node-এর balance factor নির্ধারিত সীমা (AVL-এ **-1, 0, +1**) অতিক্রম করে, তাহলে **Rotation** (Left Rotation, Right Rotation, Left-Right Rotation, Right-Left Rotation) প্রয়োগ করে tree-টিকে পুনরায় balanced করা হয়।
 
 উদাহরণ (AVL Tree-তে একই `1, 2, 3` insert করলে):
 
-```cpp
+```text
 // সাধারণ BST-তে:        // AVL Tree-তে (Rotation-এর পর):
 1                                2
  \                              / \
@@ -572,6 +572,8 @@ AVL pre-order: 20 10 28 25 30
 Height: 3
 ```
 
+> **Height convention note:** উপরের code-এ height **node** দিয়ে গোনা (leaf = 1, তাই `Height: 3`); নিচের `N(h)` table-এ height **edge** দিয়ে গোনা (leaf = 0, তাই একই tree-এর height = 2)।
+
 | Property | AVL Tree | Red-Black Tree |
 |---|---|---|
 | Balance | stricter (`\|balance factor\| ≤ 1`) | relaxed color/black-height rules |
@@ -677,7 +679,7 @@ int kthSmallest(TreeNode* root, int k) {
     TreeNode* current = root;
     
     while (current != nullptr || !st.empty()) {
-        // সবচেয়ে বামের node পর্যন্ত push করতে থাকো
+        // সবচেয়ে বামের node পর্যন্ত push করতে থাকুন
         while (current != nullptr) {
             st.push(current);
             current = current->left;

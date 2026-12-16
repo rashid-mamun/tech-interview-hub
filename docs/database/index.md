@@ -19,8 +19,8 @@ flowchart LR
 ## Learning path
 
 1. **Foundations:** [Basics](./fundamentals/basics/index.md), [Schema](./fundamentals/schema/index.md), [Keys](./fundamentals/keys/index.md), [Integrity](./fundamentals/integrity/index.md), [ACID](./fundamentals/acid-properties/index.md)
-2. **Querying:** [SQL Basics](./sql/sql-basics/index.md), [Advanced Queries](./sql/advanced-queries/index.md), [Joins](./Joins/index.md)
-3. **Design and performance:** [Normalization](./normalization/index.md), [Indexing](./Indexing/index.md), [Transactions](./transactions/index.md)
+2. **Querying:** [SQL Basics](./sql/sql-basics/index.md), [Advanced Queries](./sql/advanced-queries/index.md), [Functions & Operations](./sql/functions-operations/index.md), [Joins](./Joins/index.md)
+3. **Design and performance:** [Normalization](./normalization/index.md), [Indexing](./Indexing/index.md), [Transactions](./transactions/index.md), [Views](./views-procedures-triggers/views-materialized-views.md), [Procedures](./views-procedures-triggers/stored-procedures-functions.md), [Triggers](./views-procedures-triggers/triggers-cursors.md)
 4. **Distributed data:** [NoSQL](./noSql/index.md), [Availability and Scalability](./availability-scalability/index.md)
 5. **Production decisions:** [Architecture](./architecture-design-decisions/index.md), [Scenarios](./scenario-based-questions/index.md), [Troubleshooting](./troubleshooting-performance/index.md)
 

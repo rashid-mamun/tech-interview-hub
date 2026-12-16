@@ -220,7 +220,7 @@ IEEE 830 ঐতিহাসিকভাবে বহুল উদ্ধৃত �
 |---|---|---|
 | **Gathering (Elicitation)** | Stakeholder দের কাছ থেকে raw requirement সংগ্রহ করা হয় বিভিন্ন technique (interview, survey ইত্যাদি) ব্যবহার করে | Unstructured, raw তথ্য/notes |
 | **Analyzing** | সংগৃহীত তথ্য থেকে **conflict, redundancy, ambiguity** খুঁজে বের করে সমাধান করা হয়, requirement গুলোকে **prioritize এবং categorize** (functional/non-functional) করা হয় | পরিশোধিত, organized, conflict-free requirement list |
-| **Documenting (Specification)** | Analyzed requirement গুলোকে একটি **formal SRS document** এ লেখা হয়, নির্দিষ্ট format এবং standard (যেমন IEEE 830) অনুসরণ করে, যাতে unambiguous, complete, এবং traceable হয় | চূড়ান্ত SRS document |
+| **Documenting (Specification)** | Analyzed requirement গুলোকে একটি **formal SRS document** এ লেখা হয়, নির্দিষ্ট format এবং standard (যেমন IEEE 830 / ISO/IEC/IEEE 29148) অনুসরণ করে, যাতে unambiguous, complete, এবং traceable হয় | চূড়ান্ত SRS document |
 
 **সংক্ষেপে:** Gathering হলো raw material সংগ্রহ করা, Analyzing হলো সেই material কে পরিশোধন এবং organize করা, আর Documenting হলো সেই পরিশোধিত তথ্যকে একটি formal, standard, এবং ব্যবহারযোগ্য document আকারে রূপান্তর করা — যা পুরো project জুড়ে reference হিসেবে ব্যবহৃত হবে।
 
@@ -302,8 +302,8 @@ Customer satisfaction এর ভিত্তিতে requirement কে ভা�
 **4. 100-Dollar Method (Cumulative Voting)**
 Stakeholder দের কাল্পনিক 100 ডলার দেওয়া হয়, যা তারা বিভিন্ন requirement এর মধ্যে বিতরণ করেন — যেটাতে বেশি "ডলার" পড়ে, সেটা বেশি priority পায়
 
-**5. Priority Poker/Planning Poker**
-Agile team এ ব্যবহৃত হয়, যেখানে team member রা individually প্রতিটি requirement এর priority/effort নিয়ে vote দেন, তারপর আলোচনা করে consensus এ আসেন
+**5. Planning Poker (effort estimation input)**
+Agile team এ ব্যবহৃত হয়, যেখানে team member রা individually প্রতিটি requirement এর effort নিয়ে vote দেন, তারপর আলোচনা করে consensus এ আসেন। এটি মূলত estimation technique; এর effort estimate value-এর সাথে মিলিয়ে (value vs effort) prioritization-এ কাজে লাগে
 
 ---
 

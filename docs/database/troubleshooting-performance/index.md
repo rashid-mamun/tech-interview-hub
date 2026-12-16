@@ -73,7 +73,7 @@ flowchart LR
 EXPLAIN ANALYZE SELECT * FROM users WHERE status='active';
 ```
 
-- **EXPLAIN কী করে?** এটি কোয়ারিটি রান না করে শুধু ডাটাবেস ইঞ্জিনকে জিজ্ঞেস করে—"আপনি কোন প্রক্রিয়ায় ডেটাটি খুঁজবেন?"
+- **EXPLAIN কী করে?** এটি কোয়ারিটি রান না করে শুধু ডাটাবেস ইঞ্জিনকে জিজ্ঞেস করে—"আপনি কোন প্রক্রিয়ায় ডেটাটি খুঁজবেন?" (তবে `EXPLAIN ANALYZE` কোয়ারিটি আসলেই execute করে আসল সময় মাপে—UPDATE/DELETE হলে transaction-এর ভেতরে চালিয়ে পরে ROLLBACK করুন।)
 - এটি যে আউটপুট দেয় তাতে বোঝা যায় ইঞ্জিন কি **Index Scan** (সঠিকভাবে ইনডেক্স ধরে ডেটা খুঁজছে) নাকি **Seq Scan / Full Table Scan** (ইনডেক্স না পেয়ে টেবিলের লাখ লাখ রো একটি একটি করে চেক করছে) করছে।
 
 ### Common causes of slow queries?
@@ -106,7 +106,7 @@ flowchart LR
 
 **Short-Term (তাত্ক্ষণিক সমাধান):**
 - ক্লাউড পরিবেশে (AWS/GCP) তাৎক্ষণিকভাবে হার্ডডিস্কের (EBS Volume) স্টোরেজ বাড়িয়ে (Scale up storage) ডাটাবেস সচল করা।
-- ডাটাবেসের পুরোনো আনইউজড লগ ফাইল (archived logs বা `Error logs`; সক্রিয় WAL ফাইল ম্যানুয়ালি ডিলিট করা যাবে না), Temporary Tables বা ফেইল হওয়া ট্রানজেকশনের টেম্পোরারি ডেটা (VACUUM করে) ডিলিট করে ইমার্জেন্সি স্পেস বের করা।
+- ডাটাবেসের পুরোনো আনইউজড লগ ফাইল (archived logs বা `Error logs`; সক্রিয় WAL ফাইল ম্যানুয়ালি ডিলিট করা যাবে না), Temporary Tables বা ফেইল হওয়া ট্রানজেকশনের টেম্পোরারি ডেটা (VACUUM করে) ডিলিট করে ইমার্জেন্সি স্পেস বের করা। (মনে রাখুন: সাধারণ `VACUUM` স্পেস OS-কে ফেরত দেয় না, শুধু reuse-যোগ্য করে; আর `VACUUM FULL` টেবিলটি নতুন করে লেখে বলে প্রায় টেবিলের সমান অতিরিক্ত ফ্রি স্পেস লাগে—ডিস্ক ফুল অবস্থায় এটি চালানো যায় না।)
 
 **Long-Term (দীর্ঘমেয়াদী সমাধান):**
 - **Data Archiving:** 5 বা 3 বছরের পুরোনো লেনদেন (Historical Data / Audit Logs) মেইন ডাটাবেস থেকে সরিয়ে সস্তা স্টোরেজ (যেমন: Amazon S3 বা Glacier) এ আর্কাইভ করা।
@@ -191,8 +191,8 @@ Replication Lag বা রেপ্লিকেশন ডিলে তখন হ
 - **MySQL:**
 
 ```sql
-SHOW SLAVE STATUS\G
--- Check the 'Seconds_Behind_Master' field. (0 = no lag).
+SHOW REPLICA STATUS\G   -- MySQL 8.0.22+ (old name: SHOW SLAVE STATUS, deprecated)
+-- Check the 'Seconds_Behind_Source' field (old: Seconds_Behind_Master). (0 = no lag).
 ```
 
 - **PostgreSQL:** `pg_stat_replication` ভিউ থেকে ল্যাগ মাপা যায়।
@@ -253,7 +253,7 @@ journalctl -u postgresql
 ### When would you restore from backup vs repair?
 
 - **Repairing Database:** ডাটাবেসের এরর লগে যদি দেখা যায় যে শুধুমাত্র একটি ইনডেক্স ফাইল বা নির্দিষ্ট টেবিল পেজ করাপ্ট (Data corruption) হয়েছে, তখন ইনডেক্স রিবিল্ড বা ইঞ্জিন রিপেয়ার টুলস দিয়ে ডাটাবেস ঠিক করা যায়।
-- **Restore from Backup:** যদি হার্ডডিস্ক ফিজিক্যালি পুড়ে যায়, Ransomware অ্যাটাক হয় বা ভুলে কেউ পুরো প্রোডাকশন টেবিল `DROP` করে দেয়—তখন রিপেয়ারের প্রশ্নই আসে না। তখন স্টোরেজ পরিষ্কার করে সর্বশেষ ব্যাকআপ ফাইল (Full Dump + WAL logs) থেকে **Point-In-Time Recovery (PITR)** করে ডাটাবেসকে জীবিত করতে হয়।
+- **Restore from Backup:** যদি হার্ডডিস্ক ফিজিক্যালি পুড়ে যায়, Ransomware অ্যাটাক হয় বা ভুলে কেউ পুরো প্রোডাকশন টেবিল `DROP` করে দেয়—তখন রিপেয়ারের প্রশ্নই আসে না। তখন স্টোরেজ পরিষ্কার করে সর্বশেষ ব্যাকআপ ফাইল (physical base backup + WAL/binlog archive; PostgreSQL-এ `pg_dump`-এর logical dump-এর ওপর WAL replay করা যায় না) থেকে **Point-In-Time Recovery (PITR)** করে ডাটাবেসকে জীবিত করতে হয়।
 
 ---
 
@@ -289,7 +289,7 @@ SHOW ENGINE INNODB STATUS;
 
 ### Application-level vs database-level solutions?
 
-- **Database-level:** ডাটাবেস লেভেলে কিছুই করার নেই; ডাটাবেস নিজে থেকে একটি শিকার (Victim) বেছে নিয়ে তাকে রোলব্যাক বা কিল করে ডেডলক ভাঙে।
+- **Database-level:** ডাটাবেস নিজে থেকে একটি শিকার (Victim) বেছে নিয়ে তাকে রোলব্যাক বা কিল করে ডেডলক ভাঙে। এছাড়া DB লেভেলেও ডেডলক কমানো যায়: সঠিক index দেওয়া (যাতে UPDATE/DELETE কম row lock করে), প্রয়োজনে READ COMMITTED ব্যবহার (InnoDB-তে gap lock কমে), এবং lock timeout সেট করা।
 - **Application-level:** আসল সমাধান এখানেই। ডেভেলপারদের কোড রিফ্যাক্টর করে টেবিল আপডেটের সিকোয়েন্স (Sequence) ঠিক করতে হয়, যাতে দুটি ভিন্ন প্রসেস সবসময় একই সিরিয়ালে টেবিলগুলো এক্সেস করে।
 
 ### How do you prevent deadlocks in code?
@@ -323,7 +323,7 @@ flowchart LR
 ### Parallel backup strategies?
 
 - ডাটাবেসের নেটিভ ডাম্প টুল (যেমন MySQL এর `mysqldump` বা Postgres এর `pg_dump`) সাধারণত সিঙ্গল-থ্রেডে সিকুয়েন্সিয়ালি ডেটা রিড করে, তাই অনেক স্লো।
-- এর পরিবর্তে **Parallel Backups** বা মাল্টি-থ্রেডিং ব্যবহার করা হয় (যেমন: `pg_dump -j 4` বা Percona XtraBackup)। এতে ব্যাকআপ প্রসেস এক সাথে একাধিক টেবিল ডাম্প করতে পারে এবং ব্যাকআপের সময় কয়েক গুণ কমে আসে।
+- এর পরিবর্তে **Parallel Backups** বা মাল্টি-থ্রেডিং ব্যবহার করা হয় (যেমন: `pg_dump -Fd -j 4` (parallel dump শুধু directory format `-Fd`-এ চলে) বা Percona XtraBackup)। এতে ব্যাকআপ প্রসেস এক সাথে একাধিক টেবিল ডাম্প করতে পারে এবং ব্যাকআপের সময় কয়েক গুণ কমে আসে।
 
 ### Incremental vs full backup trade-offs?
 

@@ -72,7 +72,7 @@ Stack ও heap একে অপরের দিকে বাড়ে — মা
 | Lifetime       | file হিসেবে থাকতে পারে যতক্ষণ delete না হয়        | execution চলাকালীন থাকে; terminate হলে শেষ             |
 | Multiplicity   | একটি program থেকে অনেকগুলো process চালানো যায় (যেমন একাধিক Chrome window) | প্রতিটি process এক সময়ে ঠিক একটি program image চালায় (`exec()` দিয়ে বদলাতে পারে) |
 
-ধরো **VS Code** install করা আছে।
+ধরুন **VS Code** install করা আছে।
 Disk-এ থাকা VS Code-এর executable file হলো **program**।
 আপনি যখন VS Code open করলেন, OS সেটিকে memory-তে load করল, resources দিল, CPU time দিল—এখন এটি একটি **process**।
 
@@ -151,7 +151,7 @@ Process বর্তমানে কোন অবস্থায় আছে:
 * quotas / limits / accounting info
 
 
-> **PCB-তে আরও যা থাকে (exam-এ জিজ্ঞেস করে):** memory-management তথ্য — **base ও limit register**-এর মান বা page/segment table-এর pointer; **queue-তে পরের PCB-র pointer** (ready queue ও device queue আসলে PCB-গুলোর linked list); accounting তথ্য (CPU time used, time limit)। Linux-এ PCB-র নাম **`task_struct`** (`<linux/sched.h>`)। Queue তিন রকম: **job queue** (system-এর সব process), **ready queue** (RAM-এ থাকা, চলার জন্য প্রস্তুত), এবং প্রতিটি device-এর জন্য আলাদা **device (I/O) queue**।
+> **PCB-তে আরও যা থাকে (exam-এ জিজ্ঞেস করে):** memory-management তথ্য — **base ও limit register**-এর মান বা page/segment table-এর pointer; **queue-তে পরের PCB-র pointer** (ready queue ও device queue আসলে PCB-গুলোর linked list); accounting তথ্য (CPU time used, time limit)। Linux-এ PCB-র নাম **`task_struct`** (`<linux/sched.h>`)। Queue তিন রকম: **job queue** (system-এ admitted সব process/job), **ready queue** (RAM-এ থাকা, চলার জন্য প্রস্তুত), এবং প্রতিটি device-এর জন্য আলাদা **device (I/O) queue**।
 
 ### How does the OS keep track of multiple processes?
 
@@ -221,7 +221,7 @@ stateDiagram-v2
 * CPU পাওয়ার জন্য **অপেক্ষা করছে কিনা**
 * নাকি **I/O / event-এর জন্য blocked** আছে
 
-Classic OS model-এ সাধারণত **৫টি মূল process state** ব্যবহার করা হয়:
+Classic OS model-এ সাধারণত **5টি মূল process state** ব্যবহার করা হয়:
 
 * **New**
 * **Ready**
@@ -229,7 +229,7 @@ Classic OS model-এ সাধারণত **৫টি মূল process state**
 * **Waiting / Blocked**
 * **Terminated**
 
-কিছু OS/textbook model-এ এর সাথে **Suspended Ready** বা **Suspended Blocked** state-ও দেখানো হয়, বিশেষ করে swapping বা memory pressure বোঝানোর সময়। তবে interview fundamentals-এর জন্য নিচের ৫-state model সবচেয়ে common।
+কিছু OS/textbook model-এ এর সাথে **Suspended Ready** বা **Suspended Blocked** state-ও দেখানো হয়, বিশেষ করে swapping বা memory pressure বোঝানোর সময়। তবে interview fundamentals-এর জন্য নিচের 5-state model সবচেয়ে common।
 
 > **Modern OS note:** এই model-টি process lifecycle বোঝানোর জন্য ব্যবহৃত হয়। বাস্তবে Linux, Windows-এর মতো modern OS scheduling state সাধারণত individual thread/task-এর জন্যও maintain করে।
 
@@ -663,7 +663,7 @@ Context switch useful application work নয়; এটি **management overhead**
 
 **Switch-এর সময় আরেকটি কাজ:** process kernel-এ ঢুকলে **kernel stack**-এ চলে; context switch-এ kernel stack pointer-ও বদলাতে হয়।
 
-**Round Robin-এর সাথে সম্পর্ক:** quantum যত ছোট, প্রতি সেকেন্ডে তত বেশি switch। Quantum অবশ্যই switch time-এর চেয়ে অনেক বড় হতে হবে — যেমন quantum 10 ms ও switch 10 µs হলে overhead মাত্র ~0.1%, কিন্তু quantum 100 µs হলে ~10%।
+**Round Robin-এর সাথে সম্পর্ক:** quantum যত ছোট, প্রতি সেকেন্ডে তত বেশি switch। Quantum অবশ্যই switch time-এর চেয়ে অনেক বড় হতে হবে — যেমন quantum 10 ms ও switch 10 µs হলে overhead মাত্র ~0.1%, কিন্তু quantum 100 µs হলে 10/110 ≈ 9%।
 
 **Linux-এ দেখা:** `vmstat 1`-এর `cs` column (প্রতি সেকেন্ডে context switch সংখ্যা); `pidstat -w` দেখায় কোন process কতবার voluntary/involuntary switch করছে — involuntary বেশি মানে CPU contention।
 
@@ -1006,11 +1006,11 @@ if (pid == 0) {
 | অবস্থা | মৃত — শুধু process table entry (PID, exit status) বাকি | জীবিত, স্বাভাবিকভাবে চলছে |
 | `ps`-এ দেখা যায় | `Z` state, `<defunct>` | স্বাভাবিক state, PPID = 1 (বা subreaper) |
 | কী হয় | Parent `wait()` করলে মুছে যায় | **init/systemd (PID 1)** তাকে **adopt** করে এবং শেষ হলে নিজেই `wait()` করে |
-| সমস্যা | Memory নেয় না, কিন্তু **PID ও process table slot** দখল করে; অনেক জমলে নতুন process তৈরি করা যায় না (PID শেষ) | সাধারণত কোনো সমস্যা নয় — অনেক daemon ইচ্ছাকৃতভাবে orphan হয় |
+| সমস্যা | User memory নেয় না (শুধু সামান্য kernel memory), কিন্তু **PID ও process table slot** দখল করে; অনেক জমলে নতুন process তৈরি করা যায় না (PID শেষ) | সাধারণত কোনো সমস্যা নয় — অনেক daemon ইচ্ছাকৃতভাবে orphan হয় |
 
-**Zombie মারা যায় না:** zombie ইতিমধ্যে মৃত, তাই `kill -9` দিলেও কিছু হয় না। সমাধান: (১) parent-কে ঠিক করা — `SIGCHLD` handler-এ `waitpid(-1, &s, WNOHANG)` loop চালানো, অথবা `SIGCHLD`-কে `SIG_IGN` করা (তখন kernel নিজেই reap করে); (২) parent process-কে মেরে ফেলা — zombie তখন orphan হয়ে init-এর কাছে যায়, init সাথে সাথে reap করে।
+**Zombie মারা যায় না:** zombie ইতিমধ্যে মৃত, তাই `kill -9` দিলেও কিছু হয় না। সমাধান: (1) parent-কে ঠিক করা — `SIGCHLD` handler-এ `waitpid(-1, &s, WNOHANG)` loop চালানো, অথবা `SIGCHLD`-কে `SIG_IGN` করা (তখন kernel নিজেই reap করে); (2) parent process-কে মেরে ফেলা — zombie তখন orphan হয়ে init-এর কাছে যায়, init সাথে সাথে reap করে।
 
-**Container interview point:** container-এর ভেতরে তোমার application **PID 1** হলে তাকেই orphan zombie reap করতে হয়; বেশিরভাগ app তা করে না, ফলে zombie জমে। সমাধান: ছোট init process (`tini`, `docker run --init`)।
+**Container interview point:** container-এর ভেতরে আপনার application **PID 1** হলে তাকেই orphan zombie reap করতে হয়; বেশিরভাগ app তা করে না, ফলে zombie জমে। সমাধান: ছোট init process (`tini`, `docker run --init`)।
 
 ### What are signals, and which ones are important?
 
@@ -1057,12 +1057,12 @@ if (pid == 0) {
 
 | Mechanism | দিক | সম্পর্কহীন process? | বৈশিষ্ট্য / উদাহরণ |
 |---|---|---|---|
-| **Anonymous pipe** (`pipe()`) | একমুখী (unidirectional) | **না** — শুধু **related** process (একই পূর্বপুরুষ, যেমন parent-child বা sibling), কারণ fd `fork()`-এর মাধ্যমে inherit হয় (shell-এর `ls | grep`-এ দুটি sibling) | Shell-এর `ls \| grep txt`; byte stream, kernel buffer (Linux-এ 64 KB) |
+| **Anonymous pipe** (`pipe()`) | একমুখী (unidirectional) | **না** — শুধু **related** process (একই পূর্বপুরুষ, যেমন parent-child বা sibling), কারণ fd `fork()`-এর মাধ্যমে inherit হয় (shell-এর `ls \| grep`-এ দুটি sibling) | Shell-এর `ls \| grep txt`; byte stream, kernel buffer (Linux-এ 64 KB) |
 | **Named pipe / FIFO** (`mkfifo`) | একমুখী | **হ্যাঁ** — filesystem-এ একটি নাম আছে | একই machine-এ যেকোনো দুই process |
 | **Message queue** | দুই দিক | হ্যাঁ | Message boundary বজায় থাকে, priority দেওয়া যায় |
 | **Shared memory** | দুই দিক | হ্যাঁ | সবচেয়ে দ্রুত; সাথে semaphore লাগে |
 | **Socket** | দুই দিক | হ্যাঁ | Unix domain socket (একই machine, দ্রুত) বা TCP/UDP (network-এর ওপারে) — Docker daemon, PostgreSQL local connection Unix socket ব্যবহার করে |
-| **Signal** | একমুখী notification | হ্যাঁ | শুধু একটি সংখ্যা — data বহন করে না |
+| **Signal** | একমুখী notification | হ্যাঁ | শুধু একটি সংখ্যা — প্রায় কোনো data বহন করে না (real-time signal `sigqueue()` দিয়ে একটি value নিতে পারে) |
 | **Memory-mapped file** | দুই দিক | হ্যাঁ | `mmap(MAP_SHARED)` — file-ভিত্তিক shared memory |
 
 ```c

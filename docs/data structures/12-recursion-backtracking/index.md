@@ -173,11 +173,14 @@ Combinations with sum 10:
 flowchart TD
     Row[Place queen in current row] --> Safe{Column and diagonals free?}
     Safe -->|no| Next[Try next column]
+    Next --> Safe
     Safe -->|yes| Mark[Mark column and diagonals]
     Mark --> More{All rows placed?}
     More -->|yes| Solution[Record solution]
     More -->|no| Row
-    Row --> Backtrack[Unmark and try alternative]
+    Solution --> Backtrack[Unmark and try alternative]
+    Next -->|no column left| Backtrack
+    Backtrack --> Next
 ```
 
 প্রতি row-তে একটি queen বসানো হয়। Column ও দুই diagonal-এর boolean array ব্যবহার করলে attack test `O(1)`।

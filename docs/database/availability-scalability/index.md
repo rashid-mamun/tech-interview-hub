@@ -3,15 +3,7 @@ sidebar_position: 9
 title: 'Availability and Scalability'
 ---
 
-### Practical routing example
-
-```text
-POST /orders  -> primary database
-GET /catalog  -> read replica
-GET /orders/42 immediately after write -> primary or session-consistent replica
-```
-
-## 9. High Availability & Scalability
+# High Availability & Scalability
 
 ## 89. What is database clustering?
 
@@ -45,7 +37,7 @@ flowchart LR
 
 - একটি ক্লাস্টারে নোডগুলো নিজেদের মধ্যে রেগুলার **"Heartbeat"** সিগন্যাল আদান-প্রদান করে (যেমন: "আমি বেঁচে আছি, আপনি আছেন তো?")।
 - যদি কোনো নোডের হার্টবিট কয়েক সেকেন্ডের জন্য আসা বন্ধ হয়ে যায়, তখন ক্লাস্টার ম্যানেজমেন্ট সফটওয়্যার (যেমন: Zookeeper বা Pacemaker) ধরে নেয় যে নোডটি মারা গেছে বা ডাউন হয়েছে।
-- তখন সাথে সাথেই ক্লাস্টারটি ওই মৃত নোডটিকে নেটওয়ার্ক থেকে সরিয়ে দেয় এবং সমস্ত রিকোয়েস্ট অন্য সচল নোডগুলোতে ফরওয়ার্ড করে। এটি এত দ্রুত হয় যে ইউজাররা কোনো বাধাই অনুভব করেন না।
+- তখন সাথে সাথেই ক্লাস্টারটি ওই মৃত নোডটিকে নেটওয়ার্ক থেকে সরিয়ে দেয় এবং সমস্ত রিকোয়েস্ট অন্য সচল নোডগুলোতে ফরওয়ার্ড করে। এটি সাধারণত দ্রুত হয়, তবে failure detection, rerouting ও client retry-এর সময় অল্প কিছু সেকেন্ডের disruption হতে পারে।
 
 ---
 
@@ -59,7 +51,7 @@ flowchart LR
 
 **Database Replication** হলো একটি সার্ভার থেকে এক বা একাধিক অন্য সার্ভারে ডাটাবেসের হুবহু কপি বা ক্লোন (Clone) তৈরি করে রাখার প্রক্রিয়া। ক্লাস্টারিং যেখানে পারফরম্যান্স এবং লোড শেয়ারিংয়ের ওপর জোর দেয়, রেপ্লিকেশন সেখানে ডেটার ব্যাকআপ এবং রিডিং স্পিড বাড়ানোর ওপর জোর দেয়।
 
-এর মূল সুবিধা হলো—যদি মেন ডাটাবেসে (Master) কোনো কারণে ডেটা ডিলিট হয়ে যায় বা হার্ডডিস্ক পুড়ে যায়, সার্ভারের অন্যান্য কপি (Slave) থেকে ডেটা খুব সহজেই উদ্ধার করা যায়।
+এর মূল সুবিধা হলো—যদি মেন ডাটাবেসের (Master) হার্ডডিস্ক পুড়ে যায় বা সার্ভার নষ্ট হয়, সার্ভারের অন্যান্য কপি (Slave) থেকে ডেটা খুব সহজেই উদ্ধার করা যায়। তবে ভুল করে ডেটা ডিলিট (DELETE/DROP) হলে replication সেটাও replica-তে কপি করে ফেলে—তখন backup/PITR বা delayed replica থেকেই উদ্ধার করতে হয় (replication ≠ backup)।
 
 **Technical definition:** Database replication is the continuous and automated copying of data changes from a primary database instance to one or more secondary database instances. It ensures data redundancy, increases query throughput (by scaling reads), and minimizes data loss.
 
@@ -154,6 +146,14 @@ flowchart LR
   1. **Critical Reads:** একাউন্ট ব্যালেন্স চেক বা ইউজার আপডেটের জাস্ট পরের রিকোয়েস্টগুলোকে জোরপূর্বক (Force) মাস্টার নোড থেকে পড়তে বলা (Read-after-write consistency)।
   2. **ক্যাশিং (Caching):** ইউজারের সেশন বা Redis এ ডেটা ক্যাশ করে রাখা, যাতে রেপ্লিকা আপডেট হওয়ার আগ পর্যন্ত ক্যাশ থেকে লেটেস্ট ডেটা দেখানো যায়।
 
+### Practical routing example
+
+```text
+POST /orders  -> primary database
+GET /catalog  -> read replica
+GET /orders/42 immediately after write -> primary or session-consistent replica
+```
+
 ---
 
 ## 93. What is load balancing for databases?
@@ -172,7 +172,7 @@ flowchart LR
 
 ### How do you distribute read and write operations?
 
-ডাটাবেস লোড ব্যালেন্সারগুলো (যেমন: ProxySQL, PgBouncer, HAProxy) ট্রাফিক ভাগ করার জন্য একটি স্মার্ট মেকানিজম ব্যবহার করে, যাকে **Read/Write Splitting** বলা হয়।
+ডাটাবেস লোড ব্যালেন্সারগুলো (যেমন: ProxySQL, Pgpool-II; PgBouncer শুধু connection pooling করে এবং HAProxy L4-এ port ধরে route করে—এরা SQL পড়ে না) ট্রাফিক ভাগ করার জন্য একটি স্মার্ট মেকানিজম ব্যবহার করে, যাকে **Read/Write Splitting** বলা হয়।
 
 - **রাইট স্প্লিটিং (Write Routing):** লোড ব্যালেন্সার এসকিউএল (SQL) কোয়ারি পড়ে বুঝতে পারে এটি `INSERT`, `UPDATE` বা `DELETE` কোয়ারি কি না। যদি হয়, তবে সে এটিকে সরাসরি শুধু **Master** বা **Primary Node** এ পাঠিয়ে দেয়।
 - **রিড স্প্লিটিং (Read Routing):** যদি এটি `SELECT` কোয়ারি হয়, তবে লোড ব্যালেন্সার Round-Robin বা Least-Connections অ্যালগরিদমের মাধ্যমে এটিকে বিভিন্ন **Read Replicas** বা Secondary Nodes এর মধ্যে ভাগ করে দেয়।
@@ -261,7 +261,7 @@ High Availability (HA) যেখানে একটি সার্ভার ড
 **2. Warm Site:**
 এখানে সার্ভার এবং নেটওয়ার্ক রেডি করা থাকে, কিন্তু এগুলো লাইভ ডেটার সাথে সিঙ্ক করা থাকে না। দুর্যোগ হলে শুধুমাত্র লেটেস্ট ব্যাকআপ ফাইলটি রিস্টোর করলেই কাজ শুরু করা যায়।
 - *খরচ:* মাঝারি।
-- *RTO:* কয়েক ঘণ্টা থেকে 1/2 দিন।
+- *RTO:* কয়েক ঘণ্টা থেকে 1-2 দিন।
 
 **3. Hot Site:**
 এটি মূল ডাটা সেন্টারের একদম হুবহু লাইভ মিরর (Mirror)। এখানে সার্ভার রেডি থাকে এবং সব সময় মূল সার্ভারের ডেটার সাথে রিয়েল-টাইম রেপ্লিকেশন চলতে থাকে।
@@ -332,7 +332,7 @@ flowchart LR
 
 ### Examples of databases supporting multi-master?
 
-- **NoSQL ডাটাবেসগুলো এতে সবচেয়ে পারদর্শী:** Apache Cassandra, Amazon DynamoDB, CouchDB, Riak.
+- **NoSQL ডাটাবেসগুলো এতে সবচেয়ে পারদর্শী:** CouchDB, DynamoDB Global Tables; Cassandra ও Riak-এ যেকোনো node write নেয়, তবে এরা আসলে leaderless (master-ই নেই)।
 - **SQL ডাটাবেসগুলোতেও এটি সম্ভব:** MySQL Group Replication (multi-primary mode), Galera Cluster, PostgreSQL (BDR - Bi-Directional Replication).
 
 ---
