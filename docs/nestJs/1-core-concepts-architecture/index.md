@@ -87,7 +87,7 @@ NestJS-এর creator (Kamil Myśliwiec) সচেতনভাবে **Angular-�
 **মূল পার্থক্যগুলো:**
 
 - **Rendering vs request handling:** Angular-এর কাজ DOM render করা, তাই তার template engine, change detection, zone.js আছে। NestJS-এর কাজ request-response, তাই তার জায়গায় আছে routing, serialization, transport adapter।
-- **Injector hierarchy:** Angular-এ component tree ধরে nested injector তৈরি হয়। NestJS-এ hierarchy component tree-ভিত্তিক নয় — module graph ভিত্তিক, এবং একই provider পুরো app-এ singleton হিসেবে share হয় (যদি `@Global()` বা re-export করা থাকে)।
+- **Injector hierarchy:** Angular-এ component tree ধরে nested injector তৈরি হয়। NestJS-এ hierarchy component tree-ভিত্তিক নয় — module graph ভিত্তিক, এবং default-এ provider পুরো app-এ singleton হিসেবে একবারই তৈরি হয় (`@Global()` বা export/re-export শুধু ঠিক করে কোন module সেটা দেখতে পাবে)।
 - **Scope:** Angular-এ provider scope মূলত root বা component-level। NestJS-এ scope তিনটা — `DEFAULT` (singleton), `REQUEST`, `TRANSIENT` — এবং `REQUEST` scope backend-এর জন্য বিশেষভাবে দরকারি (tenant context, request-scoped logger)।
 
 ### What pain points of raw Express does NestJS address (structure, testability, scalability)?
@@ -106,7 +106,7 @@ const module = await Test.createTestingModule({
 
 - **Scalability (code + team):** Express-এ কোন module কোন module-এর উপর নির্ভরশীল তা কোথাও লেখা থাকে না — যে কেউ যেকোনো file `require` করতে পারে, ফলে সময়ের সাথে সব কিছু সব কিছুর সাথে coupled হয়ে যায়। NestJS-এ একটা provider ব্যবহার করতে হলে তার module **import** করতে হয় এবং সেই module-কে provider টা **export** করতে হয় — অর্থাৎ dependency-টা explicit, review-able, এবং enforce করা।
 
-- **Error handling:** Express-এ async handler-এ throw করা error automatically catch হয় না (Express 4-এ), প্রতিটা handler-এ `try/catch` বা `asyncHandler` wrapper লাগে। NestJS async handler-এর error নিজেই ধরে global exception filter-এ পাঠায়।
+- **Error handling:** Express-এ async handler-এ throw করা error automatically catch হয় না (Express 4-এ; Express 5 — যেটা NestJS 11-এর default — rejected promise নিজেই ধরে), প্রতিটা handler-এ `try/catch` বা `asyncHandler` wrapper লাগে। NestJS async handler-এর error নিজেই ধরে global exception filter-এ পাঠায়।
 
 - **Configuration ও lifecycle:** Express-এ DB connect, cache warm-up, graceful shutdown সব হাতে লিখতে হয়। NestJS দেয় `OnModuleInit`, `OnApplicationBootstrap`, `OnModuleDestroy`, `enableShutdownHooks()` — lifecycle hook হিসেবে।
 
@@ -219,7 +219,7 @@ export class TransformInterceptor<T> implements NestInterceptor<T, ApiResponse<T
 // ❌ কাজ করবে না — interface runtime-এ থাকে না
 constructor(private readonly repo: IUserRepository) {}
 
-// ✅ সমাধান ১ — string/Symbol token + @Inject
+// ✅ সমাধান 1 — string/Symbol token + @Inject
 export const USER_REPOSITORY = 'USER_REPOSITORY';
 
 @Injectable()
@@ -230,7 +230,7 @@ export class UserService {
 // module-এ:
 providers: [{ provide: USER_REPOSITORY, useClass: PrismaUserRepository }]
 
-// ✅ সমাধান ২ — abstract class token হিসেবে (runtime-এ থাকে, তাই @Inject লাগে না)
+// ✅ সমাধান 2 — abstract class token হিসেবে (runtime-এ থাকে, তাই @Inject লাগে না)
 export abstract class UserRepository {
   abstract findById(id: string): Promise<User | null>;
 }
@@ -241,8 +241,8 @@ providers: [{ provide: UserRepository, useClass: PrismaUserRepository }]
 
 NestJS-এ plain JavaScript ব্যবহার করা **technically সম্ভব, কিন্তু বাস্তবে অত্যন্ত অসুবিধাজনক** — কারণ decorator ও metadata emission দুটোই TypeScript (বা Babel-এর decorator plugin)-এর উপর নির্ভরশীল।
 
-- **Type-based DI কাজ করে না:** JS-এ কোনো `design:paramtypes` metadata emit হয় না, তাই প্রতিটা dependency-তে `@Inject()` explicitly লিখতে হয়, অথবা Babel plugin দিয়ে metadata emit করাতে হয়।
-- **Decorator experimental syntax দরকার:** `@babel/plugin-proposal-decorators` (legacy mode) + `@babel/plugin-proposal-class-properties` + `babel-plugin-transform-typescript-metadata` — এই combination ছাড়া decorator parse-ই হবে না।
+- **Type-based DI কাজ করে না:** JS-এ কোনো `design:paramtypes` metadata emit হয় না, তাই dependency explicitly ঘোষণা করতে হয় — JS-এ NestJS-এর পথ হলো class-level `@Dependencies(MailService, DbService)` decorator (Babel legacy decorator constructor parameter-এ `@Inject()` parse করে না)।
+- **Decorator experimental syntax দরকার:** `@babel/plugin-proposal-decorators` (legacy mode) + `@babel/plugin-transform-class-properties` — এই combination ছাড়া decorator parse-ই হবে না। (`babel-plugin-transform-typescript-metadata` শুধু TypeScript source-এ কাজ করে; plain JS-এ type না থাকায় সে কোনো metadata emit করতে পারে না।)
 - **DTO validation প্রায় অকার্যকর:** `class-validator` decorator + `ValidationPipe`-এর মূল সুবিধা type-driven transformation; JS-এ property type না থাকায় `transform` ঠিকভাবে কাজ করে না।
 - **কোনো compile-time safety নেই:** `Nest can't resolve dependencies` জাতীয় ভুল যা TS-এ IDE-তেই ধরা পড়ত, সেটা production runtime-এ গিয়ে ধরা পড়বে।
 - **Editor support ও generic হারিয়ে যায়:** Autocomplete, refactor safety, `Repository<User>`-এর মতো typed API — সব চলে যায়।
@@ -273,11 +273,11 @@ NestJS-এর architectural style-কে বলা যায় **modular, layer
 - **FP (Functional Programming) — যেখানে state দরকার নেই:**
   - Custom decorator factory (`createParamDecorator((data, ctx) => ...)`) — pure function।
   - `useFactory` provider — factory function দিয়ে value তৈরি।
-  - Middleware-কে function হিসেবেই লেখা যায় (`app.use((req, res, next) => ...)`)。
+  - Middleware-কে function হিসেবেই লেখা যায় (`app.use((req, res, next) => ...)`)।
   - Pipe/Interceptor-এর ভিতরের transformation logic সাধারণত pure, side-effect-free function।
   - Immutability-র চর্চা: DTO-কে না mutate করে নতুন object return করা।
 
-- **FRP (Functional Reactive Programming) — RxSJ দিয়ে:**
+- **FRP (Functional Reactive Programming) — RxJS দিয়ে:**
   - Interceptor-এর `intercept()` একটা `Observable` ফেরত দেয়, ফলে response stream-এর উপর RxJS operator চেইন করা যায় — `map`, `tap`, `catchError`, `timeout`, `retry`, `mergeMap`।
   - Microservices client (`ClientProxy.send()`) `Observable` ফেরত দেয়।
   - GraphQL subscription ও SSE (`@Sse()`) — দুটোই Observable-ভিত্তিক stream।
@@ -292,11 +292,15 @@ export class TimeoutRetryInterceptor implements NestInterceptor {   // OOP: clas
     const started = Date.now();
 
     return next.handle().pipe(          // FRP: Observable stream
-      timeout(3000),                    // ৩ সেকেন্ডের বেশি হলে fail
-      retry({ count: 2, delay: 200 }),  // দুইবার retry
+      timeout(3000),                    // 3 সেকেন্ডের বেশি হলে fail
+      retry({ count: 2, delay: 200 }),  // দুইবার retry — শুধু idempotent request-এ (GET), POST-এ নয়
       map((data) => ({ ...data, servedAt: new Date().toISOString() })), // FP: pure transform, mutation নেই
       tap(() => this.logger.log(`took ${Date.now() - started}ms`)),
-      catchError((err) => throwError(() => new RequestTimeoutException(err.message))),
+      catchError((err) =>
+        err instanceof TimeoutError
+          ? throwError(() => new RequestTimeoutException())
+          : throwError(() => err),      // অন্য error (404, 400 …) অপরিবর্তিত রেখে rethrow
+      ),
     );
   }
 }
@@ -343,7 +347,8 @@ export class OrderService {
 
   async placeOrder(dto: CreateOrderDto) {
     if (dto.items.length === 0) {
-      throw new BadRequestException('Order must contain at least one item');
+      // domain exception — HTTP status-এ map করা exception filter-এর কাজ
+      throw new EmptyOrderError();
     }
     const total = dto.items.reduce((sum, i) => sum + i.price * i.qty, 0);
     await this.payments.charge(dto.userId, total);
@@ -366,11 +371,11 @@ export class OrderRepository {
 
 এটা interview-এর সবচেয়ে ঘনঘন জিজ্ঞাসিত NestJS প্রশ্ন। সম্পূর্ণ order:
 
-```
+```text
 Incoming HTTP Request
         │
         ▼
-1. Global Middleware            (app.use / MiddlewareConsumer — Express-level, DI পায়)
+1. Middleware                   (app.use — DI নেই; MiddlewareConsumer-এ bind করা class — DI পায়)
         │
         ▼
 2. Guards                       (global → controller → route)   ── canActivate() false হলে 403
@@ -399,9 +404,9 @@ Outgoing HTTP Response
 - **Middleware সবার আগে, এবং সে NestJS-এর `ExecutionContext` পায় না** — সে Express/Fastify-র `(req, res, next)` দেখে। তাই route metadata বা DTO সে জানে না।
 - **Guard, Pipe-এর আগে চলে।** অর্থাৎ Guard-এর ভিতরে `request.body` তখনও validated/transformed নয় — এটা একটা সাধারণ ভুলের জায়গা।
 - **Interceptor দুইবার "চলে":** `next.handle()`-এর আগের code request-এর পথে, আর `.pipe(...)`-এর ভিতরের operator response-এর পথে।
-- **একই ধরনের multiple binding-এর order:** global → controller-level → method-level।
+- **একই ধরনের multiple binding-এর order:** ভিতরে ঢোকার পথে (guard, interceptor-এর pre অংশ, pipe) global → controller-level → method-level; ফেরার পথে interceptor-এর post অংশ উল্টো (method → controller → global); exception filter-এ আগে method-level খোঁজা হয় এবং প্রথম match করা একটা filter-ই error handle করে।
 - **`@Res()` ব্যবহার করে নিজে response পাঠালে** NestJS-এর response pipeline (interceptor-এর post অংশ, serialization) bypass হয়ে যায় — এজন্য `@Res({ passthrough: true })` ব্যবহার করা ভালো।
-- **Exception filter সবচেয়ে বাইরের layer** — middleware-এর ভিতরে throw করা error কিন্তু NestJS filter নয়, underlying platform-এর error handler ধরে।
+- **Exception filter সবচেয়ে বাইরের layer** — `MiddlewareConsumer` দিয়ে bind করা middleware-এর error-ও NestJS-এর exception layer (built-in + global filter) ধরে; কিন্তু raw `app.use()` middleware-এর error NestJS filter নয়, underlying platform-এর error handler ধরে।
 
 **সংক্ষেপে:** NestJS-এর architectural style হলো **OOP-কে backbone করে, cross-cutting concern-কে aspect হিসেবে আলাদা করে, এবং response stream-কে reactive ভাবে handle করা একটা layered modular architecture** — যেখানে DI container পুরো graph একসাথে বেঁধে রাখে।
 
@@ -411,16 +416,16 @@ Outgoing HTTP Response
 
 একটা NestJS application মূলত **আটটা building block**-এর সমন্বয়। প্রতিটার একটা নির্দিষ্ট দায়িত্ব এবং request pipeline-এ একটা নির্দিষ্ট জায়গা আছে।
 
-| Component | Decorator | pipeline-এ কখন চলে | মূল কাজ |
+| Component | Decorator / Interface | pipeline-এ কখন চলে | মূল কাজ |
 |---|---|---|---|
 | **Module** | `@Module()` | Bootstrap-এ (runtime নয়) | Component-দের একসাথে বাঁধা, boundary নির্ধারণ |
-| **Controller** | `@Controller()` | ধাপ ৫ | Route define, request → response mapping |
+| **Controller** | `@Controller()` | ধাপ 5 | Route define, request → response mapping |
 | **Provider/Service** | `@Injectable()` | Controller থেকে call হয় | Business logic, reusable dependency |
-| **Middleware** | `NestMiddleware` | ধাপ ১ (সবার আগে) | Raw request-level কাজ (raw body, correlation ID, helmet) |
-| **Guard** | `CanActivate` | ধাপ ২ | Authorization — এই request-টা আদৌ চলবে কি না |
-| **Interceptor** | `NestInterceptor` | ধাপ ৩ ও ৬ | Request/response wrap — logging, cache, transform, timeout |
-| **Pipe** | `PipeTransform` | ধাপ ৪ | Input transform + validation |
-| **Exception Filter** | `ExceptionFilter` | ধাপ ৭ | Error catch করে consistent response shape দেওয়া |
+| **Middleware** | `NestMiddleware` | ধাপ 1 (সবার আগে) | Raw request-level কাজ (raw body, correlation ID, helmet) |
+| **Guard** | `CanActivate` | ধাপ 2 | Authorization — এই request-টা আদৌ চলবে কি না |
+| **Interceptor** | `NestInterceptor` | ধাপ 3 ও 6 | Request/response wrap — logging, cache, transform, timeout |
+| **Pipe** | `PipeTransform` | ধাপ 4 | Input transform + validation |
+| **Exception Filter** | `ExceptionFilter` | ধাপ 7 | Error catch করে consistent response shape দেওয়া |
 
 ### What is the role of each building block: modules, controllers, providers, guards, interceptors, pipes, and filters?
 
@@ -432,7 +437,7 @@ Outgoing HTTP Response
 
 - **Middleware** — Express/Fastify-র middleware-এর সমতুল্য, route handler-এর অনেক আগেই চলে। সবচেয়ে উপযুক্ত সেসব কাজে যেখানে raw `req`/`res` দরকার: request ID assign, raw body ধরে রাখা (webhook signature verify), third-party Express middleware (helmet, cookie-parser, morgan) mount করা।
 
-- **Guard** — একটাই প্রশ্নের উত্তর দেয়: "এই request handler পর্যন্ত পৌঁছাবে কি না?" `canActivate()` থেকে `false`/throw করলে NestJS `403 Forbidden` দেয়। Authentication (`AuthGuard('jwt')`) এবং authorization (`RolesGuard`) — দুটোরই আদর্শ জায়গা, কারণ Guard `ExecutionContext` পায়, তাই route metadata (`@Roles('admin')`) পড়তে পারে।
+- **Guard** — একটাই প্রশ্নের উত্তর দেয়: "এই request handler পর্যন্ত পৌঁছাবে কি না?" `canActivate()` থেকে `false` ফেরত দিলে NestJS `403 Forbidden` দেয়; আর exception throw করলে সেটাই response হয় (যেমন `AuthGuard('jwt')` দেয় `401 Unauthorized`)। Authentication (`AuthGuard('jwt')`) এবং authorization (`RolesGuard`) — দুটোরই আদর্শ জায়গা, কারণ Guard `ExecutionContext` পায়, তাই route metadata (`@Roles('admin')`) পড়তে পারে।
 
 - **Interceptor** — handler-এর চারপাশে wrap করে; আগে-পরে দুই জায়গাতেই কাজ করতে পারে এবং response stream পরিবর্তন করতে পারে। Use case: request/response logging, execution time measure, response envelope, caching, `ClassSerializerInterceptor` দিয়ে `@Exclude()` field বাদ দেওয়া, `TimeoutInterceptor`।
 
@@ -443,7 +448,7 @@ Outgoing HTTP Response
 **আরও দুইটা যা প্রায়ই এই তালিকায় যোগ হয়:**
 
 - **Custom Decorator** — `@CurrentUser()`, `@Roles()` — repetitive boilerplate কমায়।
-- **Lifecycle hook** — `OnModuleInit`, `OnApplicationBootstrap`, `OnModuleDestroy`, `BeforeApplicationShutdown` — startup/shutdown সময়ের কাজ।
+- **Lifecycle hook** — `OnModuleInit`, `OnApplicationBootstrap`, `OnModuleDestroy`, `BeforeApplicationShutdown`, `OnApplicationShutdown` — startup/shutdown সময়ের কাজ।
 
 ### Which component is most critical for scalability and why?
 
@@ -547,7 +552,7 @@ export class UserModule {}
 | TypeScript | Community typings | ভালো native support | First-class, DI-র জন্য অপরিহার্য |
 | Validation | Manual / middleware | JSON Schema-based, built-in | `ValidationPipe` + class-validator |
 | Structure | আপনি ঠিক করবেন | আপনি ঠিক করবেন | Framework ঠিক করে দেয় |
-| Performance | Baseline | Express-এর চেয়ে উল্লেখযোগ্য দ্রুত | Underlying adapter-এর উপর নির্ভরশীল (~1–5% Nest overhead) |
+| Performance | Baseline | Express-এর চেয়ে উল্লেখযোগ্য দ্রুত | Underlying adapter-এর উপর নির্ভরশীল (raw adapter-এর তুলনায় সামান্য Nest overhead) |
 | Microservices/GraphQL/WebSocket | Manual integration | Manual integration | First-party module (`@nestjs/microservices`, `@nestjs/graphql`, `@nestjs/websockets`) |
 | শেখার খরচ | কম | কম-মাঝারি | বেশি |
 | উপযুক্ত | ছোট service, prototype | Performance-critical API | মাঝারি-বড় team, দীর্ঘজীবী product |
@@ -556,7 +561,7 @@ export class UserModule {}
 
 **Fastify বাছবেন যখন:**
 
-- **Throughput/latency আসল constraint:** Fastify-র fast JSON serialization (schema-based `fast-json-stringify`) এবং হালকা routing benchmark-এ Express-এর তুলনায় প্রায় ২× পর্যন্ত request/sec দিতে পারে। যে API প্রতি সেকেন্ডে হাজারো ছোট JSON response পাঠায়, সেখানে পার্থক্য বাস্তবে টের পাওয়া যায়।
+- **Throughput/latency আসল constraint:** Fastify-র fast JSON serialization (schema-based `fast-json-stringify`) এবং হালকা routing benchmark-এ Express-এর তুলনায় প্রায় 2× পর্যন্ত request/sec দিতে পারে। যে API প্রতি সেকেন্ডে হাজারো ছোট JSON response পাঠায়, সেখানে পার্থক্য বাস্তবে টের পাওয়া যায়।
 - **JSON-heavy, high-volume payload:** Serialization-ই যেখানে bottleneck, সেখানে Fastify-র schema-driven serializer সবচেয়ে বড় লাভ দেয়।
 - **Built-in schema validation চাই:** Fastify route-level JSON Schema দিয়ে validation ও serialization একসাথে করে।
 - **Modern plugin ecosystem গ্রহণযোগ্য:** `@fastify/helmet`, `@fastify/rate-limit`, `@fastify/multipart` ইত্যাদি দিয়েই চলবে।
@@ -566,7 +571,7 @@ export class UserModule {}
 
 - **Express-specific middleware-এর উপর নির্ভরতা আছে** — অনেক পুরনো/enterprise middleware শুধু Express-এর `(req, res, next)` signature ধরে লেখা।
 - **কোনো third-party NestJS package Express ধরে নেয়** — যেমন কিছু auth strategy, file upload helper, বা legacy `csurf`।
-- **Bottleneck HTTP layer নয়** — বাস্তব API-তে সময়ের বড় অংশ DB query ও external call-এ যায়; সেখানে adapter বদলে ২–৩% লাভ হয়, যা প্রায়ই migration cost-এর যোগ্য নয়।
+- **Bottleneck HTTP layer নয়** — বাস্তব API-তে সময়ের বড় অংশ DB query ও external call-এ যায়; সেখানে adapter বদলে 2–3% লাভ হয়, যা প্রায়ই migration cost-এর যোগ্য নয়।
 - **Team-এর Express-এ অভিজ্ঞতা বেশি এবং debugging সহজ রাখা দরকার।**
 
 **বাস্তব পরামর্শ:** আগে profile করুন। Adapter বদলানো সবচেয়ে সহজ optimization হলেও প্রায়ই সবচেয়ে কম প্রভাবশালী — index missing বা N+1 query ঠিক করলে সাধারণত অনেক বেশি লাভ হয়।
@@ -735,8 +740,8 @@ export class PaymentDispatcher {
 
 ```ts
 @Processor('emails')
-export class EmailProcessor {
-  constructor(private readonly moduleRef: ModuleRef) {}
+export class EmailProcessor extends WorkerHost {   // @nestjs/bullmq-এ WorkerHost extend করে process() implement করতে হয়
+  constructor(private readonly moduleRef: ModuleRef) { super(); }
 
   async process(job: Job) {
     const contextId = ContextIdFactory.create();
@@ -956,7 +961,7 @@ async function bootstrap() {
 
 **কখন এড়াবেন:**
 
-- HTTP traffic আর message consumption-এর scaling profile সম্পূর্ণ আলাদা হলে (একটাতে ১০ replica দরকার, অন্যটায় ২) — তখন আলাদা deployment ভালো, কারণ hybrid app-এ দুটো একসাথে scale করতে বাধ্য হবেন।
+- HTTP traffic আর message consumption-এর scaling profile সম্পূর্ণ আলাদা হলে (একটাতে 10 replica দরকার, অন্যটায় 2) — তখন আলাদা deployment ভালো, কারণ hybrid app-এ দুটো একসাথে scale করতে বাধ্য হবেন।
 - Message processing CPU-heavy হলে — সেটা HTTP request-এর latency-কে ক্ষতিগ্রস্ত করবে, কারণ একই event loop।
 - Fault isolation দরকার হলে — একই process মানে একটা memory leak বা crash দুটো responsibility-ই নামিয়ে দেয়।
 
@@ -989,7 +994,7 @@ import { join } from 'path';
       driver: ApolloDriver,
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),   // code-first
       sortSchema: true,
-      playground: process.env.NODE_ENV !== 'production',
+      playground: false,   // GraphQL Playground deprecated — dev-এ Apollo Sandbox: plugins: [ApolloServerPluginLandingPageLocalDefault()]
       context: ({ req }) => ({ req }),   // guard-এ req পাওয়ার জন্য জরুরি
     }),
     UserModule,
@@ -1064,7 +1069,7 @@ export class GqlAuthGuard extends AuthGuard('jwt') {
 |---|---|---|
 | Data fetching | Fixed response shape; over/under-fetching হয় | Client ঠিক যা চায় তাই পায় |
 | Round trip | একাধিক endpoint = একাধিক request | একটা request-এ nested data |
-| HTTP caching | URL-ভিত্তিক, CDN/browser cache সহজ | সব POST `/graphql` — CDN caching কঠিন, persisted query/response cache লাগে |
+| HTTP caching | URL-ভিত্তিক, CDN/browser cache সহজ | সাধারণত একটাই endpoint `/graphql`, বেশিরভাগ request POST — CDN caching কঠিন, persisted query/response cache লাগে |
 | Versioning | `/v1`, `/v2` — সোজা | Schema evolution + `@deprecated` field |
 | Error handling | HTTP status code (404, 400, 500) | সাধারণত `200 OK` + `errors[]` array |
 | File upload | সহজ (multipart) | Extra spec/library দরকার |
@@ -1088,7 +1093,7 @@ export class GqlAuthGuard extends AuthGuard('jwt') {
 
 ```ts
 // create-user.input.ts — REST এবং GraphQL দুই জায়গাতেই ব্যবহারযোগ্য একটাই class
-import { Field, InputType } from '@nestjs/graphql';
+import { Field, InputType, Int } from '@nestjs/graphql';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsInt, IsOptional, Min, MinLength } from 'class-validator';
 
@@ -1161,7 +1166,7 @@ nest g decorator current-user
 
 nest build                      # tsc দিয়ে production build (dist/)
 nest start                      # চালানো
-nest start --watch              # dev mode, hot reload
+nest start --watch              # dev mode, file save হলে auto-restart (HMR নয়)
 nest start --debug --watch      # debugger attach সহ
 nest info                       # Nest/Node/npm version ও package তালিকা (bug report-এ দরকারি)
 ```
@@ -1172,7 +1177,7 @@ nest info                       # Nest/Node/npm version ও package তালি
 - **Convention enforce করা:** File name (`users.service.ts`), class name (`UsersService`), folder structure, test file naming — সব CLI-র schematic দিয়ে একই থাকে, ফলে code review-তে "নাম কী হবে" নিয়ে আলোচনা লাগে না।
 - **Module wiring ভুল হওয়া কমে:** CLI নিজেই nearest module-এর `providers`/`controllers` array আপডেট করে — "provider register করতে ভুলে গেছি" জাতীয় error কমে যায়।
 - **Test file আগে থেকেই তৈরি:** প্রতিটা generated class-এর সাথে `.spec.ts` আসে, তাই test লেখা শুরু করার friction কম।
-- **Dev loop দ্রুত:** `nest start --watch` (এবং `--webpack` দিয়ে HMR) — save করলেই restart।
+- **Dev loop দ্রুত:** `nest start --watch` — save করলেই restart (আসল HMR-এর জন্য webpack HMR config + plugin আলাদা করে setup করতে হয়)।
 - **Monorepo ব্যবস্থাপনা:** `nest g app`, `nest g lib` দিয়ে multi-app workspace-এ path alias, tsconfig, build target সব CLI নিজে সেট করে দেয়।
 - **Dry run দিয়ে নিরাপত্তা:** `nest g resource users --dry-run` চালিয়ে আগে দেখে নেওয়া যায় কোন কোন file তৈরি/পরিবর্তন হবে।
 - **উপকারী flag:** `--no-spec` (test file ছাড়া), `--flat` (আলাদা folder ছাড়া), `--project app-name` (monorepo-তে নির্দিষ্ট app-এ generate)।
@@ -1184,7 +1189,7 @@ nest info                       # Nest/Node/npm version ও package তালি
 কেন custom schematic লিখবেন: আপনার organization-এর নিজস্ব pattern থাকলে (যেমন প্রতিটা feature-এ controller + service + repository + mapper + Swagger doc + i18n key একসাথে লাগে) — একবার schematic লিখে পুরো team-এর জন্য `nest g my-feature orders` বানিয়ে ফেলা যায়।
 
 ```bash
-# ১. schematic project scaffold
+# 1. schematic project scaffold
 npm i -g @angular-devkit/schematics-cli
 schematics blank --name=my-nest-schematics
 cd my-nest-schematics
@@ -1232,16 +1237,16 @@ export function feature(options: FeatureOptions): Rule {
 }
 ```
 
-```
+```text
 src/feature/files/
-├── __dasherize@name__.controller.ts.template
-├── __dasherize@name__.service.ts.template
-├── __dasherize@name__.repository.ts.template
-└── __dasherize@name__.module.ts.template
+├── __name@dasherize__.controller.ts.template
+├── __name@dasherize__.service.ts.template
+├── __name@dasherize__.repository.ts.template
+└── __name@dasherize__.module.ts.template
 ```
 
 ```ts
-// __dasherize@name__.service.ts.template
+// __name@dasherize__.service.ts.template
 import { Injectable } from '@nestjs/common';
 import { <%= classify(name) %>Repository } from './<%= dasherize(name) %>.repository';
 
@@ -1252,11 +1257,11 @@ export class <%= classify(name) %>Service {
 ```
 
 ```bash
-# ২. build ও লোকাল ব্যবহার
+# 2. build ও লোকাল ব্যবহার
 npm run build
 nest g -c /absolute/path/to/my-nest-schematics feature orders
 
-# ৩. npm-এ publish করলে পুরো team ব্যবহার করতে পারবে
+# 3. npm-এ publish করলে পুরো team ব্যবহার করতে পারবে
 nest g -c @my-org/nest-schematics feature orders
 ```
 
@@ -1283,7 +1288,7 @@ CLI তখন দুইটা প্রশ্ন করে:
 
 যা তৈরি হয় (REST বেছে নিলে):
 
-```
+```text
 src/users/
 ├── dto/
 │   ├── create-user.dto.ts
@@ -1375,9 +1380,10 @@ nest g lib auth
 // nest-cli.json (সরলীকৃত)
 {
   "monorepo": true,
-  "root": "apps/api-gateway",
-  "sourceRoot": "apps/api-gateway/src",
+  "root": "apps/my-workspace",            // nest new-এর original app — default project থাকে
+  "sourceRoot": "apps/my-workspace/src",
   "projects": {
+    "my-workspace":   { "type": "application", "root": "apps/my-workspace" },
     "api-gateway":    { "type": "application", "root": "apps/api-gateway" },
     "orders-service": { "type": "application", "root": "apps/orders-service" },
     "shared":         { "type": "library", "root": "libs/shared", "prefix": "libs" }
@@ -1385,9 +1391,10 @@ nest g lib auth
 }
 ```
 
-```
+```text
 my-workspace/
 ├── apps/
+│   ├── my-workspace/    // original app, monorepo-তে convert হওয়ার সময় এখানে move হয়
 │   ├── api-gateway/
 │   ├── orders-service/
 │   └── billing-service/

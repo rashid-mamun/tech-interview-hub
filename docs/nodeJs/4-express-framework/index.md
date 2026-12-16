@@ -3,19 +3,19 @@ sidebar_position: 1
 title: 'Express Framework'
 ---
 
-## 1.What is the difference between `req.params`, `req.query`, and `req.body`?
+## 50. What is the difference between `req.params`, `req.query`, and `req.body`?
 | | Source | উদাহরণ |
 |---|---|---|
 | `req.params` | URL path `:id` | `GET /users/123` → `{id: "123"}` |
 | `req.query` | URL query string | `GET /users?page=2` → `{page: "2"}` |
-| `req.body` | Request body (POST/PUT) | JSON body parse করা |
+| `req.body` | Request body (POST/PUT) | JSON body parse করা (`express.json()` middleware লাগবে, না হলে `undefined`) |
 
 
 ---
 
-## 2.Optional route parameter কীভাবে define করবে?
+## 51. Optional route parameter কীভাবে define করবেন?
 
-Route path-এ `{}` (braces) দিয়ে অংশটুকু wrap করলে সেটা optional হয়ে যায়:
+Express 5-এ route path-এ `{}` (braces) দিয়ে অংশটুকু wrap করলে সেটা optional হয়ে যায় (Express 4-এ syntax ছিল `/users/:id?`):
 
 ```js
 app.get('/users{/:id}', (req, res) => {
@@ -31,7 +31,7 @@ app.get('/users{/:id}', (req, res) => {
 
 ---
 
-## 3.Middleware কী Express-এ?
+## 52. Middleware কী Express-এ?
 
 Middleware হলো এমন function যেটা request আর response-এর মাঝখানে বসে কাজ করে। প্রতিটা middleware তিনটা জিনিস পায়: `req`, `res`, এবং `next`. কাজ শেষে হয় `next()` call করে পরের middleware-এ যায়, নয়তো `res.send()` দিয়ে response শেষ করে দেয়।
 
@@ -40,7 +40,7 @@ Middleware দিয়ে করা যায়: authentication check, logging
 ```js
 const logger = (req, res, next) => {
   console.log(`${req.method} ${req.url}`);
-  next(); // পরের middleware-এ যাও
+  next(); // পরের middleware-এ যান
 };
 
 app.use(logger);
@@ -48,7 +48,7 @@ app.use(logger);
 
 ---
 
-## 4.Application-level বনাম Router-level middleware
+## 53. Application-level বনাম Router-level middleware
 
 **Application-level middleware** পুরো app-এ apply হয়, `app.use()` দিয়ে register করা হয়। সব route-এর জন্য run করে।
 
@@ -66,7 +66,7 @@ app.use('/api', router);
 
 Request flow-টা সংক্ষেপে এভাবে বোঝা যায়:
 
-```
+```text
 Request
   → Application-level middleware (app.use করা সব middleware, সব route-এর জন্য)
   → Router-level middleware (শুধু matched router-এর জন্য, যেমন router.use)
@@ -76,7 +76,7 @@ Request
 
 ---
 
-## 5.`next()` call না করলে কী হয়?
+## 54. `next()` call না করলে কী হয়?
 
 Request সেখানেই আটকে যাবে। Response কখনো client-এ পৌঁছাবে না, browser timeout করবে। এটা একটা খুব common bug।
 
@@ -94,9 +94,9 @@ app.get('/', (req, res) => {
 
 ---
 
-## 6.Async route handler-এ error কীভাবে catch হয়?
+## 55. Async route handler-এ error কীভাবে catch হয়?
 
-Async route handler বা middleware কোনো Promise reject করলে বা `throw` করলে, Express নিজে থেকেই সেটাকে ধরে error-handling middleware-এ পাঠিয়ে দেয় — এর জন্য আলাদা কোনো package বা manual `try/catch` লাগে না।
+Express 5-এ async route handler বা middleware কোনো Promise reject করলে বা `throw` করলে, Express নিজে থেকেই সেটাকে ধরে error-handling middleware-এ পাঠিয়ে দেয় — এর জন্য আলাদা কোনো package বা manual `try/catch` লাগে না। (Express 4-এ এটা হয় না — `try/catch` + `next(err)` বা `express-async-errors` লাগে, না হলে unhandled rejection-এ process crash করে।)
 
 ```js
 app.get('/user', async (req, res) => {
@@ -110,7 +110,7 @@ app.use((err, req, res, next) => {
 });
 ```
 
-`try/catch` তখনই দরকার যখন error-টা নিজে handle করে ভিন্ন কিছু করতে চাও (যেমন custom message দেওয়া, retry করা, বা নির্দিষ্ট error type অনুযায়ী আলাদা response দেওয়া):
+`try/catch` তখনই দরকার যখন error-টা নিজে handle করে ভিন্ন কিছু করতে চান (যেমন custom message দেওয়া, retry করা, বা নির্দিষ্ট error type অনুযায়ী আলাদা response দেওয়া):
 
 ```js
 app.get('/user', async (req, res, next) => {
@@ -121,14 +121,14 @@ app.get('/user', async (req, res, next) => {
     }
     res.json(user);
   } catch (err) {
-    next(err); // চাইলে এখানেও Express নিজেই ধরে নিত
+    next(err); // Express 5-এ চাইলে এখানেও Express নিজেই ধরে নিত
   }
 });
 ```
 
 ---
 
-## 7.Memory vs Disk vs Cloud (S3) — file upload storage
+## 56. Memory vs Disk vs Cloud (S3) — file upload storage
 
 তিনটা approach-এর আলাদা আলাদা trade-off আছে:
 

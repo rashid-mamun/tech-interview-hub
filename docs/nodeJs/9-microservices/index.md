@@ -5,7 +5,7 @@ title: 'Node.js Microservices'
 
 
 
-## 81. How do you implement microservices in Node.js?
+## 87. How do you implement microservices in Node.js?
 
 Node.js-এ microservices implement করার জন্য প্রতিটি service-কে আলাদা আলাদা process হিসেবে তৈরি করতে হয়, যেখানে প্রতিটির নিজস্ব codebase, database এবং deployment pipeline থাকে।
 
@@ -55,7 +55,7 @@ Microservices-এর মধ্যে communication দুই ধরনের হ
 
 **Boundary নির্ধারণের উপায়:** **Domain-Driven Design (DDD)**-এর **Bounded Context** concept ব্যবহার করে প্রতিটি microservice-এর boundary নির্ধারণ করা হয়। একটি Bounded Context মানে হলো একটি নির্দিষ্ট business domain যেখানে নির্দিষ্ট কিছু terms এবং rules প্রযোজ্য।
 
-## 82. What is a message broker, and how do you use it in Node.js?
+## 88. What is a message broker, and how do you use it in Node.js?
 
 **Message Broker** হলো একটি middleware software যা বিভিন্ন application বা microservice-এর মধ্যে message আদান-প্রদান পরিচালনা করে। এটি **producer** (যে message পাঠায়) এবং **consumer** (যে message গ্রহণ করে) — এই দুইয়ের মধ্যে intermediary হিসেবে কাজ করে, ফলে তারা একে অপরের সম্পর্কে সরাসরি জানার দরকার হয় না।
 
@@ -104,9 +104,9 @@ async function consumeMessages(queue) {
 
       try {
         await processOrder(content); // actual business logic
-        channel.ack(msg); // সফল হলে acknowledge করো
+        channel.ack(msg); // সফল হলে acknowledge করুন
       } catch (error) {
-        channel.nack(msg, false, true); // ব্যর্থ হলে requeue করো
+        channel.nack(msg, false, true); // ব্যর্থ হলে requeue করুন
       }
     }
   });
@@ -150,7 +150,7 @@ async function setupExchange() {
 
 **Kafka:**
 
-Kafka একটি **distributed event streaming platform**। এটি **pull-based** — consumer নিজে broker থেকে message টেনে নেয়। Message consume হওয়ার পরেও delete হয় না, বরং configured সময় পর্যন্ত (যেমন ৭ দিন) disk-এ থাকে। এই কারণে পুরনো events replay করা সম্ভব।
+Kafka একটি **distributed event streaming platform**। এটি **pull-based** — consumer নিজে broker থেকে message টেনে নেয়। Message consume হওয়ার পরেও delete হয় না, বরং configured সময় পর্যন্ত (যেমন 7 দিন) disk-এ থাকে। এই কারণে পুরনো events replay করা সম্ভব।
 
 ```javascript
 // Kafka-তে producer
@@ -221,7 +221,7 @@ async function startConsumer() {
 async function processPayment(message) {
   const { messageId, orderId, amount } = message;
 
-  // database-এ check করো এই messageId আগে process হয়েছে কিনা
+  // database-এ check করুন এই messageId আগে process হয়েছে কিনা
   const alreadyProcessed = await db.query(
     'SELECT id FROM processed_messages WHERE message_id = $1',
     [messageId]
@@ -229,7 +229,7 @@ async function processPayment(message) {
 
   if (alreadyProcessed.rows.length > 0) {
     console.log(`Message ${messageId} already processed. Skipping.`);
-    return; // duplicate — skip করো
+    return; // duplicate — skip করুন
   }
 
   // Transaction-এর মধ্যে payment process এবং record insert — atomically
@@ -253,6 +253,7 @@ async function processPayment(message) {
 ```javascript
 const redis = require('redis');
 const client = redis.createClient();
+client.connect(); // node-redis v4+-এ command-এর আগে connect করতে হয়
 
 async function idempotentConsumer(channel, msg) {
   const message = JSON.parse(msg.content.toString());
@@ -267,7 +268,7 @@ async function idempotentConsumer(channel, msg) {
 
   if (!isNew) {
     console.log(`Duplicate message detected: ${messageId}`);
-    channel.ack(msg); // acknowledge করো কিন্তু process করো না
+    channel.ack(msg); // acknowledge করুন কিন্তু process করবেন না
     return;
   }
 
@@ -275,7 +276,7 @@ async function idempotentConsumer(channel, msg) {
     await processOrder(message);
     channel.ack(msg);
   } catch (error) {
-    // processing ব্যর্থ হলে Redis key delete করো যাতে retry হতে পারে
+    // processing ব্যর্থ হলে Redis key delete করুন যাতে retry হতে পারে
     await client.del(`processed:${messageId}`);
     channel.nack(msg, false, true);
   }
@@ -312,7 +313,7 @@ async function sendWithTransaction(event) {
 
 **মূল নীতি:** At-least-once delivery-তে duplicate আসবেই — এটি prevent করা যায় না। তাই consumer-কে সবসময় idempotent হতে হবে। Database transaction বা Redis lock দিয়ে নিশ্চিত করতে হবে যে একই messageId দুইবার process না হয়।
 
-## 83. How do you handle service discovery in Node.js microservices?
+## 89. How do you handle service discovery in Node.js microservices?
 
 **Service Discovery** হলো সেই mechanism যার মাধ্যমে একটি microservice অন্য microservice-এর network location (host এবং port) dynamically খুঁজে পায়। Static IP বা hardcoded URL ব্যবহার না করে services runtime-এ একে অপরকে discover করে।
 
@@ -326,7 +327,8 @@ async function sendWithTransaction(event) {
 
 ```javascript
 // service-registry.js — Consul-এ service register করা
-const consul = require('consul')();
+const Consul = require('consul'); // consul v1+ — class, promise-based API
+const consul = new Consul();
 
 async function registerService(serviceName, port) {
   await consul.agent.service.register({
@@ -336,9 +338,9 @@ async function registerService(serviceName, port) {
     port: port,
     check: {
       http: `http://localhost:${port}/health`, // health check endpoint
-      interval: '10s',  // প্রতি ১০ সেকেন্ডে check করবে
+      interval: '10s',  // প্রতি 10 সেকেন্ডে check করবে
       timeout: '5s',
-      deregistercriticalserviceafter: '30s', // ৩০ সেকেন্ড unhealthy থাকলে deregister
+      deregistercriticalserviceafter: '1m', // 1 মিনিট unhealthy থাকলে deregister (Consul-এ minimum 1m)
     },
   });
 
@@ -354,7 +356,8 @@ process.on('SIGINT', async () => {
 
 ```javascript
 // service-discovery.js — অন্য service-এর address খোঁজা
-const consul = require('consul')();
+const Consul = require('consul');
+const consul = new Consul();
 
 async function discoverService(serviceName) {
   const services = await consul.health.service({
@@ -437,9 +440,9 @@ async function createResilientClient(serviceName) {
       return response.json();
     },
     {
-      timeout: 3000,         // ৩ সেকেন্ডের বেশি হলে fail
-      errorThresholdPercentage: 50, // ৫০% error হলে circuit open হবে
-      resetTimeout: 10000,   // ১০ সেকেন্ড পর আবার try করবে
+      timeout: 3000,         // 3 সেকেন্ডের বেশি হলে fail
+      errorThresholdPercentage: 50, // 50% error হলে circuit open হবে
+      resetTimeout: 10000,   // 10 সেকেন্ড পর আবার try করবে
     }
   );
 
@@ -479,7 +482,7 @@ class ServiceClient {
   async getInstances() {
     const now = Date.now();
 
-    // cache ৩০ সেকেন্ড পর্যন্ত valid — প্রতি request-এ registry call নয়
+    // cache 30 সেকেন্ড পর্যন্ত valid — প্রতি request-এ registry call নয়
     if (now < this.cacheExpiry && this.cachedInstances.length > 0) {
       return this.cachedInstances;
     }
@@ -492,7 +495,7 @@ class ServiceClient {
     this.cachedInstances = services.map(s =>
       `http://${s.Service.Address}:${s.Service.Port}`
     );
-    this.cacheExpiry = now + 30000; // ৩০ সেকেন্ড cache
+    this.cacheExpiry = now + 30000; // 30 সেকেন্ড cache
 
     return this.cachedInstances;
   }
@@ -562,7 +565,7 @@ async function gatewayHandler(req, res) {
 
 **কোনটি বেছে নেবেন:** Node.js microservices যদি Kubernetes-এ run করে, তাহলে server-side discovery (Kubernetes Service + Ingress) সবচেয়ে সহজ এবং recommended। Kubernetes-এর বাইরে নিজস্ব infrastructure-এ হলে Consul দিয়ে client-side discovery ভালো কাজ করে।
 
-## 84. What is an API Gateway, and how do you implement it in Node.js?
+## 90. What is an API Gateway, and how do you implement it in Node.js?
 
 
 **API Gateway** হলো microservices architecture-এর একটি single entry point যা সব client request গ্রহণ করে এবং উপযুক্ত microservice-এ forward করে। Client সরাসরি কোনো microservice-এর সাথে কথা বলে না — সব communication API Gateway-এর মাধ্যমে হয়।
@@ -580,7 +583,7 @@ const jwt = require('jsonwebtoken');
 
 const app = express();
 
-// ১. Rate Limiting — প্রতি IP থেকে প্রতি ১৫ মিনিটে সর্বোচ্চ ১০০ request
+// ১. Rate Limiting — প্রতি IP থেকে প্রতি 15 মিনিটে সর্বোচ্চ 100 request
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
@@ -597,7 +600,7 @@ function authenticate(req, res, next) {
   }
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] }); // algorithm pin করা
     next();
   } catch {
     res.status(401).json({ error: 'Invalid token' });
@@ -653,7 +656,8 @@ routes.forEach(({ path, target, auth }) => {
     createProxyMiddleware({
       target,
       changeOrigin: true,
-      pathRewrite: { [`^${path}`]: '' }, // /api/users/123 → /123
+      // http-proxy-middleware v3-এ app.use(path, ...) নিজেই mount path strip করে: /api/users/123 → /123
+      // (তাই আলাদা pathRewrite লাগে না)
       on: {
         proxyReq: (proxyReq, req) => {
           // downstream service-কে user info পাঠানো header-এ
@@ -683,7 +687,7 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
   const userId = req.user.id;
 
   try {
-    // সব request parallel-এ পাঠাও — sequential নয়
+    // সব request parallel-এ পাঠান — sequential নয়
     const [user, orders, notifications] = await Promise.allSettled([
       fetch(`http://user-service:3001/users/${userId}`).then(r => r.json()),
       fetch(`http://order-service:3002/orders?userId=${userId}`).then(r => r.json()),
@@ -705,8 +709,10 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
 **Caching layer Gateway-এ:**
 
 ```javascript
+const { createProxyMiddleware, responseInterceptor } = require('http-proxy-middleware');
 const redis = require('redis');
 const client = redis.createClient();
+client.connect(); // node-redis v4+-এ command-এর আগে connect করতে হয়
 
 function cacheMiddleware(ttl = 60) {
   return async (req, res, next) => {
@@ -721,21 +727,30 @@ function cacheMiddleware(ttl = 60) {
       return res.json(JSON.parse(cached));
     }
 
-    // original res.json intercept করে cache-এ save করা
-    const originalJson = res.json.bind(res);
-    res.json = async (data) => {
-      await client.setEx(cacheKey, ttl, JSON.stringify(data));
-      res.setHeader('X-Cache', 'MISS');
-      return originalJson(data);
-    };
-
+    // নোট: proxy response stream করে পাঠায়, res.json() call হয় না —
+    // তাই res.json override করে cache হবে না; proxy-র response intercept করতে হবে
+    req.cacheKey = cacheKey;
+    req.cacheTtl = ttl;
     next();
   };
 }
 
-// product list ৫ মিনিট cache করো
+// product list 5 মিনিট cache করুন
 app.use('/api/products', cacheMiddleware(300),
-  createProxyMiddleware({ target: 'http://product-service:3003', changeOrigin: true })
+  createProxyMiddleware({
+    target: 'http://product-service:3003',
+    changeOrigin: true,
+    selfHandleResponse: true, // responseInterceptor-এর জন্য দরকার
+    on: {
+      proxyRes: responseInterceptor(async (buffer, proxyRes, req, res) => {
+        if (req.cacheKey && proxyRes.statusCode === 200) {
+          await client.setEx(req.cacheKey, req.cacheTtl, buffer.toString('utf8'));
+          res.setHeader('X-Cache', 'MISS');
+        }
+        return buffer; // client-এ unchanged response যাবে
+      }),
+    },
+  })
 );
 ```
 ### What is the BFF (Backend for Frontend) pattern?
@@ -769,7 +784,7 @@ app.get('/mobile/products', async (req, res) => {
 app.get('/mobile/user/:id', async (req, res) => {
   const user = await fetch(`http://user-service:3001/users/${req.params.id}`).then(r => r.json());
 
-  res.setHeader('Cache-Control', 'max-age=300'); // ৫ মিনিট cache
+  res.setHeader('Cache-Control', 'max-age=300'); // 5 মিনিট cache
   res.json({
     id: user.id,
     name: user.name,
@@ -830,7 +845,7 @@ app.listen(3011, () => console.log('Web BFF running on port 3011'));
 
 **BFF-এর সাথে API Gateway একসাথে ব্যবহার:**
 
-```
+```text
 Client Layer:
   Mobile App  ──→  Mobile BFF (:3010)  ──┐
   Web App     ──→  Web BFF (:3011)     ──┤──→  API Gateway  ──→  Microservices
@@ -853,7 +868,7 @@ const bffRoutes = [
 
 BFF তখনই ব্যবহার করা উচিত যখন আপনার কাছে clearly আলাদা client types আছে যাদের data requirement significantly ভিন্ন। প্রতিটি BFF তার নিজের frontend team manage করতে পারে — mobile team mobile BFF নিয়ন্ত্রণ করে, web team web BFF নিয়ন্ত্রণ করে। এতে teams একে অপরের উপর dependent থাকে না এবং independently deploy করতে পারে। তবে মনে রাখতে হবে BFF মানে আরেকটি layer, আরেকটি service maintain করা — তাই ছোট project-এ এটি অতিরিক্ত complexity যোগ করতে পারে।
 
-## 86. What is the circuit breaker pattern and how do you implement it in Node.js?
+## 91. What is the circuit breaker pattern and how do you implement it in Node.js?
 **Circuit Breaker** হলো একটি design pattern যা একটি failing service-এ বারবার request পাঠানো বন্ধ করে। Real-world electrical circuit breaker-এর মতোই কাজ করে — যখন কোনো service বারবার fail করে, circuit "open" হয়ে যায় এবং সেই service-এ নতুন request পাঠানো বন্ধ করে দেয়। এতে failing service recovery-র সময় পায় এবং caller service অপ্রয়োজনীয় timeout-এর জন্য অপেক্ষা করে resource নষ্ট করে না।
 
 **তিনটি state:**
@@ -877,18 +892,18 @@ class CircuitBreaker {
     // configuration
     this.failureThreshold = options.failureThreshold || 5;
     this.successThreshold = options.successThreshold || 2;
-    this.timeout = options.timeout || 10000;     // ১০ সেকেন্ড পর half-open
+    this.timeout = options.timeout || 10000;     // 10 সেকেন্ড পর half-open
     this.requestTimeout = options.requestTimeout || 3000; // request timeout
   }
 
   async call(...args) {
     if (this.state === 'OPEN') {
-      // timeout পার হলে half-open-এ যাও
+      // timeout পার হলে half-open-এ যান
       if (Date.now() - this.lastFailureTime >= this.timeout) {
         this.state = 'HALF_OPEN';
         console.log('Circuit: OPEN → HALF_OPEN, testing service...');
       } else {
-        // এখনো open — fallback দাও, service-এ যেও না
+        // এখনো open — fallback দিন, service-এ যাবেন না
         throw new Error(`Circuit is OPEN for ${this.fn.name}. Service unavailable.`);
       }
     }
@@ -972,10 +987,10 @@ async function callPaymentService(orderId, amount) {
 
 // Circuit Breaker দিয়ে wrap করা
 const paymentBreaker = new CircuitBreaker(callPaymentService, {
-  timeout: 3000,                  // ৩ সেকেন্ডের বেশি হলে failure
-  errorThresholdPercentage: 50,   // ৫০% error rate হলে open
-  resetTimeout: 15000,            // ১৫ সেকেন্ড পর half-open
-  volumeThreshold: 5,             // minimum ৫টি request-এর পরেই circuit open হবে
+  timeout: 3000,                  // 3 সেকেন্ডের বেশি হলে failure
+  errorThresholdPercentage: 50,   // 50% error rate হলে open
+  resetTimeout: 15000,            // 15 সেকেন্ড পর half-open
+  volumeThreshold: 5,             // minimum 5টি request-এর পরেই circuit open হবে
 });
 
 // Fallback — circuit open থাকলে এটি চলবে
@@ -1020,7 +1035,7 @@ app.get('/health/circuit', (req, res) => {
 ---
 
 
-## 87. How do you implement gRPC in Node.js?
+## 92. How do you implement gRPC in Node.js?
 **gRPC** হলো Google-এর তৈরি একটি high-performance RPC (Remote Procedure Call) framework যা **Protocol Buffers (protobuf)** ব্যবহার করে data serialize করে। REST-এর তুলনায় অনেক দ্রুত কারণ data JSON-এর মতো text format-এ নয়, binary format-এ পাঠানো হয়। Internal microservice-to-microservice communication-এর জন্য এটি আদর্শ।
 
 **Step 1: Proto file define করা:**
@@ -1144,37 +1159,38 @@ function getOrderUpdates(call) {
 }
 
 // ৩. Client Streaming — client একাধিক request পাঠাবে, server একটি response দেবে
-function bulkCreateOrders(call, callback) {
+// নোট: async 'data' handler ব্যবহার করলে pending DB call শেষ হওয়ার আগেই 'end' fire করে —
+// তাই for await দিয়ে একটা একটা করে process করা হয়েছে
+async function bulkCreateOrders(call, callback) {
   const createdIds = [];
   const failedItems = [];
 
-  call.on('data', async (orderRequest) => {
+  for await (const orderRequest of call) {
     try {
       const newOrder = await db.createOrder(orderRequest);
       createdIds.push(newOrder.id);
     } catch {
       failedItems.push(orderRequest.user_id);
     }
-  });
+  }
 
-  call.on('end', () => {
-    callback(null, {
-      total_created: createdIds.length,
-      order_ids: createdIds,
-      failed_items: failedItems,
-    });
+  // stream শেষ এবং সব DB call সম্পন্ন — এখন response
+  callback(null, {
+    total_created: createdIds.length,
+    order_ids: createdIds,
+    failed_items: failedItems,
   });
 }
 
 // ৪. Bidirectional Streaming — উভয় দিকেই stream
-function trackOrders(call) {
-  call.on('data', async (request) => {
+async function trackOrders(call) {
+  for await (const request of call) {
     // client যতবার request পাঠাবে, server ততবার update দেবে
     const updates = await getLatestUpdates(request.order_id);
     updates.forEach(update => call.write(update));
-  });
+  }
 
-  call.on('end', () => call.end());
+  call.end(); // সব write শেষ হওয়ার পরেই end — write-after-end হবে না
 }
 
 // Server তৈরি এবং চালু করা
@@ -1283,7 +1299,7 @@ function trackMultipleOrders(orderIds) {
 ```
 
 ### What are the four types of gRPC communication?
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │              gRPC Communication Types                   │
 ├──────────────────┬──────────────────────────────────────┤
@@ -1307,7 +1323,7 @@ function trackMultipleOrders(orderIds) {
 └──────────────────┴──────────────────────────────────────┘
 ```
 
-**১. Unary RPC** — সবচেয়ে সহজ। একটি request পাঠাও, একটি response পাও। Traditional REST call-এর মতোই। User fetch করা, order create করার মতো standard operation-এর জন্য।
+**১. Unary RPC** — সবচেয়ে সহজ। একটি request পাঠান, একটি response পান। Traditional REST call-এর মতোই। User fetch করা, order create করার মতো standard operation-এর জন্য।
 
 **২. Server Streaming RPC** — Client একটি request পাঠায়, server একাধিক response stream করে পাঠায় যতক্ষণ data আছে। Real-time stock price, order status updates, বা large dataset download-এর জন্য উপযুক্ত।
 
@@ -1315,8 +1331,8 @@ function trackMultipleOrders(orderIds) {
 
 **৪. Bidirectional Streaming RPC** — Client এবং server উভয়েই একসাথে স্বাধীনভাবে stream করতে পারে। Real-time chat, collaborative editing, বা live game state synchronization-এর মতো fully interactive use case-এর জন্য।
 
-## 88. How do you handle distributed transactions in Node.js microservices?
-**Distributed Transaction** হলো এমন একটি operation যা একাধিক microservice-এ data পরিবর্তন করে এবং সবগুলো পরিবর্তন হয় একসাথে সফল হবে, নয়তো একসাথে rollback হবে। একটি single database-এ ACID transaction সহজ, কিন্তু প্রতিটি microservice-এর আলাদা database থাকায় traditional two-phase commit কার্যকর নয়।
+## 93. How do you handle distributed transactions in Node.js microservices?
+**Distributed Transaction** হলো এমন একটি operation যা একাধিক microservice-এ data পরিবর্তন করে এবং সবগুলো পরিবর্তন হয় একসাথে সফল হবে, নয়তো একসাথে rollback হবে। একটি single database-এ ACID transaction সহজ, কিন্তু প্রতিটি microservice-এর আলাদা database থাকায় traditional two-phase commit (2PC) বাস্তবে উপযুক্ত নয় — এটি blocking (coordinator fail করলে সবাই lock ধরে আটকে থাকে), availability কমায় এবং ভিন্ন ভিন্ন database/broker প্রায়ই 2PC support করে না।
 
 **সমস্যাটা কোথায়:** Order place করার সময় order-service-এ order save হলো, payment-service-এ payment deduct হলো, কিন্তু inventory-service-এ stock কমানোর সময় error হলো — এই অবস্থায় কীভাবে সব rollback করবেন?
 ### What is the SAGA pattern?
@@ -1331,14 +1347,14 @@ function trackMultipleOrders(orderIds) {
 const { publishEvent, subscribeToEvent } = require('./event-bus');
 
 async function createOrder(orderData) {
-  // Step 1: Order create করো "pending" state-এ
+  // Step 1: Order create করুন "pending" state-এ
   const order = await db.orders.create({
     ...orderData,
     status: 'PENDING',
     sagaId: generateId(), // পুরো saga track করার জন্য
   });
 
-  // Payment service-কে জানাও
+  // Payment service-কে জানান
   await publishEvent('order.created', {
     sagaId: order.sagaId,
     orderId: order.id,
@@ -1357,7 +1373,7 @@ subscribeToEvent('payment.completed', async (event) => {
     { status: 'PAYMENT_DONE' }
   );
 
-  // Inventory service-কে জানাও
+  // Inventory service-কে জানান
   await publishEvent('reserve.inventory', {
     sagaId: event.sagaId,
     orderId: event.orderId,
@@ -1374,9 +1390,9 @@ subscribeToEvent('inventory.reserved', async (event) => {
   await publishEvent('order.confirmed', { sagaId: event.sagaId });
 });
 
-// Payment fail হলে — compensate করো
+// Payment fail হলে — compensate করুন
 subscribeToEvent('payment.failed', async (event) => {
-  // Compensating transaction: order cancel করো
+  // Compensating transaction: order cancel করুন
   await db.orders.update(
     { sagaId: event.sagaId },
     { status: 'CANCELLED', cancelReason: event.reason }
@@ -1384,13 +1400,13 @@ subscribeToEvent('payment.failed', async (event) => {
   await publishEvent('order.cancelled', { sagaId: event.sagaId });
 });
 
-// Inventory fail হলে — payment refund করো
+// Inventory fail হলে — payment refund করুন
 subscribeToEvent('inventory.failed', async (event) => {
   await db.orders.update(
     { sagaId: event.sagaId },
     { status: 'CANCELLED' }
   );
-  // Payment-কে refund করতে বলো
+  // Payment-কে refund করতে বলুন
   await publishEvent('payment.refund', {
     sagaId: event.sagaId,
     orderId: event.orderId,
@@ -1459,7 +1475,7 @@ class OrderSagaOrchestrator {
 
     } catch (error) {
       console.error(`SAGA ${this.sagaId} failed at step:`, error.message);
-      await this.compensate(); // rollback করো
+      await this.compensate(); // rollback করুন
       return { success: false, error: error.message };
     }
   }
@@ -1468,14 +1484,14 @@ class OrderSagaOrchestrator {
     this.state = 'COMPENSATING';
     console.log(`Starting compensation for SAGA ${this.sagaId}`);
 
-    // সম্পন্ন steps উল্টো order-এ undo করো
+    // সম্পন্ন steps উল্টো order-এ undo করুন
     const stepsToUndo = [...this.completedSteps].reverse();
 
     for (const { step, data } of stepsToUndo) {
       try {
         await this.executeCompensation(step, data);
       } catch (err) {
-        // compensation fail হলেও চালিয়ে যাও — log করো
+        // compensation fail হলেও চালিয়ে যান — log করুন
         console.error(`Compensation failed for step ${step}:`, err.message);
         await this.saveCompensationFailure(step, err);
       }
@@ -1550,7 +1566,7 @@ app.post('/checkout', async (req, res) => {
 
 ---
 
-## 89. How do you implement event-driven architecture in Node.js?
+## 94. How do you implement event-driven architecture in Node.js?
 **Event-Driven Architecture (EDA)** হলো একটি design pattern যেখানে services সরাসরি একে অপরকে call না করে **events** publish এবং consume করে communicate করে। এতে services loosely coupled থাকে।
 
 ```javascript
@@ -1605,7 +1621,7 @@ class EventBus {
           await handler(event);
         } catch (error) {
           console.error(`Handler failed for event ${event.id}:`, error);
-          // Dead Letter Queue-এ পাঠাও
+          // Dead Letter Queue-এ পাঠান
           await this.publishToDLQ(event, error);
         }
       },
@@ -1705,8 +1721,12 @@ class OrderCommandHandler {
         totalAmount: this.calculateTotal(command.items),
       });
 
-      // Read model update করতে event publish করো
-      await eventBus.publish('order.created', { orderId: order.id, ...command });
+      // Read model update করতে event publish করুন
+      await eventBus.publish('order.created', {
+        orderId: order.id,
+        ...command,
+        totalAmount: order.totalAmount, // read model-এর জন্য দরকার
+      });
 
       return order.id;
     }
@@ -1788,7 +1808,7 @@ app.get('/users/:userId/orders', async (req, res) => {
 
 ---
 
-## 90. How do you secure inter-service communication in Node.js microservices?
+## 95. How do you secure inter-service communication in Node.js microservices?
 **Inter-service communication** secure করার মানে হলো নিশ্চিত করা যে একটি service অন্য service-এর সাথে কথা বলার সময় সেই communication encrypted, authenticated এবং authorized।
 
 **১. Mutual TLS (mTLS) — উভয় service পরস্পরকে authenticate করে:**
@@ -1868,7 +1888,7 @@ class ServiceAuthManager {
     const cacheKey = `token:${targetService}`;
     const cached = this.tokenCache.get(cacheKey);
 
-    // Cached token এখনো valid কিনা check (৫ মিনিট buffer)
+    // Cached token এখনো valid কিনা check (5 মিনিট buffer)
     if (cached && cached.expiresAt > Date.now() + 300000) {
       return cached.token;
     }
@@ -1878,7 +1898,7 @@ class ServiceAuthManager {
         iss: this.serviceName,   // issuer — কে পাঠাচ্ছে
         aud: targetService,       // audience — কার জন্য
         iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 3600, // ১ ঘন্টা valid
+        exp: Math.floor(Date.now() / 1000) + 3600, // 1 ঘন্টা valid
         scope: ['service:read', 'service:write'],
       },
       this.privateKey,
@@ -1975,7 +1995,7 @@ class SecretManager {
     const response = await secretsClient.send(command);
     const secret = JSON.parse(response.SecretString);
 
-    // ৫ মিনিট cache করো
+    // 5 মিনিট cache করুন
     this.cache.set(secretName, secret);
     setTimeout(() => this.cache.delete(secretName), 300000);
 
@@ -1989,7 +2009,7 @@ async function initializeApp() {
   const dbCredentials = await secrets.getSecret('prod/payment-service/db');
   const jwtKeys = await secrets.getSecret('prod/payment-service/jwt');
 
-  // এখন credentials ব্যবহার করো
+  // এখন credentials ব্যবহার করুন
   const dbConnection = await createDbConnection(dbCredentials);
   return { dbConnection, jwtKeys };
 }
@@ -2034,10 +2054,18 @@ function signRequest(payload, secret) {
 function verifyRequestSignature(req, secret) {
   const { 'x-timestamp': timestamp, 'x-signature': signature } = req.headers;
 
-  // Replay attack prevent করা — ৫ মিনিটের পুরনো request reject
-  if (Date.now() - parseInt(timestamp) > 300000) {
+  // Replay attack prevent করা — 5 মিনিটের পুরনো request reject
+  // missing timestamp-এ parseInt → NaN, আর NaN > 300000 হলো false — তাই আলাদা check দরকার
+  const ts = Number(timestamp);
+  if (!timestamp || !signature || !Number.isFinite(ts)) {
+    throw new Error('Missing or invalid signature headers');
+  }
+  const age = Date.now() - ts;
+  if (age > 300000 || age < -30000) { // পুরনো বা future timestamp (30s clock skew ছাড়)
     throw new Error('Request expired');
   }
+  // নোট: window-এর ভেতরে replay ঠেকাতে nonce store করুন (যেমন Redis SET NX);
+  // আর signature raw request body-র উপর verify করুন — JSON.stringify(req.body) মূল bytes-এর সাথে না-ও মিলতে পারে
 
   const expectedSig = crypto
     .createHmac('sha256', secret)

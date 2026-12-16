@@ -4,7 +4,7 @@ title: 'Node.js Security'
 sidebar_label: 'Security'
 ---
 
-## 1. How do you secure a Node.js application?
+## 67. How do you secure a Node.js application?
 Node.js application secure করার জন্য একাধিক লেয়ারে protection নিশ্চিত করতে হয়:
 - **Input Validation:** User input সর্বদা validate এবং sanitize করতে হবে।
 - **Authentication & Authorization:** Secure login (JWT, OAuth) এবং proper role-based access control (RBAC) ব্যবহার করতে হবে।
@@ -38,7 +38,7 @@ Dependencies-এর vulnerability scan করার জন্য নিচের
 - **GitHub Dependabot:** এটি স্বয়ংক্রিয়ভাবে repository স্ক্যান করে এবং vulnerable package এর আপডেট এর জন্য Pull Request তৈরি করে।
 
 
-## 2. What is JWT, and how do you implement it in Node.js?
+## 68. What is JWT, and how do you implement it in Node.js?
 **JWT (JSON Web Token)** হলো একটি open standard (RFC 7519) যা দুটি পার্টির মধ্যে securely data transfer করার জন্য ব্যবহৃত হয়। এটি সাধারণত authentication এবং authorization এর কাজে ব্যবহৃত হয়।
 
 Node.js-এ এটি implement করার নিয়ম:
@@ -49,16 +49,16 @@ Node.js-এ এটি implement করার নিয়ম:
 
 ### Where should JWTs be stored — localStorage vs httpOnly cookies?
 - **`localStorage`:** এখানে JWT স্টোর করা সহজ, কিন্তু এটি **XSS (Cross-Site Scripting)** attack এর জন্য ঝুঁকিপূর্ণ। Attacker malicious script রান করে token চুরি করতে পারে।
-- **`httpOnly` cookies:** এটি সবচেয়ে secure পদ্ধতি। `httpOnly` flag সেট করা থাকলে JavaScript দিয়ে cookie access করা যায় না, তাই এটি XSS attack থেকে সুরক্ষিত। তবে এক্ষেত্রে **CSRF (Cross-Site Request Forgery)** attack প্রতিরোধের ব্যবস্থা রাখতে হয়।
+- **`httpOnly` cookies:** এটি সবচেয়ে secure পদ্ধতি। `httpOnly` flag সেট করা থাকলে JavaScript দিয়ে cookie access করা যায় না, তাই XSS দিয়ে token চুরি করা যায় না (যদিও XSS থাকলে attacker user-এর browser থেকেই request পাঠাতে পারে)। তবে এক্ষেত্রে **CSRF (Cross-Site Request Forgery)** attack প্রতিরোধের ব্যবস্থা রাখতে হয়।
 
 ### How do you revoke a JWT before it expires?
 JWT stateless হওয়ার কারণে সরাসরি এটি সার্ভার থেকে revoke (বাতিল) করা কঠিন। তবে নিচের উপায়গুলো ব্যবহার করা যায়:
 - **Token Blacklist:** Logout বা revoke করার সময় token-টি database বা Redis cache-এ একটি "blacklist"-এ রেখে দেওয়া। প্রতিটি request-এ চেক করা যে token-টি blacklist-এ আছে কিনা।
-- **Short Expiration Time:** Token এর expiry time (TTL) খুব কম রাখা (যেমন ১৫ মিনিট) এবং refresh token ব্যবহার করে নতুন access token জেনারেট করা।
+- **Short Expiration Time:** Token এর expiry time (TTL) খুব কম রাখা (যেমন 15 মিনিট) এবং refresh token ব্যবহার করে নতুন access token জেনারেট করা।
 - **Refresh Token Revocation:** Refresh token-টি database-এ সেভ করা থাকে। User logout করলে বা session invalid করতে চাইলে database থেকে refresh token-টি মুছে ফেলা হয়।
 
 
-## 3. How do you prevent SQL injection in Node.js?
+## 69. How do you prevent SQL injection in Node.js?
 SQL Injection প্রতিরোধ করার সবচেয়ে কার্যকর উপায় হলো **Parameterized Queries** বা **Prepared Statements** ব্যবহার করা। 
 
 Node.js-এ prevention এর উপায়:
@@ -71,7 +71,7 @@ Node.js-এ prevention এর উপায়:
 
 ### How do ORMs like Prisma or Sequelize handle injection by default?
 **Prisma** এবং **Sequelize** এর মতো ORM (Object-Relational Mapping) বা Query Builder (যেমন Knex.js) ডিফল্টভাবেই SQL injection থেকে সুরক্ষিত। 
-এরা background-এ user input-কে escape এবং sanitize করে এবং database-এ পাঠানোর আগে parameterized queries ব্যবহার করে। ফলে malicious SQL code execute হতে পারে না।
+এরা background-এ user input-কে escape এবং sanitize করে এবং database-এ পাঠানোর আগে parameterized queries ব্যবহার করে। ফলে malicious SQL code execute হতে পারে না। তবে raw query (যেমন Prisma-র `$queryRawUnsafe` বা `sequelize.query()`-এ string concatenation) ব্যবহার করলে injection-এর ঝুঁকি থেকেই যায়।
 
 ### What is the difference between input sanitization and input validation?
 - **Input Validation:** এটি চেক করে যে user input সঠিক format-এ আছে কিনা। (যেমন: email field-এ আসলেই একটি valid email address দেওয়া হয়েছে কিনা, বা age ফিল্ডে শুধু number আছে কিনা)।
@@ -79,7 +79,7 @@ Node.js-এ prevention এর উপায়:
 
 ---
 
-## 4. What is CSRF, and how do you protect against it?
+## 70. What is CSRF, and how do you protect against it?
 **CSRF (Cross-Site Request Forgery)** হলো একটি attack যেখানে attacker ইউজারের authenticated session (যেমন browser-এ সেভ থাকা session cookie) ব্যবহার করে ইউজারের অজান্তে অন্য কোনো সাইট থেকে malicious request পাঠায় (যেমন টাকা ট্রান্সফার করা)।
 
 প্রতিরক্ষামূলক ব্যবস্থা:
@@ -94,13 +94,13 @@ Node.js-এ prevention এর উপায়:
 ### What is the SameSite cookie attribute and how does it mitigate CSRF?
 `SameSite` হলো একটি cookie attribute যা নির্ধারণ করে cross-site রিকোয়েস্টের সাথে cookie পাঠানো হবে কিনা।
 - `Strict`: কুকি শুধুমাত্র সেইম সাইটের রিকোয়েস্টেই পাঠানো হবে। অন্য কোনো সাইট থেকে আসা লিঙ্কে ক্লিক করলেও কুকি যাবে না।
-- `Lax`: ডিফল্ট হিসেবে কাজ করে। Top-level navigation (যেমন লিংকে ক্লিক করা) এ কুকি পাঠানো হবে, কিন্তু cross-site POST/PUT রিকোয়েস্টে পাঠানো হবে না।
+- `Lax`: Chrome-এ `SameSite` না দিলে এটিই default ধরা হয়। Top-level navigation (যেমন লিংকে ক্লিক করা) এ কুকি পাঠানো হবে, কিন্তু cross-site POST/PUT রিকোয়েস্টে পাঠানো হবে না।
 
 এটি third-party সাইটগুলোকে ইউজারের authenticated session ব্যবহার করে request পাঠানো থেকে বিরত রাখে, যা অনেকাংশেই CSRF প্রতিরোধ করে।
 
 ---
 
-## 5. How do you handle password hashing in Node.js?
+## 71. How do you handle password hashing in Node.js?
 Node.js-এ password secure ভাবে সংরক্ষণের জন্য hashing algorithm ব্যবহার করা হয়, সাথে "salt" যোগ করা হয়।
 সবচেয়ে জনপ্রিয় লাইব্রেরি হলো `bcrypt` বা `argon2`।
 
@@ -112,12 +112,12 @@ Node.js-এ password secure ভাবে সংরক্ষণের জন্�
 `SHA-256` বা `MD5` হলো সাধারণ "Fast" hashing algorithms, যা সেকেন্ডে কোটি কোটি বার hash করতে পারে। ফলে attacker খুব সহজেই Brute-force বা Rainbow Table attack করে পাসওয়ার্ড বের করে ফেলতে পারে।
 
 অন্যদিকে `bcrypt` হলো **key-stretching**, "Slow" hashing algorithm।
-- এর একটি `saltRound` বা `cost` factor থাকে, যার কারণে hash ক্যালকুলেট হতে ইচ্ছাকৃতভাবে একটু বেশি সময় লাগে (যেমন ১০০ মিলি-সেকেন্ড)।
-- এটি hardware accelerator (GPU/ASIC) দিয়েও দ্রুত crack করা সম্ভব হয় না।
+- এর একটি `saltRound` বা `cost` factor থাকে, যার কারণে hash ক্যালকুলেট হতে ইচ্ছাকৃতভাবে একটু বেশি সময় লাগে (যেমন 100 মিলি-সেকেন্ড)।
+- এর slow design-এর কারণে GPU/ASIC দিয়েও crack করা অনেক ধীর ও ব্যয়বহুল (তবে memory-hard `argon2id` আরও শক্তিশালী — OWASP-এর প্রথম পছন্দ; আর bcrypt password-এর শুধু প্রথম 72 bytes ব্যবহার করে)।
 - `bcrypt` বিল্ট-ইনভাবে প্রতিটি পাসওয়ার্ডের জন্য unique **salt** জেনারেট করে।
 
 
-## 6. What is rate limiting, and how do you implement it?
+## 72. What is rate limiting, and how do you implement it?
 **Rate Limiting** হলো একটি নির্দিষ্ট সময়ের মধ্যে একজন ইউজার (বা IP address) কতগুলো request করতে পারবে, তার একটি সীমা (limit) সেট করে দেওয়া। এটি DoS/DDoS attack, brute-force attack এবং API abuse প্রতিরোধে সাহায্য করে।
 
 Node.js-এ `express-rate-limit` প্যাকেজ দিয়ে এটি সহজে implement করা যায়।
@@ -125,7 +125,7 @@ Node.js-এ `express-rate-limit` প্যাকেজ দিয়ে এটি
 const rateLimit = require('express-rate-limit');
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  limit: 100, // limit each IP to 100 requests per windowMs (v6 পর্যন্ত option-এর নাম ছিল `max`)
 });
 app.use('/api/', limiter);
 ```
@@ -140,7 +140,7 @@ Node.js-এ `rate-limit-redis` স্টোর ব্যবহার করে `
 
 ---
 
-## 7. How do you prevent DDoS attacks in Node.js?
+## 73. How do you prevent DDoS attacks in Node.js?
 DDoS (Distributed Denial of Service) attack সরাসরি পুরোটা Node.js অ্যাপ্লিকেশন থেকে ঠেকানো সম্ভব নয়, তবে কিছু পদক্ষেপ নেওয়া যায়:
 - **Rate Limiting:** IP ভিত্তিক রিকোয়েস্টের লিমিট সেট করা।
 - **Payload Size Limit:** বড় সাইজের রিকোয়েস্ট বডি ব্লক করা (যেমন: `express.json({ limit: '10kb' })`)।
@@ -155,7 +155,7 @@ Reverse proxy (যেমন Nginx, HAProxy) এবং CDN (যেমন Cloudfla
 - **Caching:** এরা স্ট্যাটিক ফাইলগুলো ক্যাশ করে রাখে, যার ফলে মূল Node.js সার্ভারের উপর চাপ অনেক কমে যায়।
 
 
-## 8. What is input validation, and how do you implement it?
+## 74. What is input validation, and how do you implement it?
 **Input Validation** হলো ক্লায়েন্ট থেকে আসা ডেটা (যেমন form submission, API payload) সার্ভারে প্রসেস করার আগেই চেক করে দেখা যে ডেটাটি সঠিক এবং প্রত্যাশিত ফরমেটে আছে কিনা।
 
 Node.js-এ এটি `Joi`, `Zod`, বা `express-validator` এর মতো লাইব্রেরি ব্যবহার করে implement করা যায়।
@@ -174,7 +174,7 @@ const userSchema = z.object({
 - **Blacklist Validation (Denylist):** এটি নির্দিষ্ট কিছু ক্ষতিকর প্যাটার্ন বা ক্যারেক্টার (যেমন `<script>`, `OR 1=1`) কে আটকে দেয়। এটি তুলনামূলক কম নিরাপদ, কারণ attacker নতুন কোনো প্যাটার্ন ব্যবহার করে সিকিউরিটি বাইপাস করতে পারে।
 
 
-## 9. How do you secure environment variables in Node.js?
+## 75. How do you secure environment variables in Node.js?
 - Sensitive তথ্য (যেমন Database URI, API Keys, Secret Keys) সরাসরি কোডের ভেতর হার্ডকোড (hardcode) না করে `.env` ফাইলে রাখা হয়।
 - প্রজেক্টে `dotenv` প্যাকেজ ব্যবহার করে সেগুলোকে `process.env` অবজেক্টের মাধ্যমে লোড করা হয়।
 
@@ -187,7 +187,7 @@ Production-এ `.env` ফাইল ব্যবহার করা উচিত 
 - **Secret Management Services** ব্যবহার করা, যেমন: AWS Secrets Manager, HashiCorp Vault, বা Azure Key Vault।
 
 
-## 10. What is HTTPS, and how do you enable it in Node.js?
+## 76. What is HTTPS, and how do you enable it in Node.js?
 **HTTPS (Hypertext Transfer Protocol Secure)** হলো HTTP-এর একটি সিকিউর ভার্সন, যা ক্লায়েন্ট এবং সার্ভারের মধ্যে আদান-প্রদান করা ডেটাকে TLS/SSL এনক্রিপশনের মাধ্যমে সুরক্ষিত করে।
 
 Node.js-এ এটি বিল্ট-ইন `https` মডিউলের মাধ্যমে এনাবল করা যায়। এর জন্য একটি SSL Certificate এবং Private Key প্রয়োজন হয়।

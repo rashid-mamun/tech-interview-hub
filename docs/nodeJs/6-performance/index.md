@@ -3,7 +3,7 @@ sidebar_position: 1
 title: 'Performance'
 ---
 
-## 1. How do you optimize a Node.js application for performance?
+## 77. How do you optimize a Node.js application for performance?
 Node.js application-এর performance optimize করার জন্য নিচের পদ্ধতিগুলো ব্যবহার করা হয়:
 - **Asynchronous Programming:** I/O heavy কাজগুলোর জন্য `async/await` বা Promise ব্যবহার করা, যাতে Event Loop ব্লক না হয়।
 - **Caching:** বারবার ব্যবহৃত ডেটা ডাটাবেস থেকে না এনে Redis বা in-memory cache থেকে সার্ভ করা।
@@ -25,13 +25,13 @@ Node.js অ্যাপ্লিকেশনের performance profiling কর�
 **Flame Graph** হলো একটি ভিজ্যুয়াল রিপ্রেজেন্টেশন (visual representation), যা দেখায় একটি অ্যাপ্লিকেশন কোন ফাংশন রান করতে কতটুকু CPU টাইম ব্যবহার করছে। 
 
 এর মাধ্যমে বোঝা যায় (কীভাবে রিড করতে হয়):
-- **Y-axis (Depth):** X-অক্ষ বরাবর ফাংশন কল স্ট্যাকের (call stack) গভীরতা দেখায়। অর্থাৎ, কে কাকে কল করেছে (parent-child relationship)।
-- **X-axis (Width):** কোন ফাংশনটি CPU-তে কত বেশি সময় ধরে এক্সিকিউট হয়েছে, তার প্রস্থ (width) সেটাই নির্দেশ করে। 
+- **Y-axis (Depth):** নিচ থেকে উপরে ফাংশন কল স্ট্যাকের (call stack) গভীরতা দেখায়। অর্থাৎ, কে কাকে কল করেছে (parent-child relationship)।
+- **X-axis (Width):** কোন ফাংশনটি CPU-তে কত বেশি সময় ধরে এক্সিকিউট হয়েছে, তার প্রস্থ (width) সেটাই নির্দেশ করে (বাম-ডান অবস্থান সময়ের ক্রম নয়)। 
 - চওড়া ব্লকগুলো মানে হলো ওই ফাংশনটি সবচেয়ে বেশি সময় নিচ্ছে (Performance bottleneck)। এটি optimize করতে পারলে overall performance বৃদ্ধি পাবে।
 
 ---
 
-## 2. What is clustering in Node.js, and how does it improve performance?
+## 78. What is clustering in Node.js, and how does it improve performance?
 Node.js বাই-ডিফল্ট সিঙ্গেল-থ্রেডেড (Single-threaded) হওয়ায় এটি মাল্টি-কোর CPU-এর সবকটি কোর নিজে থেকে ব্যবহার করতে পারে না। 
 **Clustering** হলো এমন একটি পদ্ধতি যার মাধ্যমে মূল প্রসেস (Master process) অনেকগুলি চাইল্ড প্রসেস (Worker process) তৈরি করে, যা CPU-এর প্রতিটি কোরে রান করে। 
 এটি performance উন্নত করে কারণ সবগুলো Worker একই সার্ভার পোর্টে incoming request গুলো হ্যান্ডেল করতে পারে, ফলে অ্যাপ্লিকেশন একসাথে অনেক বেশি রিকোয়েস্ট (concurrency) প্রসেস করতে পারে। 
@@ -47,7 +47,7 @@ Node.js-এর `cluster` মডিউল ডিফল্টভাবে **Round-
 
 ---
 
-## 3. What is the `pm2` process manager, and how does it help?
+## 79. What is the `pm2` process manager, and how does it help?
 **PM2** হলো Node.js অ্যাপ্লিকেশনের জন্য একটি অত্যন্ত জনপ্রিয় Production Process Manager। 
 এটি যে সুবিধাগুলো দেয়:
 - **Process Management:** অ্যাপ্লিকেশনের প্রসেসগুলো ব্যাকগ্রাউন্ডে রান করা এবং সার্ভার রিস্টার্ট হলে স্বয়ংক্রিয়ভাবে অ্যাপ স্টার্ট করা।
@@ -64,7 +64,7 @@ PM2-তে এটি কনফিগার করার নিয়ম:
 
 ---
 
-## 4. How do you implement caching in Node.js?
+## 80. How do you implement caching in Node.js?
 Caching-এর মূল উদ্দেশ্য হলো ধীরগতির কোনো অপারেশন (যেমন ডাটাবেস কুয়েরি) এর রেজাল্ট আগে থেকে মেমরিতে সাময়িকভাবে সেভ করে রাখা, যেন পরবর্তীতে একই রিকোয়েস্ট এলে দ্রুত রেসপন্স দেওয়া যায়।
 Node.js-এ caching করার উপায়:
 - সাধারণত API রেসপন্স বা ডেটাবেসের রেজাল্ট একটি key-value জোড়া হিসেবে Cache-এ সেভ করা হয়।
@@ -77,7 +77,7 @@ Node.js-এ caching করার উপায়:
 
 ---
 
-## 5. What is the Worker Threads module, and when is it useful?
+## 81. What is the Worker Threads module, and when is it useful?
 **Worker Threads** (`worker_threads`) হলো Node.js-এর একটি মডিউল যা মেইন থ্রেডের (Main Event Loop) পাশাপাশি প্যারালালি অন্যান্য থ্রেডে জাভাস্ক্রিপ্ট কোড এক্সিকিউট করতে সাহায্য করে।
 
 **কখন উপকারী:**
@@ -87,11 +87,11 @@ Node.js-এ caching করার উপায়:
 Worker Threads একে অপরের মেমরি সরাসরি অ্যাক্সেস করতে পারে না। তবে তারা **`SharedArrayBuffer`** ব্যবহার করে একই মেমরি স্পেস শেয়ার করতে পারে।
 - প্রথমে Main thread-এ একটি `SharedArrayBuffer` তৈরি করা হয়।
 - এরপর সেটি Worker Thread-এর কাছে `postMessage()` দিয়ে পাঠানো হয় (ডেটা কপি না করে)।
-- উভয় thread-ই একই মেমরি ব্লক রিড এবং রাইট করতে পারে। তবে ডেটা রেস (Race Condition) এড়াতে `Atomics` অবজেক্ট ব্যবহার করে সিঙ্ক্রোনাইজড বা নিরাপদ طریقےতে ডেটা রিড-রাইট করতে হয়।
+- উভয় thread-ই একই মেমরি ব্লক রিড এবং রাইট করতে পারে। তবে ডেটা রেস (Race Condition) এড়াতে `Atomics` অবজেক্ট ব্যবহার করে সিঙ্ক্রোনাইজড বা নিরাপদ উপায়ে ডেটা রিড-রাইট করতে হয়।
 
 ---
 
-## 6. How do you handle memory leaks in Node.js?
+## 82. How do you handle memory leaks in Node.js?
 Memory Leak হলো এমন একটি অবস্থা যেখানে একটি অ্যাপ্লিকেশন মেমরি (RAM) ব্যবহার করতেই থাকে, কিন্তু আর প্রয়োজন না থাকার পরও সেই মেমরিগুলো খালি (Garbage Collection দ্বারা) করে না। এটি ঠেকানোর উপায়:
 - অপ্রয়োজনীয় object, array বা connection কে ঠিকমতো clear/close করা।
 - ইভেন্ট লিসেনারগুলো (Event listeners) ঠিকমতো remove করা।
@@ -113,13 +113,13 @@ Memory leak-এর সবচেয়ে সাধারণ কারণগু�
 
 ---
 
-## 7. What is the purpose of the `--max-old-space-size` flag?
-V8 ইঞ্জিনের (Node.js এর কোর) ডিফল্ট মেমরি লিমিট (Heap size) সাধারণত ২ গিগাবাইটের কাছাকাছি থাকে। 
+## 83. What is the purpose of the `--max-old-space-size` flag?
+V8 ইঞ্জিনের (Node.js এর কোর) ডিফল্ট মেমরি লিমিট (Heap size) system-এর RAM অনুযায়ী ঠিক হয় (64-bit system-এ সাধারণত 2–4 GB পর্যায়ে; `v8.getHeapStatistics().heap_size_limit` দিয়ে দেখা যায়)। 
 **`--max-old-space-size`** ফ্ল্যাগটি ব্যবহার করে এই ডিফল্ট মেমরি লিমিট বাড়ানো বা কমানো যায়। 
-উধাহরনস্বরূপ, আপনার সার্ভারের RAM যদি বেশি থাকে এবং আপনার অ্যাপ্লিকেশন যদি বড় ডেটাসেট নিয়ে কাজ করে, তখন `node --max-old-space-size=4096 app.js` (এখানে 4096 MB বা 4 GB) ব্যবহার করে Node.js কে আরও বেশি মেমরি ব্যবহারের অনুমতি দেওয়া যায়।
+উদাহরণস্বরূপ, আপনার সার্ভারের RAM যদি বেশি থাকে এবং আপনার অ্যাপ্লিকেশন যদি বড় ডেটাসেট নিয়ে কাজ করে, তখন `node --max-old-space-size=4096 app.js` (এখানে 4096 MB বা 4 GB) ব্যবহার করে Node.js কে আরও বেশি মেমরি ব্যবহারের অনুমতি দেওয়া যায়।
 
 ### What happens when Node.js exceeds its memory limit?
-যখন Node.js অ্যাপ্লিকেশন তার নির্ধারিত মেমরি (Heap limit) সম্পূর্ণ ব্যবহার করে ফেলে এবং Garbage Collector আর কোনো মেমরি খালি করতে পারে গুরুতে পারে না, তখন V8 ইঞ্জিন **"Fatal error: CALL_AND_RETRY_LAST Allocation failed - JavaScript heap out of memory"** এরর প্রদান করে এবং অ্যাপ্লিকেশনটি সম্পূর্ণভাবে ক্র্যাশ (Crash) করে।
+যখন Node.js অ্যাপ্লিকেশন তার নির্ধারিত মেমরি (Heap limit) সম্পূর্ণ ব্যবহার করে ফেলে এবং Garbage Collector আর কোনো মেমরি খালি করতে পারে না, তখন V8 ইঞ্জিন **"FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"** এরর প্রদান করে (পুরনো version-এ `CALL_AND_RETRY_LAST`) এবং অ্যাপ্লিকেশনটি সম্পূর্ণভাবে ক্র্যাশ (Crash) করে।
 
 ### How do you monitor heap usage in production?
 Production-এ Heap usage মনিটর করার উপায়:
@@ -130,7 +130,7 @@ Production-এ Heap usage মনিটর করার উপায়:
 
 ---
 
-## 8. How do you scale a Node.js application horizontally?
+## 84. How do you scale a Node.js application horizontally?
 **Horizontal Scaling (Scaling out):** হলো বিদ্যমান সার্ভারের (CPU/RAM) ক্ষমতা বৃদ্ধি না করে, একাধিক নতুন সার্ভার বা ইনস্ট্যান্স যোগ করে লোড ডিস্ট্রিবিউট করা।
 Node.js-এ এটি করার উপায়:
 - **Load Balancer (Nginx, AWS ALB):** ক্লায়েন্ট ট্রাফিক প্রথমে লোড ব্যালেন্সারে আসবে এবং সেটি পেছনে থাকা একাধিক Node.js সার্ভারের (instances) মধ্যে রিকোয়েস্ট ডিস্ট্রিবিউট করবে।
@@ -150,11 +150,11 @@ Node.js-এ এটি করার উপায়:
 
 ---
 
-## 9. What is stream piping, and how does it improve performance?
+## 85. What is stream piping, and how does it improve performance?
 **Stream Piping:** হলো একটি Readable Stream (যেখান থেকে ডেটা পড়া হচ্ছে)-এর আউটপুট সরাসরি একটি Writable Stream (যেখানে ডেটা লেখা হচ্ছে)-এর ইনপুট হিসেবে জোড়া লাগিয়ে দেওয়া। `readableStream.pipe(writableStream)` মেথড দিয়ে এটি করা হয়।
 
 **Performance Improvement:** 
-- এটি ডেটাকে সম্পূর্ণ মেমরিতে বাফার (Buffering) করার পরিবর্তে চাঙ্কে-চাঙ্কে (Chunk) প্রসেস করে। ফলে বিশাল ফাইলের (যেমন ২ জিবির ভিডিও) ক্ষেত্রেও খুব অল্প মেমরি (RAM) ব্যবহার হয়।
+- এটি ডেটাকে সম্পূর্ণ মেমরিতে বাফার (Buffering) করার পরিবর্তে চাঙ্কে-চাঙ্কে (Chunk) প্রসেস করে। ফলে বিশাল ফাইলের (যেমন 2 GB-এর ভিডিও) ক্ষেত্রেও খুব অল্প মেমরি (RAM) ব্যবহার হয়।
 - ডেটা পড়ার সাথে সাথেই লেখা শুরু হওয়ায় ওভারঅল প্রোসেসিং অনেক ফাস্ট (Fast) হয়।
 - এটি স্বয়ংক্রিয়ভাবে **Backpressure** হ্যান্ডেল করে, অর্থাৎ পড়ার গতি লেখার গতির চেয়ে বেশি হলে নিজে থেকেই পড়ার স্পীড অ্যাডজাস্ট করে।
 
@@ -164,7 +164,7 @@ Node.js-এ এটি করার উপায়:
 
 ---
 
-## 10. How do you optimize database queries in Node.js?
+## 86. How do you optimize database queries in Node.js?
 ডাটাবেস কুয়েরি অপটিমাইজ করার কিছু গুরুত্বপূর্ণ উপায়:
 - **Indexing:** ডাটাবেস টেবিলে যেসব কলাম দিয়ে ফিল্টার (WHERE clause) বা সর্টিং হয়, সেগুলোতে Indexing ব্যবহার করা।
 - **Selecting Only Required Fields:** `SELECT *` ব্যবহার না করে শুধু যে কলামগুলো প্রয়োজন সেগুলো ফেচ করা।
@@ -176,7 +176,7 @@ Node.js-এ এটি করার উপায়:
 ### What is query batching and how does it reduce database round trips?
 **Query Batching:** হলো একাধিক ছোট ছোট ডাটাবেস কুয়েরিকে একত্রিত করে একসাথে একটি সিঙ্গেল রিকোয়েস্ট হিসেবে ডাটাবেসে পাঠানো। (যেমন: GraphQL-এ **Dataloader** ব্যবহার করে N+1 issue ফিক্স করা)।
 
-এটি ডাটাবেসের **Round Trips** (সার্ভার থেকে ডাটাবেসে যাওয়া-আসার সময়) কমিয়ে দেয়। উদাহরণস্বরূপ, যদি ১০০ ইউজারের তথ্য আনতে ১০০টি আলাদা কুয়েরি চালানোর বদলে, সেগুলোকে ব্যাচ করে ১টি কুয়েরি হিসেবে (`SELECT WHERE ID IN (...)`) ডাটাবেসে পাঠানো হয়, তাহলে নেটওয়ার্ক ওভারহেড অনেকটা কমে যায় এবং পারফরম্যান্স অনেক ফাস্ট হয়।
+এটি ডাটাবেসের **Round Trips** (সার্ভার থেকে ডাটাবেসে যাওয়া-আসার সময়) কমিয়ে দেয়। উদাহরণস্বরূপ, যদি 100 ইউজারের তথ্য আনতে 100টি আলাদা কুয়েরি চালানোর বদলে, সেগুলোকে ব্যাচ করে 1টি কুয়েরি হিসেবে (`SELECT WHERE ID IN (...)`) ডাটাবেসে পাঠানো হয়, তাহলে নেটওয়ার্ক ওভারহেড অনেকটা কমে যায় এবং পারফরম্যান্স অনেক ফাস্ট হয়।
 
 ### How do you use database connection pooling to improve throughput?
 প্রত্যেকটি ডাটাবেস রিকোয়েস্টের জন্য নতুন কানেকশন তৈরি (Create) এবং বন্ধ (Destroy) করা অনেক সময়সাপেক্ষ এবং ব্যয়বহুল প্রসেস। 
