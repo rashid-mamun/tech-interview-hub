@@ -34,7 +34,6 @@ sum = 7 - 1 + 3 = 9
 প্রতিবার পুরো sum আবার calculate করা লাগছে না।
 ```
 
-
 ### What is the difference between a fixed-size sliding window and a variable-size (dynamic) sliding window?
 
 **Fixed-size Sliding Window**: window এর size **আগে থেকেই নির্দিষ্ট** (constant, যেমন `k`)। window এক ধাপ ডানে সরে গেলে, একটা element যোগ হয় এবং একটা element বাদ যায়, size সবসময় একই থাকে।
@@ -85,7 +84,7 @@ int main() {
 }
 ```
 **Sample Output:**
-```
+```text
 Maximum sum of size 3 subarray: 9
 ```
 (কারণ subarray `[5, 1, 3]` এর sum সবচেয়ে বেশি = 9)
@@ -105,7 +104,6 @@ remove 2 -> [3, 1, 2] sum = 6 invalid
 
 আবার right grow করবে।
 ```
-
 
 ### How does the sliding window technique reduce time complexity from O(n²) to O(n)?
 
@@ -131,7 +129,6 @@ right moves: 0 -> 1 -> 2 -> ...
 ```
 
 এর ফলে প্রতিটি element মাত্র **constant বার** (সাধারণত একবার `right` pointer দিয়ে যোগ হওয়ার সময়, এবং একবার `left` pointer দিয়ে বাদ যাওয়ার সময়) process হয়, ফলে total complexity `O(n)` তে নেমে আসে — যেখানে প্রতিটি element সর্বোচ্চ দুইবার visited হয় (once by each pointer)।
-
 
 ## 17. How does the two-pointer technique work, and what conditions make it applicable?
 
@@ -173,7 +170,6 @@ arr = [1, 1, 2, 2, 3]
 fast নতুন unique value খুঁজে,
 slow next write position manage করে।
 ```
-
 
 ### How would you solve the "two sum" problem on a sorted array using two pointers?
 
@@ -245,16 +241,15 @@ int main() {
 }
 ```
 **Sample Output:**
-```
-Pair found at indices: 1, 4
-Values: 3 + 7 = 9
+```text
+Pair found at indices: 2, 3
+Values: 4 + 5 = 9
 ```
 
 **Time Complexity**: `O(n)` (single pass, প্রতিটি pointer সর্বোচ্চ n বার move করে)
 **Space Complexity**: `O(1)`
 
 **কেন কাজ করে:** যেহেতু array sorted, `left` বাড়ালে sum বাড়ে এবং `right` কমালে sum কমে। তাই প্রতিটি ধাপে আমরা logically সঠিক দিকে move করছি, কোনো সম্ভাবনা miss করছি না।
-
 
 ### How is the two-pointer technique used to remove duplicates from a sorted array in place?
 
@@ -320,7 +315,7 @@ int main() {
 }
 ```
 **Sample Output:**
-```
+```text
 New length: 5
 Array after removing duplicates: 1 2 3 4 5
 ```
@@ -328,7 +323,6 @@ Array after removing duplicates: 1 2 3 4 5
 এখানে `slow` pointer হলো "write pointer" (যেখানে পরবর্তী unique element বসবে), এবং `fast` pointer পুরো array traverse করে নতুন unique element খুঁজে বের করে। যখনই `fast` position এ একটা নতুন (আগের থেকে different) value পাওয়া যায়, `slow` কে এক ঘর এগিয়ে সেই value সেখানে বসিয়ে দেওয়া হয়।
 
 **Time Complexity**: `O(n)` **Space Complexity**: `O(1)` (in-place, কোনো extra array লাগেনি)
-
 
 ## 18. How would you find the longest substring without repeating characters?
 
@@ -415,7 +409,7 @@ int main() {
 }
 ```
 **Sample Output:**
-```
+```text
 Length of longest substring without repeating characters: 3
 ```
 (কারণ `"abc"` হলো সবচেয়ে বড় substring যেখানে কোনো repeating character নেই, length = 3)
@@ -426,12 +420,10 @@ Length of longest substring without repeating characters: 3
 - যদি current character আগে দেখা গিয়ে থাকে এবং সেই position current window এর মধ্যেই থাকে (`lastSeen[c] >= left`), তাহলে `left` pointer কে সেই duplicate এর ঠিক পরের position এ নিয়ে যাওয়া হয় (window shrink করা)
 - প্রতিটি ধাপে window এর current length (`right - left + 1`) দিয়ে `maxLength` update করা হয়
 
-
 **Time এবং Space Complexity কত?**
 
 - **Time Complexity**: `O(n)` — কারণ `right` pointer পুরো string এ একবার iterate করে, এবং `left` pointer ও সর্বোচ্চ `n` বার move করতে পারে (প্রতিটি pointer সর্বোচ্চ n বার), তাই total কাজ `O(n)`
 - **Space Complexity**: `O(min(n, k))` — যেখানে `k` হলো character set এর size (যেমন English lowercase এর জন্য 26, ASCII এর জন্য 128)। Hashmap এ সর্বোচ্চ `min(n, k)` টা entry থাকতে পারে।
-
 
 ## 19. How would you find the smallest subarray with a sum greater than or equal to a target value?
 
@@ -485,13 +477,12 @@ int main() {
 }
 ```
 **Sample Output:**
-```
+```text
 Length of smallest subarray with sum >= 7: 2
 ```
 (কারণ subarray `[4, 3]` এর sum = 7, এবং এটা এই condition satisfy করা সবচেয়ে ছোট subarray, length = 2)
 
 > **Precondition:** এই grow/shrink logic-এর জন্য array-এর সব value positive (বা অন্তত non-negative, প্রয়োজনমতো zero handlingসহ) হতে হবে। Negative number থাকলে right বাড়ালে sum সবসময় বাড়ে না এবং left বাড়ালে সবসময় কমে না; তখন prefix sum + ordered structure/deque-এর মতো অন্য technique দরকার।
-
 
 ### How does the sliding window shrink and grow based on the running sum?
 
@@ -531,7 +522,6 @@ Answer = 2, subarray [4,3]
 **Time Complexity**: `O(n)` — যদিও দুইটা nested loop দেখতে মনে হচ্ছে, কিন্তু `left` pointer সব মিলিয়ে সর্বোচ্চ `n` বার move করে (প্রতিটি element সর্বোচ্চ একবার `left` দিয়ে remove হয়), তাই total কাজ `O(n)`।
 **Space Complexity**: `O(1)`
 
-
 ## 20. How would you solve the "minimum window substring" problem?
 
 **সমস্যা:** একটা string `s` এবং একটা string `t` দেওয়া আছে। `s` এর মধ্যে সবচেয়ে ছোট window (substring) খুঁজে বের করতে হবে যেটাতে `t` এর সব character (তাদের frequency সহ) অন্তর্ভুক্ত আছে।
@@ -566,7 +556,7 @@ formed == required
 answer candidate = "ADOBEC"
 
 Now shrink left:
-remove A করলে A missing হয়ে যাবে, so stop.
+remove A -> A missing, formed কমে যায়, তাই shrink থামে (left = 1)।
 
 Continue expanding:
 ... B A N C
@@ -652,10 +642,9 @@ int main() {
 }
 ```
 **Sample Output:**
-```
+```text
 Minimum window substring: "BANC"
 ```
-
 
 ### How do you track which characters are "needed" vs. "satisfied" within the window?
 
@@ -676,4 +665,4 @@ Minimum window substring: "BANC"
 
 **Time Complexity**: `O(|s| + |t|)` — `t` থেকে `need` map বানাতে `O(|t|)`, এবং `s` এর উপর `right` এবং `left` pointer মিলিয়ে total `O(|s|)` কাজ হয় (প্রতিটি character সর্বোচ্চ দুইবার visited — once by right, once by left)
 
-**Space Complexity**: `O(|s| + |t|)` (worst case এ, hashmap গুলোর জন্য, যদিও character set fixed থাকলে এটা `O(1)` ও ধরা যায়)
+**Space Complexity**: `O(k)`, যেখানে `k` = `s` ও `t` এর distinct character সংখ্যা (hashmap গুলোর জন্য; character set fixed থাকলে এটা `O(1)` ও ধরা যায়)

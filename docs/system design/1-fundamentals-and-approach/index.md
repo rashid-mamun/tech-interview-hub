@@ -7,7 +7,7 @@ title: 'System Design Fundamentals and Approach'
 
 System design interview মূলত একটা **open-ended, collaborative discussion** — এখানে একটাও "correct answer" নেই, বরং interviewer দেখতে চায় আপনার **thinking process**, **communication**, এবং **trade-off analysis** করার ক্ষমতা কেমন। তাই random ভাবে কোনো solution এ ঝাঁপিয়ে পড়া (jump straight into solution) সবচেয়ে common এবং বড় ভুল — এতে মনে হয় আপনি structured thinking করতে পারেন না।
 
-একটা proven framework follow করলে interview এর ৪৫-৬০ মিনিট সময়টা organized থাকে এবং কোনো গুরুত্বপূর্ণ অংশ miss হয় না:
+একটা proven framework follow করলে interview এর 45-60 মিনিট সময়টা organized থাকে এবং কোনো গুরুত্বপূর্ণ অংশ miss হয় না:
 
 1. **Clarify requirements (5-10 min)** — প্রথমেই scope, users, এবং core features বুঝে নেওয়া। এই ধাপ skip করলে পুরো design ভুল direction এ চলে যেতে পারে।
 2. **Define APIs / interfaces (3-5 min)** — System টা কীভাবে ব্যবহার হবে তার একটা high-level contract (function signature বা REST endpoint) তৈরি করা। এটা পুরো design এর জন্য একটা "anchor" হিসেবে কাজ করে।
@@ -35,11 +35,11 @@ flowchart TD
 
 Open-ended problem (যেমন "Design Twitter", "Design a URL shortener", "Design Uber") পেলে সরাসরি design করতে বসে না গিয়ে নিচের steps গুলো systematically follow করা উচিত:
 
-- **Step 1: Scope narrow করা।** পুরো system একসাথে design করা বাস্তবিকভাবে সম্ভব না ৪৫-৬০ মিনিটে। তাই কোন core features নিয়ে কাজ করবেন সেটা confirm করে নিন। যেমন "Design Twitter" বললে সেটা হতে পারে tweet posting + timeline generation, অথবা শুধু notification system, অথবা search functionality — এটা confirm না করলে ভুল জিনিস design করার ঝুঁকি থাকে।
+- **Step 1: Scope narrow করা।** পুরো system একসাথে design করা বাস্তবিকভাবে সম্ভব না 45-60 মিনিটে। তাই কোন core features নিয়ে কাজ করবেন সেটা confirm করে নিন। যেমন "Design Twitter" বললে সেটা হতে পারে tweet posting + timeline generation, অথবা শুধু notification system, অথবা search functionality — এটা confirm না করলে ভুল জিনিস design করার ঝুঁকি থাকে।
 - **Step 2: Core entities/objects চিহ্নিত করা।** User, Post, Follow relationship, Comment — এই ধরনের মূল domain entity গুলো আগে বের করুন এবং তাদের মধ্যে relationship (one-to-many, many-to-many) বুঝুন। এটা পরে database schema design এ কাজে লাগবে।
 - **Step 3: API contract ঠিক করা।** যেমন:
 
-```
+```text
 POST /v1/tweet
 Request: { userId, text, mediaUrl? }
 Response: { tweetId, createdAt }
@@ -52,7 +52,7 @@ Response: { tweets: [...], nextCursor }
 - **Step 5: Incrementally scale করা।** Bottleneck অনুযায়ী caching layer, read replica, sharding, CDN, message queue একে একে যোগ করুন এবং প্রতিটা addition এর কারণ ব্যাখ্যা করুন।
 - **Step 6: Edge cases এবং failure scenario নিয়ে ভাবা।** যেমন — সার্ভার down হয়ে গেলে কী হবে? Duplicate request এলে কী হবে? Network partition হলে কী হবে?
 
-এই approach কে অনেকে বলে **"Start simple, then scale (SSTS)"** পদ্ধতি — এটা interviewer কে স্পষ্টভাবে দেখায় যে আপনি premature optimization এড়িয়ে চলেন এবং প্রতিটা architectural decision এর পেছনে যুক্তি দিতে পারেন।
+এই approach কে অনেকে বলে **"Start simple, then scale"** পদ্ধতি — এটা interviewer কে স্পষ্টভাবে দেখায় যে আপনি premature optimization এড়িয়ে চলেন এবং প্রতিটা architectural decision এর পেছনে যুক্তি দিতে পারেন।
 
 ### How do you handle ambiguity in requirements during a design interview?
 
@@ -61,7 +61,7 @@ Ambiguity handle করার জন্য সবচেয়ে গুরুত
 Practical strategy গুলো:
 
 - **প্রশ্নগুলো prioritize করুন।** যে প্রশ্নগুলোর উত্তর পুরো design এর direction বদলে দিতে পারে (যেমন "এটা কি read-heavy নাকি write-heavy?", "Strong consistency দরকার নাকি eventual consistency চলবে?"), সেগুলো সবার আগে জিজ্ঞেস করুন। ছোটখাটো detail (যেমন exact button color, UI layout) নিয়ে সময় নষ্ট করবেন না।
-- **Explicit assumption বলে দিন।** যদি interviewer specify না করে বা "তোমার যা মনে হয়" বলে, তাহলে জোরে বলুন — "আমি এখানে assume করছি যে system টা প্রায় ১০ million daily active user handle করবে এবং eventual consistency acceptable, এটা কি ঠিক আছে?" এতে interviewer সুযোগ পায় course-correct করার, আর আপনার thought process ও transparent থাকে।
+- **Explicit assumption বলে দিন।** যদি interviewer specify না করে বা "আপনার যা মনে হয়" বলে, তাহলে জোরে বলুন — "আমি এখানে assume করছি যে system টা প্রায় 10 million daily active user handle করবে এবং eventual consistency acceptable, এটা কি ঠিক আছে?" এতে interviewer সুযোগ পায় course-correct করার, আর আপনার thought process ও transparent থাকে।
 - **MoSCoW method ব্যবহার করুন** — Must have, Should have, Could have, Won't have — এভাবে feature গুলোকে ভাগ করলে scope এর ambiguity অনেকটা কমে যায়।
 - **Iterative clarification করুন।** শুধু শুরুতেই না, পুরো session জুড়ে যখনই নতুন কোনো uncertainty আসবে (যেমন deep dive এর সময় "consistency vs latency" নিয়ে confusion), তখনই জিজ্ঞেস করুন।
 - **Silence কে ambiguity হিসেবে না নিয়ে default industry practice ধরুন।** যেমন, exact SLA না দিলে ধরে নিন 99.9% একটা reasonable default।
@@ -80,8 +80,8 @@ quadrantChart
     title Impact vs Effort for Feature Prioritization
     x-axis Low Effort --> High Effort
     y-axis Low Impact --> High Impact
-    quadrant-1 Do First
-    quadrant-2 Plan Carefully
+    quadrant-1 Plan Carefully
+    quadrant-2 Do First
     quadrant-3 Fill-in Tasks
     quadrant-4 Reconsider
     "Photo Upload": [0.3, 0.9]
@@ -151,7 +151,7 @@ mindmap
 - User নিজের timeline এ friends/followers এর post দেখতে পারবে
 
 **Non-functional requirements (NFR)** বলতে বোঝায় system টা **কেমনভাবে/কতটা ভালোভাবে** কাজ করবে — অর্থাৎ quality attributes বা "-ilities"। এগুলো measurable metric এর মাধ্যমে define করা হয়। যেমন:
-- **Scalability** — Traffic ১০ গুণ বাড়লেও system handle করতে পারবে কিনা
+- **Scalability** — Traffic 10 গুণ বাড়লেও system handle করতে পারবে কিনা
 - **Availability** — System কতটা সময় uptime এ থাকবে (যেমন 99.9%)
 - **Latency** — একটা request এর response দিতে গড়ে/p99 তে কত সময় লাগবে
 - **Consistency** — Data সব node এ সবসময় same থাকবে কিনা, নাকি eventual consistency চলবে
@@ -172,14 +172,14 @@ Interview এ প্রায় সময়ই non-functional requirement গ�
 
 যদি interviewer exact number না দেয়, তাহলে scratch থেকে scale estimate করার জন্য নিচের একটা systematic process follow করা যায়:
 
-1. **Total registered users** কত হতে পারে সেটা reasonable ভাবে ধরে নিন (যেমন ১০ million বা ১০০ million, business context অনুযায়ী)।
-2. **Daily Active Users (DAU)** total user এর কত percentage সেটা ধরুন — সাধারণত social media তে ১০-২০%, enterprise tool এ হয়তো ৫০-৭০% (কাজের সময় সবাই ব্যবহার করে)।
+1. **Total registered users** কত হতে পারে সেটা reasonable ভাবে ধরে নিন (যেমন 10 million বা 100 million, business context অনুযায়ী)।
+2. **Daily Active Users (DAU)** total user এর কত percentage সেটা ধরুন — সাধারণত social media তে 10-20%, enterprise tool এ হয়তো 50-70% (কাজের সময় সবাই ব্যবহার করে)।
 3. প্রতি user গড়ে কতবার system ব্যবহার করে (session/actions per day) সেটা estimate করুন — এটা product এর ধরন অনুযায়ী ভিন্ন হয় (messaging app এ অনেক বেশি, tax filing app এ বছরে হয়তো একবার)।
 4. এখান থেকে **average requests per second (RPS)** বের করুন।
-5. Peak traffic এর জন্য একটা multiplier (২-৩x) যোগ করে **peak RPS** বের করুন।
+5. Peak traffic এর জন্য একটা multiplier (2-3x) যোগ করে **peak RPS** বের করুন।
 6. প্রতিটা request এর average **payload/data size** ধরে **bandwidth** এবং **storage** বের করুন।
 
-এই পুরো process টাকেই বলা হয় **back-of-the-envelope calculation**, যেটা section ৩ এ আরও বিস্তারিতভাবে আলোচনা করা হয়েছে সঠিক formula ও example সহ।
+এই পুরো process টাকেই বলা হয় **back-of-the-envelope calculation**, যেটা section 3 এ আরও বিস্তারিতভাবে আলোচনা করা হয়েছে সঠিক formula ও example সহ।
 
 একটা গুরুত্বপূর্ণ বিষয় হলো — এই estimation এ perfect accuracy দরকার নেই, আপনি শুধু **order of magnitude** (হাজার নাকি লাখ নাকি কোটি) সঠিকভাবে বের করতে পারলেই যথেষ্ট, কারণ এটাই মূলত architecture decision (single server / sharded cluster / multi-region) নির্ধারণ করে।
 
@@ -187,7 +187,7 @@ Interview এ প্রায় সময়ই non-functional requirement গ�
 
 Workload এর nature বোঝাটা critical, কারণ এটাই caching strategy, database choice, এবং replication strategy নির্ধারণ করে। কিছু গুরুত্বপূর্ণ প্রশ্ন:
 
-- একজন user গড়ে কতবার **content তৈরি/modify করে** (write) vs কতবার **content দেখে** (read)? যেমন Twitter এ একজন user গড়ে দিনে ২-৩ বার tweet করে, কিন্তু ১০০+ বার timeline scroll/view করে — অর্থাৎ এটা স্পষ্টভাবে **read-heavy**।
+- একজন user গড়ে কতবার **content তৈরি/modify করে** (write) vs কতবার **content দেখে** (read)? যেমন Twitter এ একজন user গড়ে দিনে 2-3 বার tweet করে, কিন্তু 100+ বার timeline scroll/view করে — অর্থাৎ এটা স্পষ্টভাবে **read-heavy**।
 - System এ কি **real-time update** দরকার, যেখানে write খুবই frequent এবং critical (যেমন stock trading platform, ride-sharing এর live location update)?
 - Data **কতবার change হয়** এবং সেই পরিবর্তন কি সাথে সাথেই (immediately) সব user কে দেখাতে হবে, নাকি কিছুটা delay acceptable?
 - Read এবং Write এর মধ্যে আনুমানিক **ratio** কত হতে পারে (যেমন 100:1 read:write একটা common pattern social media তে)?
@@ -228,27 +228,27 @@ flowchart LR
 
 সাধারণ formula:
 
-```
+```text
 RPS (average) = (DAU × actions per user per day) / (24 × 60 × 60)
 ```
 
 উদাহরণ হিসেবে ধরা যাক একটা Twitter-এর মতো system:
-- DAU = 10,000,000 (১ কোটি)
-- প্রতি user গড়ে দিনে ১০ বার timeline refresh করে (read action হিসেবে)
+- DAU = 10,000,000 (1 কোটি)
+- প্রতি user গড়ে দিনে 10 বার timeline refresh করে (read action হিসেবে)
 
-```
+```text
 Total requests/day = 10,000,000 × 10 = 100,000,000
 Average RPS = 100,000,000 / 86,400 ≈ 1,157 RPS
 ```
 
-তবে বাস্তব জীবনে traffic কখনোই uniform থাকে না — দিনের নির্দিষ্ট সময়ে (peak hour) traffic কয়েকগুণ বেড়ে যায়। তাই একটা **peak factor** (সাধারণত 2x থেকে 3x, কখনো কখনো viral event এ ১০x পর্যন্তও) ধরে নেওয়া হয়:
+তবে বাস্তব জীবনে traffic কখনোই uniform থাকে না — দিনের নির্দিষ্ট সময়ে (peak hour) traffic কয়েকগুণ বেড়ে যায়। তাই একটা **peak factor** (সাধারণত 2x থেকে 3x, কখনো কখনো viral event এ 10x পর্যন্তও) ধরে নেওয়া হয়:
 
-```
+```text
 Peak RPS = Average RPS × Peak Factor
 Peak RPS = 1,157 × 3 ≈ 3,471 RPS
 ```
 
-Write RPS আলাদাভাবেও একইভাবে বের করা যায় — যদি প্রতি user গড়ে দিনে ২ বার tweet করে:
+Write RPS আলাদাভাবেও একইভাবে বের করা যায় — যদি প্রতি user গড়ে দিনে 2 বার tweet করে:
 
 ```javascript
 // Simple JS helper to compute RPS for capacity planning
@@ -267,7 +267,7 @@ console.log(estimateRPS(10_000_000, 2));
 // -> { avgRPS: "231.5", peakRPS: "694.4" }    (write RPS)
 ```
 
-এই peak RPS number টা দিয়ে আপনি বুঝতে পারবেন কয়টা application server দরকার (প্রতিটা server যদি ~১০০০ RPS handle করতে পারে), এবং কী ধরনের **load balancing** ও **auto-scaling** strategy দরকার।
+এই peak RPS number টা দিয়ে আপনি বুঝতে পারবেন কয়টা application server দরকার (প্রতিটা server যদি ~1000 RPS handle করতে পারে), এবং কী ধরনের **load balancing** ও **auto-scaling** strategy দরকার।
 
 ### How do you estimate storage needs for a system like Instagram?
 
@@ -281,25 +281,25 @@ Storage estimation এর জন্য সাধারণত এই steps follow
 
 উদাহরণ:
 - DAU = 500 million
-- প্রতিদিন ২% active user একটা করে photo upload করে
-- প্রতিটা photo এর average size = 2 MB (multiple resolution/thumbnail সহ ধরলে আরও বেশি হতে পারে, বাস্তবে ৩-৪টা resolution রাখা হয়)
+- প্রতিদিন 2% active user একটা করে photo upload করে
+- প্রতিটা photo এর average size = 2 MB (multiple resolution/thumbnail সহ ধরলে আরও বেশি হতে পারে, বাস্তবে 3-4টা resolution রাখা হয়)
 
-```
+```text
 Daily uploads = 500,000,000 × 0.02 = 10,000,000 photos/day
 Daily storage = 10,000,000 × 2 MB = 20,000,000 MB = 20 TB/day
 Monthly storage = 20 TB × 30 ≈ 600 TB/month
 Yearly storage = 20 TB × 365 ≈ 7.3 PB/year
 ```
 
-যদি **replication factor 3** ধরা হয় (durability এবং fault-tolerance এর জন্য, যেমন HDFS বা S3 এর internal replication), তাহলে actual physical storage প্রয়োজন হবে:
+যদি নিজস্ব storage cluster এ **replication factor 3** ধরা হয় (durability এবং fault-tolerance এর জন্য, যেমন HDFS এর default 3x replication), তাহলে actual physical storage প্রয়োজন হবে (S3 এর মতো managed object storage নিজেই internally erasure coding দিয়ে একাধিক AZ এ data রাখে এবং আপনি শুধু logical size এর bill দেন, তাই S3 ব্যবহার করলে নিজে থেকে আবার 3x গুণ করা double-counting):
 
-```
+```text
 Total storage with replication = 7.3 PB × 3 ≈ 21.9 PB/year
 ```
 
-৫ বছরের জন্য পরিকল্পনা করলে:
+5 বছরের জন্য পরিকল্পনা করলে:
 
-```
+```text
 5-year storage estimate ≈ 21.9 PB × 5 ≈ 109.5 PB
 ```
 
@@ -358,7 +358,7 @@ graph LR
 
 এটা মূলত **CAP theorem** এর উপর ভিত্তি করে নেওয়া decision — যেখানে distributed system এ **network partition (P)** ঘটলে আপনাকে **Consistency (C)** এবং **Availability (A)** এর মধ্যে যেকোনো একটা বেছে নিতে হয়। Partition tolerance বাস্তবে সবসময় থাকতেই হবে (কারণ network failure হবেই), তাই আসল decision টা হলো C বনাম A এর মধ্যে।
 
-- **Choose Consistency (CP system)**: যদি আপনার system এ data accuracy সবচেয়ে গুরুত্বপূর্ণ হয় — যেমন **banking/financial system**, যেখানে ভুল বা stale account balance দেখানো একদমই মানা যাবে না। এক্ষেত্রে network partition হলে system কিছুক্ষণের জন্য request reject করে দেয় বা unavailable হয়ে যায়, কিন্তু কখনোই wrong data দেখায় না। উদাহরণ database: **MongoDB (with strong read concern), HBase, Zookeeper**।
+- **Choose Consistency (CP system)**: যদি আপনার system এ data accuracy সবচেয়ে গুরুত্বপূর্ণ হয় — যেমন **banking/financial system**, যেখানে ভুল বা stale account balance দেখানো একদমই মানা যাবে না। এক্ষেত্রে network partition হলে system কিছুক্ষণের জন্য request reject করে দেয় বা unavailable হয়ে যায়, কিন্তু কখনোই wrong data দেখায় না। উদাহরণ database: **MongoDB (majority write/read concern সহ; default config এ PA/EC), HBase, Zookeeper**।
 - **Choose Availability (AP system)**: যদি system সবসময় response দেওয়াটাই বেশি গুরুত্বপূর্ণ হয়, এবং সামান্য stale data acceptable হয় — যেমন **social media feed**, **product review/like count**, **shopping cart**। এখানে **eventual consistency** model ব্যবহার করা হয়, যেখানে সব node কিছুক্ষণ পরে sync হয়ে যায়। উদাহরণ database: **Cassandra, DynamoDB, CouchDB**।
 
 ```mermaid
@@ -391,18 +391,23 @@ function enqueueWrite(record) {
   }
 }
 
-// প্রতি ২০০ms এ বাকি থাকা record গুলো flush হবে,
+// প্রতি 200ms এ বাকি থাকা record গুলো flush হবে,
 // যাতে খুব কম traffic এও data বেশিক্ষণ আটকে না থাকে
 setInterval(flush, FLUSH_INTERVAL_MS);
 
-function flush() {
+async function flush() {
   if (buffer.length === 0) return;
   const batch = buffer.splice(0, buffer.length);
-  db.bulkInsert(batch); // একটাই DB round trip, ১টার বদলে ৫০০টা record একসাথে যাচ্ছে
+  try {
+    await db.bulkInsert(batch); // 500টা আলাদা round trip এর বদলে একটাই DB round trip এ 500টা record যাচ্ছে
+  } catch (err) {
+    buffer.unshift(...batch); // fail হলে record হারাবে না, পরের flush এ আবার চেষ্টা হবে
+    console.error("bulkInsert failed:", err);
+  }
 }
 ```
 
-উপরের example এ, একটা single record হয়তো ২০০ms পর্যন্ত অপেক্ষা করবে (latency বেড়েছে), কিন্তু database এ round trip সংখ্যা অনেক কমে যাওয়ায় overall system প্রতি সেকেন্ডে অনেক বেশি record process করতে পারবে (throughput বেড়েছে)।
+উপরের example এ, একটা single record হয়তো 200ms পর্যন্ত অপেক্ষা করবে (latency বেড়েছে), কিন্তু database এ round trip সংখ্যা অনেক কমে যাওয়ায় overall system প্রতি সেকেন্ডে অনেক বেশি record process করতে পারবে (throughput বেড়েছে)।
 
 উল্টোদিকে, যদি আপনার application **real-time / interactive** হয় (যেমন multiplayer gaming, live chat, video call), তাহলে আপনি throughput কিছুটা compromise করে হলেও কম latency চাইবেন — প্রতিটা request/message immediately process করবেন, batching এড়িয়ে যাবেন, কারণ user experience এ delay সরাসরি অনুভূত হয়।
 
@@ -444,7 +449,7 @@ Reliability এবং performance এর ব্যাপারে team এর �
 
 ### What is the difference between SLA, SLO, and SLI?
 
-- **SLI (Service Level Indicator)**: এটা হলো একটা **actual measurable metric** — যেমন request latency, error rate, uptime percentage, throughput। এটা মূলত "আমরা কী measure করছি"। উদাহরণ: "গত ৫ মিনিটে successful request এর percentage" বা "p99 latency"।
+- **SLI (Service Level Indicator)**: এটা হলো একটা **actual measurable metric** — যেমন request latency, error rate, uptime percentage, throughput। এটা মূলত "আমরা কী measure করছি"। উদাহরণ: "গত 5 মিনিটে successful request এর percentage" বা "p99 latency"।
 - **SLO (Service Level Objective)**: এটা হলো একটা **internal target/goal** যা আপনার team সেই SLI এর জন্য সেট করে। যেমন, "99.9% requests এর latency 200ms এর নিচে থাকতে হবে" অথবা "monthly uptime কমপক্ষে 99.95% হতে হবে"। এটা মূলত internal engineering team এর accountability tool।
 - **SLA (Service Level Agreement)**: এটা হলো **customer/client এর সাথে formal, legal-ish contract**, যেখানে SLO না মানলে সাধারণত financial penalty, service credit, বা refund এর provision থাকে। SLA সাধারণত SLO এর চেয়ে একটু "loose" রাখা হয় (যেমন internal SLO 99.95% হলে external SLA 99.9% রাখা হয়), যাতে buffer/margin থাকে।
 
@@ -462,13 +467,13 @@ graph TD
 একটা practical example — একটা API service এর জন্য:
 - **SLI**: "HTTP 5xx না হওয়া successful response এর percentage" এবং "p95 response time"
 - **SLO**: "99.95% requests successful হতে হবে, এবং p95 latency 300ms এর নিচে থাকতে হবে (measured monthly)"
-- **SLA**: "আমরা customer কে 99.9% uptime guarantee করছি, এর কম হলে প্রতি ০.১% downtime এর জন্য ১০% service credit দেওয়া হবে"
+- **SLA**: "আমরা customer কে 99.9% uptime guarantee করছি, এর কম হলে প্রতি 0.1% downtime এর জন্য 10% service credit দেওয়া হবে"
 
 ### How do you set a realistic uptime SLA (e.g., 99.9% vs 99.99%)?
 
 Realistic SLA set করার জন্য কিছু গুরুত্বপূর্ণ বিষয় বিবেচনা করতে হয়:
 
-- **Current infrastructure এবং dependency এর reliability** — আপনার dependency গুলোর (cloud provider যেমন AWS/GCP, third-party API, DNS provider) নিজস্ব SLA কী, সেটার চেয়ে বেশি SLA আপনি বাস্তবিকভাবে নিজে দিতে পারবেন না। যেমন AWS EC2 এর SLA যদি 99.99% হয়, আপনার application তার উপর নির্ভর করলে আপনি তার চেয়ে বেশি guarantee দিতে পারবেন না।
+- **Current infrastructure এবং dependency এর reliability** — আপনার dependency গুলোর (cloud provider যেমন AWS/GCP, third-party API, DNS provider) নিজস্ব SLA কী, একটা single dependency এর উপর serially নির্ভর করলে সেটার চেয়ে বেশি SLA আপনি বাস্তবিকভাবে নিজে দিতে পারবেন না (serial dependency গুলোর availability গুণ হয়: A1 × A2)। যেমন AWS EC2 এর region-level SLA 99.99% (কিন্তু single instance এর SLA মাত্র 99.5%), আপনার application শুধু একটা instance এর উপর নির্ভর করলে আপনি তার চেয়ে বেশি guarantee দিতে পারবেন না — তবে একাধিক independent instance/AZ জুড়ে redundancy রাখলে single component এর চেয়ে বেশি availability পাওয়া সম্ভব।
 - **Cost trade-off** — প্রতিটা extra "9" যোগ করা exponentially expensive হয়ে যায়। 99% থেকে 99.9% এ যেতে হয়তো basic redundancy/health-check যথেষ্ট, কিন্তু 99.9% থেকে 99.99% এ যেতে multi-AZ (availability zone) deployment লাগতে পারে, আর 99.99% থেকে 99.999% এ যেতে multi-region active-active setup এবং sophisticated automated failover দরকার হয় — cost অনেক গুণ বেড়ে যায়।
 - **Business requirement এবং criticality** — Critical system (payment gateway, healthcare monitoring) এর জন্য higher SLA (99.99%+) দরকার, কিন্তু internal admin tool বা reporting dashboard এর জন্য 99% ও যথেষ্ট হতে পারে, কারণ downtime এর business impact কম।
 - **Team এর operational maturity** — আপনার team এর কাছে কি proper monitoring (Prometheus/Grafana), alerting, on-call rotation, incident response process, এবং postmortem culture আছে যা high SLA maintain করতে সাহায্য করবে? উচ্চাভিলাষী SLA দিয়ে দিলে, কিন্তু সেটা maintain করার operational maturity না থাকলে, SLA breach বারবার হবে যা customer trust নষ্ট করে।
@@ -479,7 +484,7 @@ Practical approach: শুরুতে conservative SLA দিন (যেমন 
 
 Availability percentage থেকে allowed downtime বের করার formula খুবই সহজ:
 
-```
+```text
 Downtime = (1 - Availability%) × Total time in period
 ```
 
@@ -495,7 +500,7 @@ Downtime = (1 - Availability%) × Total time in period
 
 Calculation example (99.99% এর জন্য, step by step):
 
-```
+```text
 Total minutes in a year = 365 × 24 × 60 = 525,600
 Allowed downtime = (1 - 0.9999) × 525,600
                  = 0.0001 × 525,600
@@ -510,12 +515,12 @@ def downtime_per_year(availability_percent):
     downtime_fraction = 1 - (availability_percent / 100)
     return downtime_fraction * total_minutes_per_year
 
-print(downtime_per_year(99.99))    # -> 52.56 minutes/year
-print(downtime_per_year(99.999))   # -> 5.256 minutes/year
-print(downtime_per_year(99))       # -> 5256.0 minutes/year (~3.65 days)
+print(round(downtime_per_year(99.99), 2))    # -> 52.56 minutes/year
+print(round(downtime_per_year(99.999), 3))   # -> 5.256 minutes/year
+print(round(downtime_per_year(99), 1))       # -> 5256.0 minutes/year (~3.65 days)
 ```
 
-এখান থেকে স্পষ্টভাবে বোঝা যায়, 99.99% ("four nines") availability মানে বছরে মোটামুটি **এক ঘণ্টারও কম downtime allowed** — এবং প্রতিটা extra "9" যোগ করলে allowed downtime প্রায় **১০ গুণ কমে যায়়**। এটা achieve করা মোটেও সহজ কাজ না — এর জন্য প্রয়োজন হয়:
+এখান থেকে স্পষ্টভাবে বোঝা যায়, 99.99% ("four nines") availability মানে বছরে মোটামুটি **এক ঘণ্টারও কম downtime allowed** — এবং প্রতিটা extra "9" যোগ করলে allowed downtime প্রায় **10 গুণ কমে যায়**। এটা achieve করা মোটেও সহজ কাজ না — এর জন্য প্রয়োজন হয়:
 
 - **Redundancy** — একাধিক server/instance, একাধিক availability zone এ deploy করা যাতে একটা fail করলেও system চলতে থাকে।
 - **Automated failover** — কোনো component fail করলে সাথে সাথে (মিনিটের মধ্যে না, সেকেন্ডের মধ্যে) automatically backup এ switch করা।

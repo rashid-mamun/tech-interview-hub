@@ -98,7 +98,7 @@ graph TD
     B --> B1["Method Overriding"]
     C --> C1["Generic classes/methods"]
     D --> D1["Method/Operator Overloading"]
-    E --> E1["int to double,<br/>upcasting"]
+    E --> E1["int to double,<br/>explicit casting"]
 ```
 
 Java-এর context-এ:
@@ -878,6 +878,6 @@ interface Sink<in T> { fun accept(item: T) }    // in = contravariant (শুধ
 
 ### How does variance relate to LSP?
 
-Liskov Substitution Principle (দেখুন প্রশ্ন ৬৫) variance-এর ভাষায় বলা যায়: একটি subtype method-এর **return type covariant** হতে পারে (আরও narrow ফল দেওয়া — postcondition শক্তিশালী করা), এবং তাত্ত্বিকভাবে **parameter type contravariant** হতে পারে (আরও wide input গ্রহণ করা — precondition দুর্বল করা)। Java/C++ parameter contravariance-কে override হিসেবে গণ্য করে না (সেটি overload হয়ে যায়), কিন্তু নীতিটি একই: subtype কখনো caller-এর প্রত্যাশার চেয়ে কম গ্রহণ বা কম প্রতিশ্রুতি দিতে পারে না।
+Liskov Substitution Principle (দেখুন প্রশ্ন ৬৫) variance-এর ভাষায় বলা যায়: একটি subtype method-এর **return type covariant** হতে পারে (আরও narrow ফল দেওয়া — postcondition শক্তিশালী করা), এবং তাত্ত্বিকভাবে **parameter type contravariant** হতে পারে (আরও wide input গ্রহণ করা — precondition দুর্বল করা)। Java/C++ parameter contravariance-কে override হিসেবে গণ্য করে না (Java-তে সেটি overload হয়ে যায়, C++-এ base-এর method-কে hide করে), কিন্তু নীতিটি একই: subtype কখনো caller-এর প্রত্যাশার চেয়ে কম গ্রহণ বা কম প্রতিশ্রুতি দিতে পারে না।
 
 ---

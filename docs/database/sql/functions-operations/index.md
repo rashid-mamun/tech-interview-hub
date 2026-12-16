@@ -3,8 +3,7 @@ sidebar_position: 3
 title: 'SQL Functions and Operations'
 ---
 
-
-## **20. What is ORDER BY and GROUP BY?**
+## 21. What is ORDER BY and GROUP BY?
 
 ```mermaid
 flowchart LR
@@ -28,8 +27,8 @@ SELECT name, salary FROM employees ORDER BY salary;
 SELECT name, salary FROM employees ORDER BY salary DESC;
 
 -- Multiple column sorting
-SELECT name, department, salary 
-FROM employees 
+SELECT name, department, salary
+FROM employees
 ORDER BY department ASC, salary DESC;
 
 -- Sorting by column position
@@ -39,7 +38,6 @@ SELECT name, salary FROM employees ORDER BY 2 DESC;  -- Sort by 2nd column (sala
 #### GROUP BY Clause:
 
 GROUP BY clause rows গুলোকে group করে যাদের same values আছে specified columns এ। এটি aggregate functions এর সাথে ব্যবহৃত হয়।
-
 
 ```sql
 -- Group by single column
@@ -64,7 +62,7 @@ HAVING COUNT(*) > 5;
 
 **হ্যাঁ, ORDER BY এবং GROUP BY একসাথে ব্যবহার করা যায়।** ORDER BY সবসময় GROUP BY এর পরে execute হয়।
 
-#### **Combined Usage Examples:**
+#### Combined Usage Examples:
 
 ```sql
 -- Department wise employee count, sorted by count
@@ -80,7 +78,7 @@ GROUP BY region
 ORDER BY region ASC;
 
 -- Complex example with multiple sorting
-SELECT 
+SELECT
     department,
     job_title,
     COUNT(*) as emp_count,
@@ -95,9 +93,9 @@ ORDER BY department ASC, avg_salary DESC;
 
 SQL clauses এর execution order নির্দিষ্ট এবং এটি query optimization এবং performance এর জন্য গুরুত্বপূর্ণ।
 
-#### **SQL Execution Order:**
+#### SQL Execution Order:
 
-```
+```text
 1. FROM        - Table selection and JOINs
 2. WHERE       - Row filtering (before grouping)
 3. GROUP BY    - Grouping rows
@@ -108,9 +106,10 @@ SQL clauses এর execution order নির্দিষ্ট এবং এট�
 8. LIMIT/TOP   - Limit result count
 ```
 
-#### **Detailed Explanation:**
+#### Detailed Explanation:
 
 **1. FROM Clause:**
+
 ```sql
 -- First: Identify tables and perform JOINs
 FROM employees e
@@ -118,48 +117,55 @@ JOIN departments d ON e.dept_id = d.dept_id
 ```
 
 **2. WHERE Clause:**
+
 ```sql
 -- Second: Filter individual rows
 WHERE e.salary > 50000 AND d.location = 'Dhaka'
 ```
 
 **3. GROUP BY Clause:**
+
 ```sql
 -- Third: Group the filtered rows
 GROUP BY d.dept_name
 ```
 
 **4. HAVING Clause:**
+
 ```sql
 -- Fourth: Filter the groups
 HAVING COUNT(*) > 5
 ```
 
 **5. SELECT Clause:**
+
 ```sql
 -- Fifth: Select columns and perform calculations
 SELECT d.dept_name, COUNT(*) as emp_count, AVG(e.salary) as avg_salary
 ```
 
 **6. DISTINCT:**
+
 ```sql
 -- Sixth: Remove duplicates (if specified)
 SELECT DISTINCT d.dept_name, AVG(e.salary) as avg_salary
 ```
 
 **7. ORDER BY Clause:**
+
 ```sql
 -- Seventh: Sort the final result
 ORDER BY avg_salary DESC
 ```
 
 **8. LIMIT/TOP:**
+
 ```sql
 -- Eighth: Limit the number of rows returned
 LIMIT 10
 ```
 
-#### **Complete Example:**
+#### Complete Example:
 
 ```sql
 -- Full query showing execution order
@@ -172,7 +178,7 @@ JOIN departments d ON e.dept_id = d.dept_id
 WHERE e.hire_date > '2020-01-01'    -- 2. Filter rows
 GROUP BY d.dept_name                -- 3. Group rows
 HAVING COUNT(*) > 3                 -- 4. Filter groups
-ORDER BY avg_salary DESC            -- 6. Sort results  
+ORDER BY avg_salary DESC            -- 6. Sort results
 LIMIT 5;                           -- 7. Limit output
 
 -- Execution flow:
@@ -185,24 +191,26 @@ LIMIT 5;                           -- 7. Limit output
 -- 7. Return only top 5 results
 ```
 
-#### **Why Order Matters:**
+#### Why Order Matters:
 
 **Performance Impact:**
+
 ```sql
 -- Good: WHERE filters before GROUP BY (fewer rows to group)
 SELECT department, COUNT(*)
 FROM employees
-WHERE salary > 50000      -- Filters 10,000 rows to 3,000
+WHERE department = 'IT'   -- Filters 10,000 rows to 3,000
 GROUP BY department;      -- Groups only 3,000 rows
 
--- Bad: HAVING filters after GROUP BY (more processing)
+-- Bad: HAVING filters after GROUP BY (more processing, same result)
 SELECT department, COUNT(*)
 FROM employees
 GROUP BY department       -- Groups all 10,000 rows
-HAVING AVG(salary) > 50000;  -- Then filters the groups
+HAVING department = 'IT'; -- Then filters the groups
 ```
 
 **Alias Usage:**
+
 ```sql
 -- This works because ORDER BY executes after SELECT
 SELECT name, salary * 12 as annual_salary
@@ -217,13 +225,13 @@ WHERE annual_salary > 600000;  -- ❌ Error: alias not available yet
 
 ---
 
-## **21. What are Aggregate Functions in SQL?**
+## 22. What are Aggregate Functions in SQL?
 
 Aggregate functions SQL এ এমন functions যা multiple rows এর উপর calculation perform করে এবং single result return করে। এগুলো data analysis এবং reporting এর জন্য অত্যন্ত গুরুত্বপূর্ণ।
 
 #### Common Aggregate Functions:
 
-##### **1. COUNT() - Counting Rows**
+#### 1. COUNT() - Counting Rows
 
 ```sql
 -- Count all rows
@@ -236,7 +244,7 @@ SELECT COUNT(email) FROM employees;
 SELECT COUNT(DISTINCT department) FROM employees;
 ```
 
-##### **2. SUM() - Addition**
+#### 2. SUM() - Addition
 
 ```sql
 -- Total sales
@@ -247,7 +255,7 @@ SELECT SUM(CASE WHEN status = 'completed' THEN amount ELSE 0 END) as completed_s
 FROM orders;
 ```
 
-##### **3. AVG() - Average**
+#### 3. AVG() - Average
 
 ```sql
 -- Average salary
@@ -259,7 +267,7 @@ FROM employees
 GROUP BY department;
 ```
 
-##### **4. MIN() and MAX() - Minimum and Maximum**
+#### 4. MIN() and MAX() - Minimum and Maximum
 
 ```sql
 -- Minimum and maximum salary
@@ -273,11 +281,11 @@ FROM employees;
 
 #### Real-world Examples:
 
-##### **Sales Analytics:**
+#### Sales Analytics:
 
 ```sql
 -- Comprehensive sales report
-SELECT 
+SELECT
     region,
     COUNT(*) as total_orders,
     COUNT(DISTINCT customer_id) as unique_customers,
@@ -291,11 +299,11 @@ GROUP BY region
 ORDER BY total_revenue DESC;
 ```
 
-##### **Employee Statistics:**
+#### Employee Statistics:
 
 ```sql
 -- Department-wise employee analysis
-SELECT 
+SELECT
     department,
     COUNT(*) as employee_count,
     AVG(salary) as avg_salary,
@@ -313,7 +321,7 @@ ORDER BY avg_salary DESC;
 
 Aggregate functions সাধারণত NULL values ignore করে, কিন্তু different functions এর behavior আলাদা।
 
-#### **COUNT() with NULL:**
+#### COUNT() with NULL:
 
 ```sql
 -- Sample data with NULLs
@@ -332,18 +340,18 @@ INSERT INTO test_employees VALUES
 (5, 'আয়েশা', 'ayesha@company.com', 52000);
 
 -- Different COUNT results
-SELECT 
+SELECT
     COUNT(*) as total_rows,           -- 5 (counts all rows)
     COUNT(email) as emails_provided,  -- 3 (ignores NULLs)
     COUNT(DISTINCT email) as unique_emails  -- 3 (ignores NULLs, counts distinct)
 FROM test_employees;
 ```
 
-#### **SUM(), AVG(), MIN(), MAX() with NULL:**
+#### SUM(), AVG(), MIN(), MAX() with NULL:
 
 ```sql
 -- These functions ignore NULL values
-SELECT 
+SELECT
     COUNT(*) as total_employees,      -- 5
     COUNT(salary) as salary_records,  -- 5 (no NULLs in salary)
     SUM(salary) as total_payroll,     -- 250000 (ignores NULLs if any)
@@ -353,7 +361,7 @@ FROM test_employees;
 -- Example with NULL salaries
 INSERT INTO test_employees VALUES (6, 'নাসির', 'nasir@company.com', NULL);
 
-SELECT 
+SELECT
     COUNT(*) as total_employees,      -- 6
     COUNT(salary) as salary_records,  -- 5 (NULL ignored)
     SUM(salary) as total_payroll,     -- 250000 (NULL ignored)
@@ -361,19 +369,20 @@ SELECT
 FROM test_employees;
 ```
 
-## **22. What is a Window Function?**
+## 23. What is a Window Function?
 
 Window function related row-এর ওপর calculation করে, কিন্তু `GROUP BY`-এর মতো row collapse করে না। `OVER()` clause দিয়ে window define করা হয়।
 
 ### ROW_NUMBER, RANK এবং DENSE_RANK
 
 ```sql
+-- PostgreSQL/SQLite syntax (CTE-তে bare VALUES); MySQL 8.0.19+ এ VALUES ROW(...), SQL Server এ SELECT ... FROM (VALUES ...) লাগে
 WITH scores(name, score) AS (
     VALUES ('Asha', 95), ('Rafi', 90), ('Mina', 90), ('Nabil', 80)
 )
 SELECT name,
        score,
-       ROW_NUMBER() OVER (ORDER BY score DESC) AS row_no,
+       ROW_NUMBER() OVER (ORDER BY score DESC, name) AS row_no,
        RANK()       OVER (ORDER BY score DESC) AS rank_no,
        DENSE_RANK() OVER (ORDER BY score DESC) AS dense_rank_no
 FROM scores
@@ -453,10 +462,9 @@ flowchart LR
     Calculate --> SameRows[Original rows retained]
 ```
 
-## **23. What is CTE (Common Table Expression)?**
+## 24. What is CTE (Common Table Expression)?
 
 CTE (Common Table Expression) হলো একটি temporary named result set যা একটি single SQL statement এর scope এর মধ্যে exist করে। এটি complex queries কে more readable এবং maintainable বানায়।
-
 
 ### Simple CTE Example:
 
@@ -464,7 +472,7 @@ CTE (Common Table Expression) হলো একটি temporary named result set 
 -- Without CTE (complex subquery)
 SELECT *
 FROM (
-    SELECT 
+    SELECT
         department,
         AVG(salary) as avg_salary
     FROM employees
@@ -474,7 +482,7 @@ WHERE avg_salary > 50000;
 
 -- With CTE (more readable)
 WITH department_averages AS (
-    SELECT 
+    SELECT
         department,
         AVG(salary) as avg_salary
     FROM employees
@@ -487,11 +495,11 @@ WHERE avg_salary > 50000;
 
 ### Types of CTEs:
 
-#### **1. Simple CTE:**
+#### 1. Simple CTE:
 
 ```sql
 WITH high_performers AS (
-    SELECT 
+    SELECT
         employee_id,
         name,
         department,
@@ -500,7 +508,7 @@ WITH high_performers AS (
     FROM employees
     WHERE performance_rating >= 4.0
 )
-SELECT 
+SELECT
     department,
     COUNT(*) as high_performer_count,
     AVG(salary) as avg_salary
@@ -508,12 +516,12 @@ FROM high_performers
 GROUP BY department;
 ```
 
-#### **2. Multiple CTEs:**
+#### 2. Multiple CTEs:
 
 ```sql
-WITH 
+WITH
 dept_stats AS (
-    SELECT 
+    SELECT
         department,
         COUNT(*) as employee_count,
         AVG(salary) as avg_salary
@@ -525,7 +533,7 @@ high_salary_depts AS (
     FROM dept_stats
     WHERE avg_salary > 60000
 )
-SELECT 
+SELECT
     e.name,
     e.department,
     e.salary,
@@ -536,13 +544,15 @@ JOIN high_salary_depts hsd ON e.department = hsd.department
 ORDER BY e.department, e.salary DESC;
 ```
 
-## **24. What are Temporary Tables?**
+## 25. What are Temporary Tables?
 
 Temporary tables হলো এমন tables যা database session এর duration এর জন্য temporarily exist করে। Session শেষ হলে এগুলো automatically drop হয়ে যায়।
 
 ### Types of Temporary Tables:
 
-#### **1. Local Temporary Tables (Single Connection):**
+নিচের `#`, `##` ও `@table` syntax SQL Server (T-SQL) এর; MySQL/PostgreSQL এ `CREATE TEMPORARY TABLE` ব্যবহার হয়।
+
+#### 1. Local Temporary Tables (Single Connection):
 
 ```sql
 -- Create local temporary table (prefix with #)
@@ -560,7 +570,7 @@ INSERT INTO #temp_employees VALUES
 (3, 'করিম', 'Finance', 80000);
 
 -- Use the temporary table
-SELECT 
+SELECT
     department,
     COUNT(*) as employee_count,
     AVG(salary) as avg_salary
@@ -570,7 +580,7 @@ GROUP BY department;
 -- Table automatically drops when session ends
 ```
 
-#### **2. Global Temporary Tables (Multiple Connections):**
+#### 2. Global Temporary Tables (Multiple Connections):
 
 ```sql
 -- Create global temporary table (prefix with ##)
@@ -585,7 +595,7 @@ CREATE TABLE ##global_temp_sales (
 -- Drops when last connection using it closes
 ```
 
-#### **3. Table Variables:**
+#### 3. Table Variables:
 
 ```sql
 -- Table variable (exists only in current batch)
@@ -610,11 +620,12 @@ GROUP BY category;
 
 ### When to use Temporary Tables vs CTEs?
 
-#### **Use Temporary Tables When:**
+#### Use Temporary Tables When:
 
 **1. Multiple References Needed:**
+
 ```sql
--- Temporary table for multiple uses
+-- Temporary table for multiple uses (SQL Server 2022+; DATETRUNC)
 CREATE TABLE #monthly_sales_summary (
     month DATE,
     total_sales DECIMAL(15,2),
@@ -623,14 +634,14 @@ CREATE TABLE #monthly_sales_summary (
 );
 
 INSERT INTO #monthly_sales_summary
-SELECT 
-    DATE_TRUNC('month', order_date) as month,
+SELECT
+    DATETRUNC(month, order_date) as month,
     SUM(order_amount) as total_sales,
     COUNT(*) as total_orders,
     AVG(order_amount) as avg_order_value
 FROM orders
 WHERE order_date >= '2023-01-01'
-GROUP BY DATE_TRUNC('month', order_date);
+GROUP BY DATETRUNC(month, order_date);
 
 -- Use multiple times
 SELECT * FROM #monthly_sales_summary WHERE total_sales > 100000;
@@ -639,6 +650,7 @@ SELECT * FROM #monthly_sales_summary ORDER BY avg_order_value DESC;
 ```
 
 **2. Complex Processing with Indexes:**
+
 ```sql
 -- Temporary table with index for performance
 CREATE TABLE #large_dataset_processed (
@@ -654,7 +666,7 @@ CREATE INDEX IX_temp_customer ON #large_dataset_processed(customer_id);
 
 -- Process large dataset
 INSERT INTO #large_dataset_processed
-SELECT 
+SELECT
     customer_id,
     SUM(order_amount),
     COUNT(*),
@@ -665,12 +677,13 @@ WHERE order_date >= '2020-01-01'
 GROUP BY customer_id;
 
 -- Multiple complex queries using indexed temp table
-SELECT * FROM #large_dataset_processed 
-WHERE total_purchases > 50000 
+SELECT * FROM #large_dataset_processed
+WHERE total_purchases > 50000
 ORDER BY last_purchase_date DESC;
 ```
 
 **3. Step-by-Step Data Processing:**
+
 ```sql
 -- Multi-step data processing
 CREATE TABLE #sales_analysis (
@@ -683,7 +696,7 @@ CREATE TABLE #sales_analysis (
 
 -- Step 1: Basic aggregation
 INSERT INTO #sales_analysis (product_id, product_name, total_sales, total_quantity)
-SELECT 
+SELECT
     p.product_id,
     p.product_name,
     SUM(oi.quantity * oi.price),
@@ -697,11 +710,11 @@ UPDATE #sales_analysis
 SET performance_score = (total_sales / 1000) + (total_quantity / 100);
 
 -- Step 3: Final analysis
-SELECT 
+SELECT
     product_name,
     total_sales,
     performance_score,
-    CASE 
+    CASE
         WHEN performance_score > 100 THEN 'Excellent'
         WHEN performance_score > 50 THEN 'Good'
         ELSE 'Needs Improvement'
@@ -710,9 +723,10 @@ FROM #sales_analysis
 ORDER BY performance_score DESC;
 ```
 
-#### **Use CTEs When:**
+#### Use CTEs When:
 
 **1. Single Use, Simple Logic:**
+
 ```sql
 -- CTE for single use with immediate consumption
 WITH high_value_customers AS (
@@ -722,7 +736,7 @@ WITH high_value_customers AS (
     GROUP BY customer_id
     HAVING SUM(order_amount) > 10000
 )
-SELECT 
+SELECT
     c.customer_name,
     hvc.total_spent
 FROM high_value_customers hvc
@@ -731,24 +745,25 @@ ORDER BY hvc.total_spent DESC;
 ```
 
 **2. Readability and Maintainability:**
+
 ```sql
--- CTE makes complex query more readable
-WITH 
+-- CTE makes complex query more readable (PostgreSQL: DATE_TRUNC)
+WITH
 monthly_sales AS (
-    SELECT 
+    SELECT
         DATE_TRUNC('month', order_date) as month,
         SUM(order_amount) as total_sales
     FROM orders
     GROUP BY DATE_TRUNC('month', order_date)
 ),
 sales_growth AS (
-    SELECT 
+    SELECT
         month,
         total_sales,
         LAG(total_sales) OVER (ORDER BY month) as prev_month_sales
     FROM monthly_sales
 )
-SELECT 
+SELECT
     month,
     total_sales,
     prev_month_sales,
@@ -765,16 +780,17 @@ ORDER BY month;
 | Feature | Temporary Tables | CTEs |
 |---------|------------------|------|
 | **Scope** | Session/Batch level | Single statement |
-| **Reusability** | Multiple references | Single use |
+| **Reusability** | Multiple references (multiple statements) | একই statement এ multiple বার reference করা যায় |
 | **Indexing** | Supported | Not supported |
 | **Statistics** | Available | Not available |
-| **Memory Usage** | Can use disk | Memory only |
+| **Memory Usage** | Can use disk | Engine-managed (can also spill to disk) |
 | **Performance** | Better for complex/large data | Better for simple operations |
 | **Recursive Support** | No | Yes |
 
 ### Real-world Decision Examples:
 
-#### **Use Temporary Table:**
+#### Use Temporary Table:
+
 ```sql
 -- Complex monthly report with multiple sections
 CREATE TABLE #monthly_report_data (
@@ -796,13 +812,14 @@ SELECT * FROM #monthly_report_data ORDER BY metric_value DESC;
 SELECT AVG(growth_rate) as overall_growth FROM #monthly_report_data;
 ```
 
-#### **Use CTE:**
+#### Use CTE:
+
 ```sql
 -- One-time analysis with clear logic flow
 WITH customer_segments AS (
-    SELECT 
+    SELECT
         customer_id,
-        CASE 
+        CASE
             WHEN total_orders > 20 THEN 'VIP'
             WHEN total_orders > 10 THEN 'Regular'
             ELSE 'New'
@@ -813,7 +830,7 @@ WITH customer_segments AS (
         GROUP BY customer_id
     ) customer_order_counts
 )
-SELECT 
+SELECT
     segment,
     COUNT(*) as customer_count,
     COUNT(*) * 100.0 / SUM(COUNT(*)) OVER() as percentage
@@ -823,13 +840,13 @@ GROUP BY segment;
 
 ---
 
-## **25. What is CASE Statement?**
+## 26. What is CASE Statement?
 
-CASE statement SQL এর conditional logic implement করার জন্য ব্যববহৃত একটি powerful construct। এটি if-else logic এর মতো কাজ করে এবং values বা conditions এর উপর ভিত্তি করে different results return করে।
+CASE statement SQL এর conditional logic implement করার জন্য ব্যবহৃত একটি powerful construct। এটি if-else logic এর মতো কাজ করে এবং values বা conditions এর উপর ভিত্তি করে different results return করে।
 
 ### Types of CASE Statements:
 
-#### **1. Simple CASE (Value-based):**
+#### 1. Simple CASE (Value-based):
 
 ```sql
 -- Basic syntax
@@ -841,8 +858,9 @@ END
 ```
 
 **Example:**
+
 ```sql
-SELECT 
+SELECT
     employee_id,
     name,
     department,
@@ -855,11 +873,11 @@ SELECT
 FROM employees;
 ```
 
-#### **2. Searched CASE (Condition-based):**
+#### 2. Searched CASE (Condition-based):
 
 ```sql
 -- Basic syntax
-CASE 
+CASE
     WHEN condition1 THEN result1
     WHEN condition2 THEN result2
     ELSE default_result
@@ -867,12 +885,13 @@ END
 ```
 
 **Example:**
+
 ```sql
-SELECT 
+SELECT
     employee_id,
     name,
     salary,
-    CASE 
+    CASE
         WHEN salary >= 80000 THEN 'High'
         WHEN salary >= 50000 THEN 'Medium'
         WHEN salary >= 30000 THEN 'Low'
@@ -883,115 +902,115 @@ FROM employees;
 
 ### Real-world CASE Statement Examples:
 
-#### **1. Sales Performance Analysis:**
+#### 1. Sales Performance Analysis:
 
 ```sql
-SELECT 
+SELECT
     salesperson_id,
     name,
     total_sales,
     target_sales,
-    
+
     -- Performance category
-    CASE 
+    CASE
         WHEN total_sales >= target_sales * 1.2 THEN 'Excellent (120%+)'
         WHEN total_sales >= target_sales THEN 'Target Met (100%+)'
         WHEN total_sales >= target_sales * 0.8 THEN 'Close (80%+)'
         ELSE 'Below Expectations (<80%)'
     END as performance_category,
-    
+
     -- Bonus calculation
-    CASE 
+    CASE
         WHEN total_sales >= target_sales * 1.2 THEN salary * 0.15
         WHEN total_sales >= target_sales THEN salary * 0.10
         WHEN total_sales >= target_sales * 0.8 THEN salary * 0.05
         ELSE 0
     END as bonus_amount,
-    
+
     -- Achievement percentage
-    CASE 
+    CASE
         WHEN target_sales > 0 THEN ROUND(total_sales * 100.0 / target_sales, 2)
         ELSE 0
     END as achievement_percentage
-    
+
 FROM sales_performance
 ORDER BY achievement_percentage DESC;
 ```
 
-#### **2. Customer Segmentation:**
+#### 2. Customer Segmentation:
 
 ```sql
-SELECT 
+SELECT
     customer_id,
     customer_name,
     total_orders,
     total_spent,
-    
+
     -- Customer tier based on multiple criteria
-    CASE 
+    CASE
         WHEN total_spent > 100000 AND total_orders > 50 THEN 'Platinum'
         WHEN total_spent > 50000 OR total_orders > 25 THEN 'Gold'
         WHEN total_spent > 20000 OR total_orders > 10 THEN 'Silver'
         ELSE 'Bronze'
     END as customer_tier,
-    
+
     -- Discount eligibility
-    CASE 
+    CASE
         WHEN total_spent > 100000 THEN 15
         WHEN total_spent > 50000 THEN 10
         WHEN total_spent > 20000 THEN 5
         ELSE 0
     END as discount_percentage,
-    
+
     -- Marketing message
-    CASE 
+    CASE
         WHEN total_orders = 0 THEN 'Welcome offer available!'
         WHEN total_orders = 1 THEN 'Come back for more!'
         WHEN total_orders < 5 THEN 'Become a regular customer'
         WHEN total_orders < 20 THEN 'You are a valued customer'
         ELSE 'Thank you for your loyalty!'
     END as marketing_message
-    
+
 FROM customer_summary;
 ```
 
-#### **3. Inventory Management:**
+#### 3. Inventory Management:
 
 ```sql
-SELECT 
+SELECT
     product_id,
     product_name,
     current_stock,
     reorder_level,
     max_stock_level,
-    
+
     -- Stock status
-    CASE 
+    CASE
         WHEN current_stock <= 0 THEN 'Out of Stock'
         WHEN current_stock <= reorder_level THEN 'Low Stock - Reorder Needed'
         WHEN current_stock >= max_stock_level THEN 'Overstock'
         ELSE 'Normal Stock'
     END as stock_status,
-    
+
     -- Priority level
-    CASE 
+    CASE
         WHEN current_stock <= 0 THEN 'Critical'
         WHEN current_stock <= reorder_level THEN 'High'
         WHEN current_stock <= reorder_level * 1.5 THEN 'Medium'
         ELSE 'Low'
     END as reorder_priority,
-    
+
     -- Recommended action
-    CASE 
+    CASE
         WHEN current_stock <= 0 THEN 'URGENT: Purchase immediately'
         WHEN current_stock <= reorder_level THEN 'Place order for ' || (max_stock_level - current_stock) || ' units'
         WHEN current_stock >= max_stock_level THEN 'Consider promotion or reduce ordering'
         ELSE 'No action needed'
     END as recommended_action
-    
+
 FROM inventory
-ORDER BY 
-    CASE 
+ORDER BY
+    CASE
         WHEN current_stock <= 0 THEN 1
         WHEN current_stock <= reorder_level THEN 2
         ELSE 3
@@ -1000,104 +1019,104 @@ ORDER BY
 
 ### Advanced CASE Statement Usage:
 
-#### **1. Nested CASE Statements:**
+#### 1. Nested CASE Statements:
 
 ```sql
-SELECT 
+SELECT
     employee_id,
     name,
     department,
     years_of_experience,
     performance_rating,
-    
+
     -- Complex promotion eligibility
     CASE department
-        WHEN 'IT' THEN 
-            CASE 
+        WHEN 'IT' THEN
+            CASE
                 WHEN years_of_experience >= 5 AND performance_rating >= 4.0 THEN 'Senior Developer'
                 WHEN years_of_experience >= 3 AND performance_rating >= 3.5 THEN 'Mid-level Developer'
                 WHEN years_of_experience >= 1 THEN 'Junior Developer'
                 ELSE 'Trainee Developer'
             END
         WHEN 'Sales' THEN
-            CASE 
+            CASE
                 WHEN years_of_experience >= 7 AND performance_rating >= 4.5 THEN 'Sales Director'
                 WHEN years_of_experience >= 4 AND performance_rating >= 4.0 THEN 'Senior Sales Manager'
                 WHEN years_of_experience >= 2 AND performance_rating >= 3.5 THEN 'Sales Manager'
                 ELSE 'Sales Representative'
             END
-        ELSE 
-            CASE 
+        ELSE
+            CASE
                 WHEN years_of_experience >= 5 THEN 'Senior'
                 WHEN years_of_experience >= 2 THEN 'Mid-level'
                 ELSE 'Junior'
             END
     END as suggested_position
-    
+
 FROM employees;
 ```
 
-#### **2. CASE in Aggregations:**
+#### 2. CASE in Aggregations:
 
 ```sql
 -- Conditional aggregation using CASE
-SELECT 
+SELECT
     department,
-    
+
     -- Count employees by salary range
     COUNT(CASE WHEN salary >= 80000 THEN 1 END) as high_salary_count,
-    COUNT(CASE WHEN salary BETWEEN 50000 AND 79999 THEN 1 END) as medium_salary_count,
+    COUNT(CASE WHEN salary >= 50000 AND salary < 80000 THEN 1 END) as medium_salary_count,
     COUNT(CASE WHEN salary < 50000 THEN 1 END) as low_salary_count,
-    
+
     -- Sum salaries by experience level
     SUM(CASE WHEN years_of_experience >= 5 THEN salary ELSE 0 END) as senior_payroll,
     SUM(CASE WHEN years_of_experience < 5 THEN salary ELSE 0 END) as junior_payroll,
-    
+
     -- Average performance by gender
     AVG(CASE WHEN gender = 'M' THEN performance_rating END) as male_avg_performance,
     AVG(CASE WHEN gender = 'F' THEN performance_rating END) as female_avg_performance,
-    
+
     -- Percentage calculations
     ROUND(
         COUNT(CASE WHEN salary >= 80000 THEN 1 END) * 100.0 / COUNT(*), 2
     ) as high_salary_percentage
-    
+
 FROM employees
 GROUP BY department;
 ```
 
-#### **3. CASE in WHERE Clause:**
+#### 3. CASE in WHERE Clause:
 
 ```sql
--- Dynamic filtering based on user input
+-- Dynamic filtering based on user input (SQL Server: DECLARE @variable)
 DECLARE @filter_type VARCHAR(20) = 'performance';  -- Could be 'salary', 'experience', 'performance'
 DECLARE @filter_value DECIMAL(10,2) = 4.0;
 
 SELECT *
 FROM employees
-WHERE 
+WHERE
     CASE @filter_type
-        WHEN 'salary' THEN 
+        WHEN 'salary' THEN
             CASE WHEN salary >= @filter_value THEN 1 ELSE 0 END
-        WHEN 'experience' THEN 
+        WHEN 'experience' THEN
             CASE WHEN years_of_experience >= @filter_value THEN 1 ELSE 0 END
-        WHEN 'performance' THEN 
+        WHEN 'performance' THEN
             CASE WHEN performance_rating >= @filter_value THEN 1 ELSE 0 END
         ELSE 1
     END = 1;
 ```
 
-#### **4. CASE in ORDER BY:**
+#### 4. CASE in ORDER BY:
 
 ```sql
 -- Custom sorting logic
-SELECT 
+SELECT
     product_name,
     category,
     price,
     stock_status
 FROM products
-ORDER BY 
+ORDER BY
     -- Priority sorting: Out of stock first, then low stock, then normal
     CASE stock_status
         WHEN 'Out of Stock' THEN 1
@@ -1117,11 +1136,11 @@ ORDER BY
 
 ### CASE Statement Performance Tips:
 
-#### **1. Use Simple CASE When Possible:**
+#### 1. Use Simple CASE When Possible:
 
 ```sql
--- Efficient: Simple CASE
-SELECT 
+-- Simple CASE (cleaner for equality checks)
+SELECT
     status,
     CASE status
         WHEN 'A' THEN 'Active'
@@ -1131,10 +1150,10 @@ SELECT
     END as status_description
 FROM records;
 
--- Less efficient: Searched CASE for simple comparisons
-SELECT 
+-- Searched CASE: same result, more verbose for simple comparisons
+SELECT
     status,
-    CASE 
+    CASE
         WHEN status = 'A' THEN 'Active'
         WHEN status = 'I' THEN 'Inactive'
         WHEN status = 'P' THEN 'Pending'
@@ -1143,13 +1162,13 @@ SELECT
 FROM records;
 ```
 
-#### **2. Order Conditions by Frequency:**
+#### 2. Order Conditions by Frequency:
 
 ```sql
 -- Order WHEN clauses by most common to least common
-SELECT 
+SELECT
     customer_type,
-    CASE 
+    CASE
         WHEN customer_type = 'Regular' THEN 'Standard Service'  -- Most common first
         WHEN customer_type = 'Premium' THEN 'Priority Service'
         WHEN customer_type = 'VIP' THEN 'Exclusive Service'     -- Least common last
@@ -1158,15 +1177,15 @@ SELECT
 FROM customers;
 ```
 
-#### **3. Avoid Repeated CASE Logic:**
+#### 3. Avoid Repeated CASE Logic:
 
 ```sql
 -- Instead of repeating CASE logic, use CTEs or temp tables
 WITH customer_tiers AS (
-    SELECT 
+    SELECT
         customer_id,
         total_spent,
-        CASE 
+        CASE
             WHEN total_spent > 100000 THEN 'Platinum'
             WHEN total_spent > 50000 THEN 'Gold'
             WHEN total_spent > 20000 THEN 'Silver'
@@ -1174,12 +1193,10 @@ WITH customer_tiers AS (
         END as tier
     FROM customer_totals
 )
-SELECT 
+SELECT
     tier,
     COUNT(*) as customer_count,
     AVG(total_spent) as avg_spent_per_tier
 FROM customer_tiers
 GROUP BY tier;
 ```
-
-This comprehensive documentation covers all the fundamental SQL concepts with Bengali-English explanations, practical examples, and real-world applications. Each section provides both theoretical understanding and hands-on examples that developers can use in their daily work.

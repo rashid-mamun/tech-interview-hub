@@ -3,8 +3,7 @@ sidebar_position: 11
 title: 'Sorting & Searching'
 ---
 
-
-## 91. What are the common sorting algorithms, and what are their time and space complexities?
+## 69. What are the common sorting algorithms, and what are their time and space complexities?
 
 **Sorting** মানে data কে কোনো নির্দিষ্ট order এ arrange করা, যেমন ascending বা descending। Interview এ sorting important কারণ অনেক problem sorting করার পর সহজ হয়ে যায়: duplicate detect, interval merge, two pointers, greedy scheduling, kth element ইত্যাদি।
 
@@ -12,11 +11,11 @@ Common sorting algorithms:
 
 | Algorithm | Best | Average | Worst | Space | Stable? |
 |---|---|---|---|---|---|
-| Bubble Sort | `O(n)` | `O(n^2)` | `O(n^2)` | `O(1)` | Yes |
+| Bubble Sort | `O(n)` (swapped flag সহ) | `O(n^2)` | `O(n^2)` | `O(1)` | Yes |
 | Selection Sort | `O(n^2)` | `O(n^2)` | `O(n^2)` | `O(1)` | No |
 | Insertion Sort | `O(n)` | `O(n^2)` | `O(n^2)` | `O(1)` | Yes |
 | Merge Sort | `O(n log n)` | `O(n log n)` | `O(n log n)` | `O(n)` | Yes |
-| Quick Sort | `O(n log n)` | `O(n log n)` | `O(n^2)` | `O(log n)` average | No |
+| Quick Sort | `O(n log n)` | `O(n log n)` | `O(n^2)` | `O(log n)` average, `O(n)` worst stack | No |
 | Heap Sort | `O(n log n)` | `O(n log n)` | `O(n log n)` | `O(1)` | No |
 | Counting Sort | `O(n + k)` | `O(n + k)` | `O(n + k)` | `O(n + k)` | Yes possible |
 | Radix Sort | `O(d(n + k))` | `O(d(n + k))` | `O(d(n + k))` | `O(n + k)` | Yes if stable sub-sort |
@@ -128,8 +127,51 @@ Benefits:
 
 এই কারণে অনেক production sorting algorithm small partition এর জন্য insertion sort ব্যবহার করে।
 
+### How many comparisons and swaps do these sorts make, and what are the quicksort recurrences?
 
-## 92. What is the difference between stable and unstable sorting algorithms?
+Exam এ প্রায়ই pass-by-pass array অথবা comparison count জিজ্ঞেস করা হয়।
+
+**Bubble sort pass-by-pass** (`[5, 1, 4, 2, 8]`, n = 5):
+
+```text
+Pass 1: 1 4 2 5 8   (4 comparisons, largest 8 শেষে fixed)
+Pass 2: 1 2 4 5 8   (3 comparisons)
+Pass 3: 1 2 4 5 8   (2 comparisons, কোনো swap নেই -> stop)
+```
+
+Swapped flag ছাড়া মোট comparison = `(n-1) + (n-2) + ... + 1 = n(n-1)/2` = 10। Flag থাকলে sorted input এ মাত্র 1 pass (`n-1` comparisons), তাই best case `O(n)`।
+
+```cpp
+void bubbleSort(vector<int>& a) {
+    int n = a.size();
+    for (int pass = 0; pass < n - 1; pass++) {
+        bool swapped = false;
+        for (int j = 0; j < n - 1 - pass; j++) {
+            if (a[j] > a[j + 1]) { swap(a[j], a[j + 1]); swapped = true; }
+        }
+        if (!swapped) break; // already sorted
+    }
+}
+```
+
+| Algorithm | Comparisons | Swaps | Stable | In-place |
+|---|---|---|---|---|
+| Bubble | best `n-1`, worst `n(n-1)/2` | worst `n(n-1)/2` | Yes | Yes |
+| Selection | always `n(n-1)/2` | at most `n-1` | No | Yes |
+| Insertion | best `n-1`, worst `n(n-1)/2` | shifts = inversions | Yes | Yes |
+| Quick | best/avg `O(n log n)`, worst `O(n^2)` | — | No | Yes (stack ছাড়া) |
+| Merge | `O(n log n)` | — | Yes | No |
+
+**Quicksort recurrences:**
+
+```text
+Best (balanced pivot):  T(n) = 2T(n/2) + n  -> Θ(n log n)
+Worst (min/max pivot):  T(n) = T(n-1) + n   -> n + (n-1) + ... + 1 = Θ(n^2)
+```
+
+**Exam trap:** Selection sort এর comparison সবসময় `n(n-1)/2` (sorted input এও), কিন্তু swap মাত্র `n-1`; আর bubble sort এর best case `O(n)` শুধু swapped flag থাকলেই সত্য।
+
+## 70. What is the difference between stable and unstable sorting algorithms?
 
 **Stable sorting** হলে equal keys এর relative order preserve থাকে।
 **Unstable sorting** হলে equal keys এর relative order change হতে পারে।
@@ -149,7 +191,7 @@ Stable sort এ A আগে ছিল, তাই sorted result এও A আগ�
 
 ### Why does stability matter when sorting objects with multiple keys?
 
-Stability useful যখন multiple key দিয়ে sort করতে হয়। যেমন first by name, then by marks, অথবা first by secondary key, then stable sort by primary key।
+Stability useful যখন multiple key দিয়ে sort করতে হয়। যেমন marks অনুযায়ী, আর marks সমান হলে name অনুযায়ী সাজাতে: আগে secondary key (name) দিয়ে sort, তারপর primary key (marks) দিয়ে stable sort।
 
 Example:
 
@@ -216,8 +258,7 @@ sort(v.begin(), v.end());
 stable_sort(v.begin(), v.end());
 ```
 
-
-## 93. How does quicksort work, and what is its worst-case time complexity?
+## 71. How does quicksort work, and what is its worst-case time complexity?
 
 **Quick Sort** divide-and-conquer algorithm। একটা **pivot** choose করা হয়, তারপর array partition করা হয়:
 
@@ -229,8 +270,8 @@ stable_sort(v.begin(), v.end());
 Array: [8, 3, 1, 7, 0, 10, 2]
 Pivot: 2
 
-After partition:
-[1, 0] 2 [8, 3, 7, 10]
+After partition (Lomuto):
+[1, 0] 2 [7, 3, 10, 8]
 
 তারপর left এবং right part recursively sort।
 ```
@@ -301,6 +342,7 @@ void quickSort(vector<int>& nums, int left, int right) {
 - one pointer tracks smaller region
 - simple to understand
 - more swaps
+- সব element equal হলে (`<=` comparison এর কারণে) partition imbalanced হয়, তাই `O(n^2)`; Hoare duplicates ভালো handle করে
 
 ```text
 [ <= pivot | > pivot | unknown ... | pivot ]
@@ -347,8 +389,7 @@ void quickSortHoare(vector<int>& nums, int left, int right) {
 | Lomuto | Yes | বেশি | Yes |
 | Hoare | একটু tricky | কম | Not always |
 
-
-## 94. How does merge sort work, and why is it often preferred for linked lists?
+## 72. How does merge sort work, and why is it often preferred for linked lists?
 
 **Merge Sort** divide-and-conquer algorithm:
 
@@ -435,8 +476,7 @@ Linked list merge sort extra array লাগে না, কারণ pointer rel
 
 C++ `stable_sort()` commonly merge-sort-like strategy use করে এবং stable।
 
-
-## 95. What is the difference between comparison-based and non-comparison-based sorting algorithms?
+## 73. What is the difference between comparison-based and non-comparison-based sorting algorithms?
 
 **Comparison-based sorting** element compare করে order ঠিক করে। যেমন:
 - Bubble Sort
@@ -449,7 +489,7 @@ C++ `stable_sort()` commonly merge-sort-like strategy use করে এবং st
 Comparison sort এর theoretical lower bound:
 
 ```text
-O(n log n)
+Ω(n log n)
 ```
 
 মানে comparison-based sort worst case এ এর চেয়ে asymptotically faster হতে পারে না।
@@ -506,7 +546,7 @@ vector<int> countingSort(vector<int>& nums) {
 ```
 
 **Time Complexity**: `O(n + k)`
-**Space Complexity**: `O(k)`
+**Space Complexity**: `O(n + k)` (count array `O(k)` + output `O(n)`)
 
 Limitations:
 - range `k` অনেক বড় হলে memory waste
@@ -571,8 +611,9 @@ Radix sort preferable যখন:
 - range/digit count controlled
 - stable linear-ish sort দরকার
 
+Note: উপরের radix sort code negative number handle করে না; negative থাকলে offset যোগ করতে হবে অথবা negative ও non-negative আলাদা sort করতে হবে।
 
-## 96. When would you use heap sort over quicksort or merge sort?
+## 74. When would you use heap sort over quicksort or merge sort?
 
 **Heap Sort** heap data structure ব্যবহার করে sorting করে। Max-heap build করে বারবার maximum element end এ পাঠানো হয়।
 
@@ -637,9 +678,7 @@ int main() {
 
 Heap sort random index jump করে parent-child relation maintain করে, তাই cache locality quicksort এর মতো ভালো না। তবে memory কম লাগা এবং worst-case guarantee এর জন্য heap sort useful।
 
-
-
-## 97. How does binary search work, and what are its prerequisites?
+## 75. How does binary search work, and what are its prerequisites?
 
 **Binary Search** sorted/monotonic search space এ target খোঁজার algorithm। প্রতিবার middle element check করে search space অর্ধেক করে।
 
@@ -706,7 +745,7 @@ Binary search প্রতি step এ search space half করে:
 
 ```text
 n -> n/2 -> n/4 -> n/8 -> ... -> 1
-steps = log2(n)
+steps ≈ log2(n); maximum comparisons = ⌊log2 n⌋ + 1 (n = 1000 → 10)
 ```
 
 C++ STL:
@@ -716,8 +755,7 @@ bool exists = binary_search(nums.begin(), nums.end(), target);
 auto it = lower_bound(nums.begin(), nums.end(), target);
 ```
 
-
-## 98. How would you perform binary search on a rotated sorted array?
+## 76. How would you perform binary search on a rotated sorted array?
 
 Rotated sorted array হলো sorted array কে কোনো pivot এ rotate করা।
 
@@ -776,6 +814,8 @@ target = 0
 
 mid = 7, left half [4,5,6,7] sorted, target নেই
 go right
+mid = 1 (index 5), left half [0,1] sorted, target এখানে আছে
+go left
 found 0
 ```
 
@@ -818,8 +858,7 @@ bool searchRotatedWithDuplicates(vector<int>& nums, int target) {
 Without duplicates: `O(log n)`
 With duplicates: worst case `O(n)`
 
-
-## 99. What is the difference between "search for exact value" and "search for boundary" (lower bound/upper bound) binary search variants?
+## 77. What is the difference between "search for exact value" and "search for boundary" (lower bound/upper bound) binary search variants?
 
 **Exact value search** target আছে কিনা খোঁজে।
 **Boundary search** target বা condition এর first/last valid position খোঁজে।
@@ -935,8 +974,7 @@ int firstTrue(int n) {
 false false false true true true
 ```
 
-
-## 100. How would you search in an array of unknown or infinite size?
+## 78. How would you search in an array of unknown or infinite size?
 
 যদি array size জানা না থাকে, তাহলে direct binary search এর `right` boundary জানা যায় না। তাই আগে range বের করতে হয়।
 
@@ -1008,8 +1046,7 @@ int searchUnknownSize(ArrayReader& reader, int target) {
 **Time Complexity**: `O(log p)`
 এখানে `p` হলো target এর position। কারণ boundary double করতে `O(log p)`, তারপর binary search `O(log p)`।
 
-
-## 101. What is ternary search, and when might it be useful?
+## 79. What is ternary search, and when might it be useful?
 
 **Ternary Search** এমন search technique যা unimodal function/array এর maximum বা minimum খুঁজতে ব্যবহার করা হয়।
 

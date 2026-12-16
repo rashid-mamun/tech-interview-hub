@@ -1,6 +1,8 @@
 ---
 sidebar_position: 1
 title: 'Data Link Layer'
+---
+
 ## 28. What does the Data Link Layer do, and what are its sublayers?
 
 Data Link Layer (DLL, OSI Layer 2) একই link-এ যুক্ত দুইটি adjacent node-এর মধ্যে **hop-to-hop** reliable delivery দেয়। Network Layer থেকে আসা packet-কে **frame**-এ encapsulate করে physical layer-এ পাঠায়। PDU = **frame**।
@@ -32,7 +34,7 @@ Data Link Layer (DLL, OSI Layer 2) একই link-এ যুক্ত দুই�
 
 ### How does bit stuffing work? (worked example)
 
-Rule: sender data অংশে পরপর **পাঁচটি 1** পেলেই পরে একটি **0** stuff করে (পরের bit যাই হোক)। Receiver পাঁচটি 1-এর পর 0 পেলে সেটি সরিয়ে ফেলে; 1 পেলে (অর্থাৎ ছয়টি 1) সেটি flag।
+Rule: sender data অংশে পরপর **পাঁচটি 1** পেলেই পরে একটি **0** stuff করে (পরের bit যাই হোক)। Receiver পাঁচটি 1-এর পর 0 পেলে সেটি সরিয়ে ফেলে; 1 পেলে (অর্থাৎ ছয়টি 1) এবং তারপর 0 এলে সেটি flag; সাত বা তার বেশি 1 হলে abort।
 
 ```text
 Original data : 0 11111 11111 11 00          (011111111111100)
@@ -64,10 +66,6 @@ Even parity, data 1101011 (five 1s)  -> parity bit 1 -> 11010111
 ```
 
 **Exam trap:** Simple parity **2-bit error ধরতে পারে না**। 2D parity single-bit error **correct** করতে পারে, যা 1D parity পারে না।
-
-### What is the Internet checksum?
-
-Data-কে 16-bit word-এ ভাগ করে **one's complement sum** নিয়ে তার complement পাঠানো হয়; IPv4 header, TCP, UDP এটি ব্যবহার করে। Layer 2 সাধারণত checksum নয়, CRC ব্যবহার করে। (বিস্তারিত: Internet Protocols chapter)
 
 **Exam trap:** Ethernet-এর FCS = **CRC-32**, checksum নয়। Checksum দুইটি word-এর ক্রম বদলে গেলে (reordering) ধরতে পারে না, CRC পারে।
 
@@ -226,7 +224,7 @@ GBN, m = 3, W = 7 : 7 / 21 = 33.3%
   -> GBN: 2^m - 1 >= 21 -> m = 5 (W up to 31)
 ```
 
-**Exam trap:** Efficiency সূত্রে **2a** (round trip), শুধু a নয়। a বড় (দীর্ঘ link, satellite, high bandwidth) হলে Stop-and-Wait খুবই অদক্ষ। প্রয়োজনীয় sequence bit = ceil(log2(1 + 2a)) (GBN-এ window ≤ 2^m − 1 মিলিয়ে যাচাই করুন)।
+**Exam trap:** Efficiency সূত্রে **2a** (round trip), শুধু a নয়। a বড় (দীর্ঘ link, satellite, high bandwidth) হলে Stop-and-Wait খুবই অদক্ষ। প্রয়োজনীয় sequence bit: GBN-এ 2^m − 1 ≥ 1 + 2a, অর্থাৎ m = ceil(log2(2 + 2a)); SR-এ 2^(m−1) ≥ 1 + 2a।
 
 ## 32. What are the multiple access protocols, and how do ALOHA and CSMA work?
 
@@ -246,6 +244,15 @@ G = প্রতি frame time-এ গড় attempted frame (offered load), S =
 
 উদাহরণ: 200 kbps channel-এ max throughput: Pure = 0.184 × 200 ≈ 36.8 kbps; Slotted = 0.368 × 200 ≈ 73.6 kbps।
 
+আরেকটি typical numerical (given G):
+
+```text
+Frame = 200 bit, channel = 200 kbps → Tt = 1 ms
+সব station মিলে 1000 frame/s → G = 1000 × 1 ms = 1
+Pure ALOHA:    S = 1 × e^(−2) = 0.135 → 135 frame/s সফল
+Slotted ALOHA: S = 1 × e^(−1) = 0.368 → 368 frame/s সফল
+```
+
 **Exam trap:** Pure-এর max **G = 0.5**-এ, Slotted-এর **G = 1**-এ। Slotted ALOHA vulnerable time অর্ধেক করে, তাই throughput দ্বিগুণ। ALOHA-র জন্ম University of Hawaii-তে (ALOHAnet)।
 
 ### What are the CSMA persistence methods?
@@ -256,28 +263,11 @@ CSMA (Carrier Sense Multiple Access) = "listen before talk"। তবু propaga
 |---|---|---|---|
 | **1-persistent** | সাথে সাথে পাঠায় (probability 1) | ক্রমাগত sense করে | Collision বেশি; classic Ethernet |
 | **Non-persistent** | সাথে সাথে পাঠায় | Random সময় অপেক্ষা করে আবার sense | Collision কম, delay বেশি |
-| **p-persistent** | Probability p-তে পাঠায়, 1 − p-তে পরের slot পর্যন্ত defer | পরের slot পর্যন্ত sense | Slotted channel; মাঝামাঝি |
+| **p-persistent** | Probability p-তে পাঠায়, 1 − p-তে পরের slot পর্যন্ত defer করে আবার sense (তখন busy হলে backoff) | Idle না হওয়া পর্যন্ত ক্রমাগত sense | Slotted channel; মাঝামাঝি |
 
 **Exam trap:** "1-persistent" মানে idle পেলে probability **1** দিয়ে পাঠানো, "একবার sense করা" নয়।
 
-### How do polling and token passing work?
-
-- **Reservation:** প্রতি round-এ ছোট reservation slot-এ station আগে জানিয়ে রাখে কে পাঠাবে।
-- **Polling:** একটি **primary** station secondary-গুলোকে একে একে poll (জিজ্ঞাসা) করে; select দিয়ে primary data পাঠায়। Collision নেই, কিন্তু primary fail করলে পুরো network বন্ধ (single point of failure) এবং polling overhead।
-- **Token passing:** একটি বিশেষ frame **token** ring-এ ঘোরে; যে station-এর কাছে token, শুধু সে transmit করে। Token Ring (IEEE 802.5), FDDI, Token Bus (802.4)। Token হারানো বা duplicate token সামলাতে monitor station লাগে।
-
 **Exam trap:** Token Ring = **802.5**, Token Bus = **802.4**, Ethernet = **802.3**, Wi-Fi = **802.11**। Controlled access-এ collision হয় না।
-
-### FDMA vs TDMA vs CDMA
-
-| বিষয় | FDMA | TDMA | CDMA |
-|---|---|---|---|
-| ভাগ হয় | Frequency band | Time slot | Code (orthogonal chip sequence) |
-| সবাই একই সময়ে? | হ্যাঁ, ভিন্ন band-এ | না, পালাক্রমে | হ্যাঁ, একই band-এ |
-| Guard | Guard band | Guard time, sync দরকার | Code orthogonality, power control |
-| উদাহরণ | 1G (AMPS), radio | 2G GSM (FDMA + TDMA) | IS-95, 3G (WCDMA) |
-
-CDMA-তে প্রতিটি station-এর chip sequence অন্যগুলোর সাথে orthogonal (inner product 0); receiver কাঙ্ক্ষিত code দিয়ে গুণ করে নিজের data আলাদা করে।
 
 **Exam trap:** GSM শুধু TDMA নয়, **FDMA + TDMA** দুটো একসাথে। CDMA-তে সব user একই সময়ে একই frequency ব্যবহার করে।
 
@@ -296,7 +286,7 @@ flowchart TD
     F --> G[Attempt k = k + 1]
     G --> H{k > 15?}
     H -- Yes --> I[Abort frame]
-    H -- No --> J[Wait K x slot time<br/>K random in 0 to 2^min k,10 - 1]
+    H -- No --> J[Wait K x slot time<br/>K random in 0 .. 2^k - 1, k capped at 10]
     J --> B
 ```
 
@@ -336,7 +326,7 @@ Gigabit half-duplex এজন্য **carrier extension** (slot 512 byte) ব্
 
 ### What is CSMA/CA?
 
-Collision **Avoidance**: Wi-Fi (802.11)-তে ব্যবহৃত। Idle পেলে IFS (DIFS) অপেক্ষা, তারপর random backoff (contention window), receiver **ACK** পাঠায়; optional **RTS/CTS** hidden terminal সমস্যা কমায়। (বিস্তারিত: Wireless & Mobile chapter)
+Collision **Avoidance**: Wi-Fi (802.11)-তে ব্যবহৃত। Idle পেলে IFS (DIFS) অপেক্ষা, তারপর random backoff (contention window), receiver **ACK** পাঠায়; optional **RTS/CTS** hidden terminal সমস্যা কমায়।
 
 **Exam trap:** CD = detect **after** collision (wired), CA = avoid **before** collision (wireless)।
 
@@ -365,16 +355,6 @@ On the wire also add preamble+SFD (8) and inter-frame gap (12 byte times)
 - Common EtherType: 0x0800 = IPv4, 0x0806 = ARP, 0x86DD = IPv6, 0x8100 = 802.1Q VLAN tag।
 
 **Exam trap:** Preamble ও SFD সাধারণত frame size-এর হিসাবে **ধরা হয় না**; 64/1518 হিসাব destination MAC থেকে FCS পর্যন্ত। MTU 1500 মানে payload, frame নয়।
-
-### What is the difference between Ethernet II and IEEE 802.3?
-
-| বিষয় | Ethernet II (DIX) | IEEE 802.3 (with 802.2 LLC) |
-|---|---|---|
-| 2-byte field | **Type** (EtherType) | **Length** |
-| Upper protocol চেনা | EtherType দিয়ে সরাসরি | LLC (DSAP/SSAP) বা SNAP header দিয়ে |
-| ব্যবহার | IP traffic-এর প্রায় সবই | STP BPDU, কিছু legacy protocol |
-
-**Exam trap:** আজকের IP traffic প্রায় সবটাই **Ethernet II** frame; value ≥ 1536 দেখে বোঝা যায় এটি Type field।
 
 ## 35. What is a MAC address?
 
@@ -447,7 +427,7 @@ sequenceDiagram
 
 ### What is ARP spoofing?
 
-ARP-এ কোনো authentication নেই, তাই attacker ভুয়া ARP reply পাঠিয়ে victim-এর cache-এ gateway-এর IP-র সাথে নিজের MAC বসিয়ে দেয় (**ARP poisoning**)। ফলে traffic attacker দিয়ে যায়: **man-in-the-middle**, sniffing, session hijack বা DoS। প্রতিরোধ: Dynamic ARP Inspection (DAI, DHCP snooping binding table-ভিত্তিক), static ARP entry, port security। (বিস্তারিত: Network Security chapter)
+ARP-এ কোনো authentication নেই, তাই attacker ভুয়া ARP reply পাঠিয়ে victim-এর cache-এ gateway-এর IP-র সাথে নিজের MAC বসিয়ে দেয় (**ARP poisoning**)। ফলে traffic attacker দিয়ে যায়: **man-in-the-middle**, sniffing, session hijack বা DoS। প্রতিরোধ: Dynamic ARP Inspection (DAI, DHCP snooping binding table-ভিত্তিক), static ARP entry, port security।
 
 ### What does IPv6 use instead of ARP?
 
@@ -481,29 +461,19 @@ Redundancy-র জন্য switch-গুলো loop-এ যুক্ত থা�
 
 ### How does STP (802.1D) build a loop-free tree?
 
-STP (Spanning Tree Protocol, IEEE 802.1D) কিছু port **block** করে logical loop-free tree বানায়; link fail হলে blocked port খুলে দেয়। Switch-গুলো **BPDU** (Bridge Protocol Data Unit) বিনিময় করে (default প্রতি 2 s hello)।
+Switch-গুলো **BPDU** (Bridge Protocol Data Unit) আদান-প্রদান করে এবং তিন ধাপে একটি loop-free tree বানায়:
 
-1. **Root bridge election:** সবচেয়ে **কম Bridge ID** জয়ী। Bridge ID = priority (default **32768**, 4096-এর গুণিতকে বদলানো যায়) + MAC address। Priority সমান হলে কম MAC জেতে।
-2. **Root port** (প্রতিটি non-root switch-এ একটি): root পর্যন্ত সর্বনিম্ন path cost (1 Gbps = 4, 100 Mbps = 19, 10 Mbps = 100, 802.1D-1998 short cost)।
-3. **Designated port** (প্রতিটি segment-এ একটি): সেই segment থেকে root-এ যাওয়ার সর্বোত্তম port। Root bridge-এর সব port designated।
-4. বাকি port **blocking** (non-designated)।
+1. **Root bridge election:** সবচেয়ে কম **Bridge ID** (priority, default 32768, + MAC address) যার, সেই root। Priority সমান হলে কম MAC জেতে।
+2. **Root port:** প্রতিটি non-root switch root-এর দিকে সবচেয়ে কম **path cost**-এর port বেছে নেয় (cost: 10 Mbps = 100, 100 Mbps = 19, 1 Gbps = 4)।
+3. **Designated port:** প্রতিটি segment-এ root-এর সবচেয়ে কাছের একটি port forward করে; বাকি port **blocking**।
 
-| 802.1D port state | BPDU শোনে | MAC শেখে | Data forward |
-|---|---|---|---|
-| Blocking | হ্যাঁ | না | না |
-| Listening (15 s) | হ্যাঁ | না | না |
-| Learning (15 s) | হ্যাঁ | হ্যাঁ | না |
-| Forwarding | হ্যাঁ | হ্যাঁ | হ্যাঁ |
-| Disabled | না | না | না |
+```text
+Port states (802.1D): Blocking → Listening (15 s) → Learning (15 s) → Forwarding
+Blocking-এ max age 20 s → মোট convergence প্রায় 30–50 s
+RSTP (802.1w): proposal/agreement handshake → প্রায় 1–2 s-এ converge (point-to-point link-এ প্রায়ই 1 s-এর কম)
+```
 
-Timer: hello 2 s, forward delay 15 s, max age 20 s → convergence প্রায় **30–50 s**।
-
-### What does RSTP (802.1w) improve?
-
-- Convergence কয়েক second বা তার কম (proposal/agreement handshake)।
-- Port state মাত্র তিনটি: **discarding, learning, forwarding**।
-- নতুন port role: **alternate** (root port-এর backup) ও **backup** (designated-এর backup); edge port (PortFast-এর মতো) সরাসরি forwarding।
-- অন্যান্য: PVST+ (Cisco, per-VLAN), MSTP (802.1s, একাধিক VLAN এক instance-এ)।
+- Blocked port data frame forward করে না, কিন্তু BPDU শোনে; active link fail করলে সেটি forwarding-এ যায় (redundancy বজায় থাকে)।
 
 **Exam trap:** Root bridge হয় **সর্বনিম্ন** Bridge ID (সর্বোচ্চ নয়)। Default priority 32768। RSTP = **802.1w**, STP = **802.1D**, MSTP = **802.1s**, VLAN tagging = **802.1Q**।
 

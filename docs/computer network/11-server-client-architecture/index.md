@@ -18,7 +18,8 @@ sequenceDiagram
     L->>A: Forward request
     A->>DB: Query or update
     DB-->>A: Result
-    A-->>B: HTTP response
+    A-->>L: HTTP response
+    L-->>B: HTTP response
 ```
 
 **Client-Server model** হলো একটি distributed application structure যেখানে tasks বা workloads দুইটা party এর মধ্যে ভাগ করা হয়:
@@ -98,7 +99,7 @@ Client  ◄─── Response ────  Server
 ---
 
 #### কেন আমরা P2P ব্যবহার করি?
-2026 সালের এই যুগে, P2P মডেলটি **Data Privacy** এবং **Resilience**-এর জন্য অত্যন্ত জনপ্রিয়। বিশেষ করে ডিসেন্ট্রালাইজড স্টোরেজ এবং ক্রিপ্টোকারেন্সির ক্ষেত্রে এর কোনো বিকল্প নেই। কারণ এখানে কোনো "Central Authority" নেই যে আপনার ডাটা বন্ধ করে দিতে পারবে।
+বর্তমানে P2P মডেলটি **Data Privacy** এবং **Resilience**-এর জন্য জনপ্রিয়। বিশেষ করে ডিসেন্ট্রালাইজড স্টোরেজ এবং ক্রিপ্টোকারেন্সির ক্ষেত্রে এটি মূল ভিত্তি। কারণ এখানে কোনো "Central Authority" নেই যে আপনার ডাটা বন্ধ করে দিতে পারবে।
 
 তবে সিকিউরিটির দিক থেকে **Client-Server** বেশি নির্ভরযোগ্য, কারণ সেখানে ডাটা ম্যানেজমেন্ট এবং সিকিউরিটি প্যাচগুলো এক জায়গা থেকেই নিয়ন্ত্রণ করা যায়।
 
@@ -524,7 +525,7 @@ flowchart LR
 
 | বৈশিষ্ট্য | Pull CDN | Push CDN |
 |---|---|---|
-| **কীভাবে কাজ করে?** | যখন কোনো ইউজার প্রথমবার িকোয়েস্ট করে, তখন CDN মূল সার্ভার থেকে ডেটা "টেনে" (pull) এনে নিজের কাছে রাখে এবং ইউজারকে দেয়। | ব্যাকএন্ড ডেভেলপার আপডেট করার সাথে সাথেই মূল সার্ভার থেকে ডেটা CDN-এ সরাসরি "ঠেলে" (push) পাঠিয়ে দেওয়া হয়। |
+| **কীভাবে কাজ করে?** | যখন কোনো ইউজার প্রথমবার রিকোয়েস্ট করে, তখন CDN মূল সার্ভার থেকে ডেটা "টেনে" (pull) এনে নিজের কাছে রাখে এবং ইউজারকে দেয়। | ব্যাকএন্ড ডেভেলপার আপডেট করার সাথে সাথেই মূল সার্ভার থেকে ডেটা CDN-এ সরাসরি "ঠেলে" (push) পাঠিয়ে দেওয়া হয়। |
 | **উপযোগিতা** | যেসব ওয়েবসাইটে প্রচুর ট্রাফিক থাকে এবং হাজার হাজার ছোট ফাইল থাকে, সেখানে ফাস্ট সেটআপের জন্য এটি দারুণ। | যেখানে ট্রাফিক কম, ফাইল সাইজ বড় বা যে কনটেন্টগুলো কদাচিৎ পরিবর্তন হয়, সেখানে এটি কাজে দেয়। |
 
 **Exam trap:** Pull CDN-এ প্রথম user-এর request সবসময় cache miss (origin থেকে আসে)। Push CDN-এ content upload ও update-এর দায়িত্ব developer-এর।
@@ -682,9 +683,9 @@ flowchart LR
 | বিশেষ feature | Cache, compression, static file, WAF | Health check, balancing algorithm, session persistence | **Authentication (API key, OAuth/JWT validation), rate limiting/quota**, request/response transformation, API versioning, aggregation, analytics, developer portal |
 | উদাহরণ | Nginx, Apache httpd (mod_proxy), Varnish (cache), Caddy | HAProxy, AWS ELB (ALB/NLB), F5 BIG-IP | Kong, AWS API Gateway, Apigee, Azure API Management, Tyk |
 
-- সম্পর্ক: load balancer ও API gateway দুটোই আসলে বিশেষ ধরনের reverse proxy। একই software (Nginx, Envoy) তিন ভূমিকাতেই ব্যবহার করা যায়।
+- সম্পর্ক: L7 load balancer ও API gateway দুটোই আসলে বিশেষ ধরনের reverse proxy; L4 pass-through load balancer (যেমন NLB, LVS, TLS passthrough) connection terminate করে না, তাই reverse proxy নয়। একই software (Nginx, Envoy) তিন ভূমিকাতেই ব্যবহার করা যায়।
 
-**Exam trap:** "API key যাচাই, per-client rate limit, request transformation" = **API gateway**। "শুধু traffic ভাগ করা + health check" = **load balancer**। সব load balancer reverse proxy, কিন্তু সব reverse proxy load balancer নয়।
+**Exam trap:** "API key যাচাই, per-client rate limit, request transformation" = **API gateway**। "শুধু traffic ভাগ করা + health check" = **load balancer**। সব L7 load balancer reverse proxy (L4 pass-through LB নয়), কিন্তু সব reverse proxy load balancer নয়।
 
 ### Which tools are commonly used as forward and reverse proxies?
 

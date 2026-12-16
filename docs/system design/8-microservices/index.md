@@ -112,7 +112,7 @@ graph LR
 
 ### What is a service mesh and what problem does it solve?
 
-সংক্ষেপে ভূমিকা এখানে দিচ্ছি (বিস্তারিত প্রশ্ন ৫৫-এ আছে): **Service mesh** হলো একটা dedicated infrastructure layer, যেটা service-to-service communication handle করে — routing, load balancing, retry, timeout, encryption (mTLS), observability — এসব সরাসরি application code-এ না লিখে infrastructure level-এ handle করে দেয়।
+সংক্ষেপে ভূমিকা এখানে দিচ্ছি (বিস্তারিত প্রশ্ন 55-এ আছে): **Service mesh** হলো একটা dedicated infrastructure layer, যেটা service-to-service communication handle করে — routing, load balancing, retry, timeout, encryption (mTLS), observability — এসব সরাসরি application code-এ না লিখে infrastructure level-এ handle করে দেয়।
 
 এটা যে সমস্যা solve করে: প্রতিটা service-এ আলাদা করে retry logic, circuit breaker, TLS handling, ইত্যাদি বারবার লেখার (code duplication) দরকার হয় না — একটা **sidecar proxy** (যেমন Envoy) প্রতিটা service-এর পাশে বসে এই কাজগুলো handle করে, application code শুধু business logic নিয়ে ব্যস্ত থাকে।
 
@@ -279,6 +279,55 @@ Microservices data-এ এটা যেভাবে সাহায্য কর
 
 Trade-off: Event sourcing implement করা জটিল, event schema evolution সামলানো কঠিন, আর query করার জন্য প্রায়ই আলাদা read model (projection) maintain করতে হয় — তাই সব ক্ষেত্রে এটা প্রয়োজনীয় না, শুধু যেখানে audit trail/history গুরুত্বপূর্ণ সেখানে বিবেচনা করা উচিত।
 
+### What is the transactional outbox pattern and how does CDC fix the dual-write problem?
+
+**Dual-write problem**: একটা service যখন নিজের database-এ write করে **এবং** আলাদাভাবে Kafka/RabbitMQ-তে event publish করে, এই দুইটা কাজ একটা atomic transaction-এ হয় না:
+
+| Failure | ফলাফল |
+|---|---|
+| DB commit সফল, তারপর publish-এর আগে crash | Order তৈরি হলো কিন্তু `OrderCreated` event কখনো গেল না (downstream জানে না) |
+| আগে publish, তারপর DB commit fail | Event গেল কিন্তু order DB-তে নেই (ghost event) |
+
+**Transactional outbox** সমাধান: event সরাসরি broker-এ না পাঠিয়ে, business data-র **একই local DB transaction-এ** একটা `outbox` table-এ লেখা হয়। Commit হলে দুটোই থাকবে, না হলে কোনোটাই না।
+
+```sql
+BEGIN;
+INSERT INTO orders (id, customer_id, status) VALUES ('o-101', 'c-7', 'PENDING');
+INSERT INTO outbox (id, aggregate_id, event_type, payload, created_at)
+VALUES ('e-555', 'o-101', 'OrderCreated', '{"orderId":"o-101"}', NOW());
+COMMIT;
+```
+
+**Relay (message relay) কীভাবে event broker-এ পৌঁছায় — দুই উপায়:**
+
+| উপায় | কীভাবে কাজ করে | সুবিধা / অসুবিধা |
+|---|---|---|
+| **Polling publisher** | একটা background job প্রতি কয়েকশ ms-এ `SELECT ... FROM outbox WHERE published = false ORDER BY created_at` চালায়, publish করে, তারপর row-কে published mark/delete করে | সহজ; কিন্তু DB-তে polling load, কিছুটা latency; `created_at` ক্রম commit ক্রমের নিশ্চয়তা দেয় না (concurrent transaction-এ পরে commit হওয়া row আগের timestamp পেতে পারে) |
+| **CDC (Change Data Capture) — যেমন Debezium** | DB-র transaction log (PostgreSQL WAL, MySQL binlog) tail করে outbox table-এর নতুন row-কে Kafka event-এ রূপান্তর করে (Debezium Outbox Event Router) | Polling নেই, low latency, commit order বজায় থাকে; কিন্তু Kafka Connect/Debezium চালানোর operational খরচ |
+
+```mermaid
+graph LR
+    S[Order Service] -->|"1 single local transaction"| DB[(orders + outbox tables)]
+    DB -->|"2 WAL/binlog (CDC) or SELECT polling"| CDC[Debezium / Poller]
+    CDC -->|"3 publish"| K[(Kafka topic)]
+    K -->|"4 consume"| C[Inventory Service - idempotent consumer]
+```
+
+**Delivery guarantee: at-least-once, তাই consumer-কে idempotent হতে হবে**
+
+- Relay publish করার পর কিন্তু "published" mark করার আগে crash করলে restart-এর পর একই event আবার যাবে → **duplicate সম্ভব**।
+- Consumer প্রতিটা event-এর `event_id` একটা `processed_events` table-এ (unique key) রাখে, business update-এর **একই transaction-এ** — `event_id` আগে থাকলে skip।
+- Ordering: `aggregate_id` (যেমন `orderId`)-কে Kafka message key বানালে একই order-এর সব event একই partition-এ যায়, তাই ক্রম বজায় থাকে।
+
+```text
+Relay sends e-555 -> crash before marking published -> restart -> sends e-555 again
+Consumer: INSERT INTO processed_events(event_id) VALUES ('e-555')
+  1st time -> inserted -> reserve stock
+  2nd time -> unique violation -> skip  (effectively-once processing)
+```
+
+**Exam trap:** Outbox "exactly-once delivery" দেয় না — এটা **at-least-once** দেয়; exactly-once *effect* আসে idempotent consumer থেকে। আর strangler fig migration-এর "dual-write" (Q53) ঠিক এই সমস্যায় ভোগে — তাই সেখানেও outbox/CDC নিরাপদ বিকল্প।
+
 ---
 
 ## 53. What is the strangler fig pattern?
@@ -394,12 +443,15 @@ const { trace, context, propagation } = require('@opentelemetry/api');
 
 app.use((req, res, next) => {
   const extractedContext = propagation.extract(context.active(), req.headers);
-  context.with(extractedContext, () => {
-    const span = trace.getTracer('order-service').startSpan('handle-order-request');
-    // ... process request ...
+  // the new span's parent is the remote span from the incoming headers
+  const span = trace.getTracer('order-service').startSpan('handle-order-request', {}, extractedContext);
+  // end the span only when the response is finished, so it covers the whole request
+  res.on('finish', () => {
+    span.setAttribute('http.status_code', res.statusCode);
     span.end();
-    next();
   });
+  // make the span ACTIVE, so downstream spans/outgoing calls become its children
+  context.with(trace.setSpan(extractedContext, span), () => next());
 });
 ```
 
@@ -433,7 +485,7 @@ sequenceDiagram
 - **Duration**: প্রতিটা request কতক্ষণ সময় নিচ্ছে (latency — p50, p95, p99 percentile সহ, শুধু average না)।
 
 এছাড়াও গুরুত্বপূর্ণ:
-- **Saturation**: CPU, memory, disk, connection pool কতটা ব্যবহার হচ্ছে (resource utilization) — কখন scale up দরকার তা বোঝায়।
+- **Saturation** (USE method ও Google-এর four golden signals থেকে, RED-এর অংশ না): resource-এর উপর কতটা অতিরিক্ত কাজ queue/wait করছে (যেমন run queue, connection pool-এর waiting request); CPU, memory, disk, connection pool কতটা ব্যবহার হচ্ছে সেটা হলো **Utilization** — দুটো মিলে কখন scale up দরকার তা বোঝায়।
 - **Dependency health**: Downstream service/database call-এর success rate ও latency।
 - **Queue depth/consumer lag**: যদি message queue ব্যবহার হয়, backlog কতটা জমেছে।
 - **Business metrics**: শুধু technical metric না, business-relevant metric (যেমন `Order Service`-এ "orders per minute", "checkout failure rate")।
@@ -451,9 +503,15 @@ const httpRequestDuration = new promClient.Histogram({
 app.use((req, res, next) => {
   const end = httpRequestDuration.startTimer();
   res.on('finish', () => {
-    end({ method: req.method, route: req.route?.path, status_code: res.statusCode });
+    end({ method: req.method, route: req.route?.path ?? 'unmatched', status_code: res.statusCode });
   });
   next();
+});
+
+// Prometheus scrapes this endpoint
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', promClient.register.contentType);
+  res.end(await promClient.register.metrics());
 });
 ```
 
@@ -534,10 +592,11 @@ sequenceDiagram
     participant PA as Sidecar Proxy A
     participant PB as Sidecar Proxy B
 
-    PA->>PB: TLS handshake - presents Service A's certificate
-    PB->>PB: verify certificate against trusted CA
-    PB->>PA: presents Service B's certificate
-    PA->>PA: verify certificate against trusted CA
+    PA->>PB: ClientHello (TLS handshake starts)
+    PB->>PA: ServerHello + Service B's certificate + CertificateRequest
+    PA->>PA: verify B's certificate against trusted CA
+    PA->>PB: presents Service A's certificate (client cert)
+    PB->>PB: verify A's certificate against trusted CA
     Note over PA,PB: Both verified - mutual trust established
     PA->>PB: encrypted application traffic
 ```

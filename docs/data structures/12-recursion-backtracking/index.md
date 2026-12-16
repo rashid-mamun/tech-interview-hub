@@ -3,7 +3,7 @@ sidebar_position: 12
 title: 'Recursion & Backtracking'
 ---
 
-## 69. What is recursion, and what are its essential components?
+## 80. What is recursion, and what are its essential components?
 
 ```mermaid
 flowchart TD
@@ -40,7 +40,50 @@ int main() {
 
 Time `O(n)`, auxiliary space `O(n)`।
 
-## 70. What is the difference between recursion and iteration?
+### How does the Tower of Hanoi problem use recursion?
+
+Tower of Hanoi এ `n` টি disk peg `A` থেকে peg `C` তে নিতে হয়, `B` কে helper হিসেবে ব্যবহার করে। Rule: একবারে একটি disk, এবং বড় disk কখনো ছোট disk এর উপর বসানো যাবে না।
+
+Recursive idea:
+- উপরের `n-1` টি disk `A` থেকে `B` তে নিন (`C` helper)
+- সবচেয়ে বড় disk `A` থেকে `C` তে নিন
+- `n-1` টি disk `B` থেকে `C` তে নিন (`A` helper)
+
+```cpp
+void hanoi(int n, char from, char to, char via) {
+    if (n == 0) return;                 // base case
+    hanoi(n - 1, from, via, to);
+    cout << from << " -> " << to << '\n';
+    hanoi(n - 1, via, to, from);
+}
+// call: hanoi(3, 'A', 'C', 'B');
+```
+
+**Output (n = 3, 7 moves):**
+
+```text
+A -> C
+A -> B
+C -> B
+A -> C
+B -> A
+B -> C
+A -> C
+```
+
+**Recurrence:**
+
+```text
+T(n) = 2T(n-1) + 1,  T(0) = 0
+T(1) = 1, T(2) = 3, T(3) = 7, T(4) = 15
+T(n) = 2^n - 1
+```
+
+Time `O(2^n)`, recursion depth `n` বলে space `O(n)`।
+
+**Exam trap:** Minimum moves `2^n - 1` (n = 3 হলে 7, n = 4 হলে 15), `2^n` নয়; আর Master Theorem এখানে apply হয় না, কারণ recurrence `T(n-1)` form এ, `T(n/b)` form এ নয়।
+
+## 81. What is the difference between recursion and iteration?
 
 Recursion call stack এবং iteration loop ব্যবহার করে। C++ tail-call optimization-এর guarantee দেয় না, তাই tail recursion-ও stack বাড়াতে পারে।
 
@@ -75,7 +118,7 @@ Iterative: 55
 
 দুটির time `O(n)`; space যথাক্রমে `O(n)` ও `O(1)`।
 
-## 71. What is backtracking, and how does it differ from plain brute force?
+## 82. What is backtracking, and how does it differ from plain brute force?
 
 ```mermaid
 flowchart TD
@@ -124,17 +167,20 @@ Combinations with sum 10:
 [3 7]
 ```
 
-## 72. How would you solve the N-Queens problem using backtracking?
+## 83. How would you solve the N-Queens problem using backtracking?
 
 ```mermaid
 flowchart TD
     Row[Place queen in current row] --> Safe{Column and diagonals free?}
     Safe -->|no| Next[Try next column]
+    Next --> Safe
     Safe -->|yes| Mark[Mark column and diagonals]
     Mark --> More{All rows placed?}
     More -->|yes| Solution[Record solution]
     More -->|no| Row
-    Row --> Backtrack[Unmark and try alternative]
+    Solution --> Backtrack[Unmark and try alternative]
+    Next -->|no column left| Backtrack
+    Backtrack --> Next
 ```
 
 প্রতি row-তে একটি queen বসানো হয়। Column ও দুই diagonal-এর boolean array ব্যবহার করলে attack test `O(1)`।
@@ -190,7 +236,7 @@ Total solutions: 2
 
 Worst-case upper bound প্রায় `O(n!)`; recursion/state-array space `O(n)`।
 
-## 73. How does memoization improve recursive algorithms?
+## 84. How does memoization improve recursive algorithms?
 
 ```mermaid
 flowchart TD
@@ -201,7 +247,7 @@ flowchart TD
     Cache[(Memo table)] --> F3a
 ```
 
-Memoization top-down result cache করে; tabulation bottom-up table বানায়। Fibonacci-তে একই subproblem পুনরায় solve না করায় time `O(2^n)` থেকে `O(n)` হয়।
+Memoization top-down result cache করে; tabulation bottom-up table বানায়। Fibonacci-তে একই subproblem পুনরায় solve না করায় time `O(2^n)` থেকে `O(n)` হয় (naive recursion এর tight bound আসলে `Θ(φ^n)` ≈ `1.618^n`; `O(2^n)` একটি valid upper bound)।
 
 ```cpp title="Complete example: memoized Fibonacci"
 #include <bits/stdc++.h>
@@ -228,7 +274,7 @@ F(10) = 55
 
 Time `O(n)`, space `O(n)`।
 
-## 74. How would you generate permutations, combinations, or subsets?
+## 85. How would you generate permutations, combinations, or subsets?
 
 Permutation-এ order গুরুত্বপূর্ণ, combination-এ নয়। Power set-এ প্রতিটি element include/exclude করা হয়।
 

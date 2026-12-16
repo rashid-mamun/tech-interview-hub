@@ -62,7 +62,7 @@ class C implements A, B {
 }
 ```
 
-এখানে Java compile-time-এই এই ambiguity **detect করে এবং জোর করে**, developer-কে explicitly resolve করতে বাধ্য করে — এটি C++-এর মতো silently বা জটিল runtime resolution rule দিয়ে সমাধানের চেষ্টা করে না। এই approach-টি Java-এর সামগ্রিক দর্শনের সাথে মেলে: ambiguous পরিস্থিতি compiler-লেভেলেই ধরে ফেলা, runtime surprise-এর ওপর নির্ভর না করা।
+এখানে Java compile-time-এই এই ambiguity **detect করে এবং জোর করে**, developer-কে explicitly resolve করতে বাধ্য করে। (C++-এও diamond-এর ambiguous call compile-time error দেয়; পার্থক্য হলো সেখানে সমাধান হয় scope resolution বা virtual inheritance-এর মতো জটিল rule দিয়ে।) এই approach-টি Java-এর সামগ্রিক দর্শনের সাথে মেলে: ambiguous পরিস্থিতি compiler-লেভেলেই ধরে ফেলা, runtime surprise-এর ওপর নির্ভর না করা।
 
 ---
 
@@ -143,11 +143,11 @@ class Point {
 
 যদি একটি class শুধু `equals()` override করে কিন্তু `hashCode()` override না করে (বা ভুলভাবে override করে যাতে সমান object ভিন্ন hash দেয়), তাহলে বেশ কয়েকটি সূক্ষ্ম কিন্তু গুরুতর bug তৈরি হয়:
 
-- **HashMap/HashSet-এ "hারিয়ে যাওয়া" entry:** একটি object দিয়ে `map.put(key, value)` করার পর, সেই একই "logically equal" key দিয়ে `map.get(key)` করলে `null` পাওয়া যেতে পারে, কারণ lookup ভুল bucket-এ খোঁজে।
+- **HashMap/HashSet-এ "হারিয়ে যাওয়া" entry:** একটি object দিয়ে `map.put(key, value)` করার পর, সেই একই "logically equal" key দিয়ে `map.get(key)` করলে `null` পাওয়া যেতে পারে, কারণ lookup ভুল bucket-এ খোঁজে।
 - **Duplicate entries in a Set:** `HashSet`-এ দুটি "logically equal" object যোগ করলে, contract না মানলে দুটোই যোগ হয়ে যেতে পারে (deduplication কাজ করবে না), কারণ `Set` প্রথমে hash bucket দিয়ে filter করে, তারপর `equals()` চেক করে — ভুল bucket-এ থাকলে `equals()` চেক-ই হবে না।
 - **অসামঞ্জস্যপূর্ণ আচরণ collection ভেদে:** `List`-এ কাজ করা কোড (যা linear `equals()` scan ব্যবহার করে) ঠিকঠাক চলতে পারে, কিন্তু একই object `HashMap`/`HashSet`-এ ব্যবহার করলে ভেঙে যেতে পারে — এই ধরনের bug debug করা কঠিন কারণ এটি শুধু নির্দিষ্ট collection type-এ প্রকাশ পায়।
 
-এই কারণে IDE-গুলো (এবং Java-এর `record` টাইপ) সাধারণত `equals()` এবং `hashCode()` একসাথে জেনারেট করে, এবং একটি স্বতঃসিদ্ধ নিয়ম হলো: **যদি `equals()` override করো, `hashCode()`-ও অবশ্যই override করো, এবং দুটোই একই field-সেট ব্যবহার করে বানাও।**
+এই কারণে IDE-গুলো (এবং Java-এর `record` টাইপ) সাধারণত `equals()` এবং `hashCode()` একসাথে জেনারেট করে, এবং একটি স্বতঃসিদ্ধ নিয়ম হলো: **যদি `equals()` override করেন, `hashCode()`-ও অবশ্যই override করুন, এবং দুটোই একই field-সেট ব্যবহার করে বানান।**
 
 ---
 
@@ -248,7 +248,7 @@ interface PaymentProcessor {
 
 Default method Java 8-এ প্রধানত একটি নির্দিষ্ট backward-compatibility সমস্যা সমাধানের জন্য চালু করা হয়েছিল: **কীভাবে একটি বহুল-ব্যবহৃত interface-এ নতুন method যোগ করা যায়, বিদ্যমান সব implementing class ভেঙে না দিয়ে?**
 
-Default method আসার আগে, `List` interface-এ একটি নতুন method (যেমন `forEach()`) যোগ করলে, `List` implement করা প্রতিটি existing class-এ (developer-দের নিজেদের কোড সহ, third-party library সহ) সেই নতুন method বাধ্যতামূলকভাবে implement করতে হতো, নাহলে compile error হতো — যা Java-এর বিশাল ecosystem জুড়ে একটি বিরাট breaking change তৈরি করত। Default method এই সমস্যা সমাধান করে: interface-এ নতুন method যোগ করার সময় একটি sensible default implementation দেওয়া যায়, যাতে existing implementing class-গুলো কোনো পরিবর্তন ছাড়াই compile হতে থাকে (তারা automatically default behavior পায়), এবং শুধু যারা নতুন, customized behavior চায় তারাই সেটি override করে। এটি মূলত Java 8-এর Stream API এবং lambda-friendly method (যেমন `Collection.stream()`, `List.forEach()`) চালু করার জন্যই প্রয়োজনীয় হয়ে পড়েছিল।
+Default method আসার আগে, `List`-এর মতো interface-এ (বা তার parent `Iterable`-এ, যেখানে Java 8-এ আসলে `forEach()` যোগ হয়েছে) একটি নতুন method যোগ করলে, `List` implement করা প্রতিটি existing class-এ (developer-দের নিজেদের কোড সহ, third-party library সহ) সেই নতুন method বাধ্যতামূলকভাবে implement করতে হতো, নাহলে compile error হতো — যা Java-এর বিশাল ecosystem জুড়ে একটি বিরাট breaking change তৈরি করত। Default method এই সমস্যা সমাধান করে: interface-এ নতুন method যোগ করার সময় একটি sensible default implementation দেওয়া যায়, যাতে existing implementing class-গুলো কোনো পরিবর্তন ছাড়াই compile হতে থাকে (তারা automatically default behavior পায়), এবং শুধু যারা নতুন, customized behavior চায় তারাই সেটি override করে। এটি মূলত Java 8-এর Stream API এবং lambda-friendly method (যেমন `Collection.stream()`, `Iterable.forEach()`) চালু করার জন্যই প্রয়োজনীয় হয়ে পড়েছিল।
 
 ---
 
@@ -725,7 +725,7 @@ public class Main {
 | কী access করতে পারে | শুধু static member | Static ও instance — দুটোই |
 | Typical ব্যবহার | Static constant/lookup table তৈরি, driver load | একাধিক constructor-এ common initialization |
 
-Instance initializer block আসলে compiler প্রতিটি constructor-এর `super(...)` call-এর ঠিক পরে copy করে বসিয়ে দেয়। Field initializer (`int x = 5;`) এবং instance block source-এ যে ক্রমে লেখা, সেই ক্রমেই চলে।
+Instance initializer block আসলে compiler প্রতিটি constructor-এর `super(...)` call-এর ঠিক পরে copy করে বসিয়ে দেয় (যে constructor `this(...)` দিয়ে শুরু হয় তাতে নয় — নাহলে block দুবার চলত)। Field initializer (`int x = 5;`) এবং instance block source-এ যে ক্রমে লেখা, সেই ক্রমেই চলে।
 
 ### How does the order work when parent and child classes are involved?
 
@@ -899,7 +899,7 @@ Top-level class `static` হতে পারে না — শুধু nested c
 
 ### Can you overload or override `main()`?
 
-- **Overload: হ্যাঁ।** একাধিক `main` থাকতে পারে, কিন্তু JVM শুধু `public static void main(String[] args)` (বা `String... args`) দিয়ে program শুরু করে। বাকিগুলো সাধারণ static method।
+- **Overload: হ্যাঁ।** একাধিক `main` থাকতে পারে, কিন্তু JVM শুধু `public static void main(String[] args)` (বা `String... args`) দিয়ে program শুরু করে। বাকিগুলো সাধারণ static method। (Exam-এ এই উত্তরই প্রত্যাশিত; **Java 25** থেকে JEP 512 অনুযায়ী non-static, parameter-ছাড়া instance `main()`-ও entry point হতে পারে।)
 - **Override: না।** `main()` static, তাই subclass-এ একই signature লিখলে সেটি hiding।
 
 ```java
@@ -1407,9 +1407,9 @@ final class Config {
     private Config() { }
 
     static Config getInstance() {
-        if (instance == null) {                 // ১ম check — lock ছাড়া
+        if (instance == null) {                 // 1st check — lock ছাড়া
             synchronized (Config.class) {
-                if (instance == null) {         // ২য় check — lock-এর ভেতরে
+                if (instance == null) {         // 2nd check — lock-এর ভেতরে
                     instance = new Config();
                 }
             }
@@ -1476,6 +1476,8 @@ final class Config implements Serializable {
     }
 }
 ```
+
+লক্ষ্য করুন, এই reflection guard শুধু instance আগে তৈরি হয়ে থাকলে কাজ করে — lazy singleton-এ `getInstance()`-এর আগেই reflection call হলে guard পার হয়ে যায়; তাই এটি নির্ভরযোগ্য শুধু eager singleton বা enum-এ।
 
 **Enum singleton এই তিনটির বিরুদ্ধেই স্বয়ংক্রিয়ভাবে সুরক্ষিত** — JVM reflection দিয়ে enum instance তৈরি করতে দেয় না (`IllegalArgumentException: Cannot reflectively create enum objects`), enum-এর serialization নিজেই একই constant ফেরত দেয়, এবং enum `clone()` সমর্থন করে না। তবে মনে রাখতে হবে, singleton-এর design-সংক্রান্ত সমস্যাগুলো (hidden dependency, testing কঠিন — দেখুন প্রশ্ন ৮১) এতে দূর হয় না।
 
@@ -1568,7 +1570,7 @@ static double area(Shape shape) {
 
 Java 16+ এর `instanceof` pattern-ও একই ধারণা ব্যবহার করে (দেখুন প্রশ্ন ১০৬): `if (shape instanceof Circle c) { ... }`।
 
-**Design insight:** এটি polymorphism-এর (দেখুন প্রশ্ন ৬৪) একটি বিকল্প পথ। Polymorphism-এ নতুন **type** যোগ করা সহজ (শুধু নতুন class), কিন্তু নতুন **operation** যোগ করতে সব class বদলাতে হয়। Sealed + pattern matching-এ উল্টো: নতুন operation (নতুন `switch` function) যোগ করা সহজ, আর নতুন type যোগ করলে compiler প্রতিটি অসম্পূর্ণ `switch` দেখিয়ে দেয়। Type-এর সেট স্থির ও জানা থাকলে sealed hierarchy ভালো; type বাড়তে থাকলে polymorphism ভালো।
+**Design insight:** এটি polymorphism-এর (দেখুন প্রশ্ন ৩৫) একটি বিকল্প পথ। Polymorphism-এ নতুন **type** যোগ করা সহজ (শুধু নতুন class), কিন্তু নতুন **operation** যোগ করতে সব class বদলাতে হয়। Sealed + pattern matching-এ উল্টো: নতুন operation (নতুন `switch` function) যোগ করা সহজ, আর নতুন type যোগ করলে compiler প্রতিটি অসম্পূর্ণ `switch` দেখিয়ে দেয়। Type-এর সেট স্থির ও জানা থাকলে sealed hierarchy ভালো; type বাড়তে থাকলে polymorphism ভালো।
 
 ---
 
@@ -1646,7 +1648,7 @@ JVM runtime memory-কে কয়েকটি এলাকায় ভাগ 
 | এলাকা | কী থাকে | কার জন্য | Lifetime |
 |---|---|---|---|
 | **Stack** (প্রতি thread-এ আলাদা) | Method call frame: local primitive variable, local reference variable, parameter | শুধু সেই thread | Method শেষ হলে frame মুছে যায় |
-| **Heap** (সব thread-এ shared) | সব object ও array, তাদের instance field; String pool; static variable (Java 8+, class-এর `Class` object-এর সাথে) | সব thread | GC unreachable object মুছে দেয় |
+| **Heap** (সব thread-এ shared) | সব object ও array, তাদের instance field; String pool; static variable (JDK 7+, class-এর `Class` object-এর সাথে) | সব thread | GC unreachable object মুছে দেয় |
 | **Metaspace** (Java 8+, native memory) | Class metadata: method code, class structure, constant pool | সব thread | Class unload হওয়া পর্যন্ত |
 
 ```java
@@ -1987,15 +1989,15 @@ MCQ ও "compile হবে কি?" প্রশ্নে এই combination-গ
 `Object` class-এ একটি `protected native Object clone()` method আছে, যা object-এর একটি **field-by-field shallow copy** তৈরি করে (দেখুন প্রশ্ন ৫৪)। কিন্তু এটি কাজ করার জন্য কয়েকটি শর্ত আছে।
 
 ```java
-class Address implements Cloneable {        // ১. Cloneable implement করতে হবে
+class Address implements Cloneable {        // 1. Cloneable implement করতে হবে
     String city;
 
     Address(String city) { this.city = city; }
 
     @Override
-    public Address clone() {                // ২. public করে override, covariant return type
+    public Address clone() {                // 2. public করে override, covariant return type
         try {
-            return (Address) super.clone(); // ৩. Object.clone() call
+            return (Address) super.clone(); // 3. Object.clone() call
         } catch (CloneNotSupportedException e) {
             throw new AssertionError(e);    // Cloneable implement করা আছে, তাই কখনো ঘটবে না
         }

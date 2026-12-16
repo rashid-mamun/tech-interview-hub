@@ -179,7 +179,8 @@ t = 20 ns ও h = 80% ধরলে: 0.80 × 120 + 0.20 × 220 = 96 + 44 = **140 
 ### What happens on a TLB miss, and how is the page table consulted afterward?
 
 **TLB Miss** ঘটে যখন চাওয়া page-এর translation TLB-তে পাওয়া যায় না।
-TLB Miss-এর ধাপগুলো
+
+**TLB Miss-এর ধাপগুলো:**
 
 **1. Page Table Walk:** x86-এর মতো hardware-managed TLB architecture-এ MMU page table walk করে; multi-level table হলে প্রয়োজনীয় level traverse করে mapping বের করে। কিছু architecture-এ TLB miss software handler refill করে। Exact mechanism architecture-dependent।
 
@@ -323,6 +324,35 @@ Page fault rate **p** (0 ≤ p ≤ 1) হলে:
 
 **শিক্ষা:** disk access memory-র চেয়ে কয়েক হাজার থেকে লক্ষ গুণ ধীর (এই উদাহরণে 8 ms / 200 ns = **40,000 গুণ**), তাই page fault rate অত্যন্ত কম রাখা জরুরি — এজন্যই ভালো replacement algorithm ও যথেষ্ট frame দরকার। Page fault service time-এর তিনটি অংশ: interrupt সামলানো, page read (সবচেয়ে বড় অংশ), process restart।
 
+### Combined EAT numerical (TLB + page table + page fault + dirty page)
+
+**প্রশ্ন:** TLB lookup = 20 ns, memory access = 100 ns, TLB hit ratio = 80%, page fault rate p = 0.0001। Victim page clean হলে fault service = 8 ms, dirty হলে 16 ms (আগে write-back, তারপর read); 70% victim dirty। EAT কত?
+
+**ধরে নেওয়া (assumptions):**
+
+* Single-level page table, TLB lookup ও memory access পরপর (parallel নয়)।
+* Fault হলে service time-এর পর instruction restart হয়, তখন আবার একটি সাধারণ access (≈ 140 ns) লাগে।
+* Fault ধরা পড়ার আগের TLB/page-table check-এর কয়েক ns, ms-এর পাশে নগণ্য বলে বাদ।
+
+**ধাপ 1 — গড় fault service time (dirty page সহ):**
+
+* = 0.3 × 8 + 0.7 × 16 = 2.4 + 11.2 = **13.6 ms = 13,600,000 ns**
+
+**ধাপ 2 — fault না হলে access time (TLB সহ):**
+
+* TLB hit = 20 + 100 = 120 ns; TLB miss = 20 + 100 (page table) + 100 (data) = 220 ns
+* = 0.8 × 120 + 0.2 × 220 = 96 + 44 = **140 ns**
+
+**ধাপ 3 — মোট EAT:**
+
+* EAT = (1 − p) × 140 + p × (13,600,000 + 140)
+* = 0.9999 × 140 + 0.0001 × 13,600,140 = 139.986 + 1,360.014 = **1,500 ns (1.5 µs)**
+* অর্থাৎ fault ছাড়া 140 ns-এর তুলনায় প্রায় **10.7 গুণ ধীর** — 10,000-এ মাত্র একটি fault-ই EAT-এর বেশিরভাগ খরচ।
+
+**Multi-level হলে (এক লাইনে):** 4-level page table, TLB hit 98%, t = 20 ns, m = 100 ns → hit = 120 ns, miss = 20 + 4 × 100 + 100 = 520 ns → EAT = 0.98 × 120 + 0.02 × 520 = 117.6 + 10.4 = **128 ns**।
+
+**Exam trap:** dirty victim-এর service time দ্বিগুণ (write + read) — শুধু 8 ms ধরলে উত্তর ভুল হবে; আর প্রশ্নে "TLB lookup time" দেওয়া থাকলে hit ও miss **দুটিতেই** t যোগ করুন; ms ও ns মেশানোর আগে একই unit-এ (ns) আনুন।
+
 ### What steps does the OS take when a page fault occurs?
 
 **Page Fault** হলো একটি **hardware exception**, যা address translation বা permission check সফলভাবে সম্পন্ন না হলে ঘটে—যেমন page non-present, write-protected COW page-এ write, অথবা invalid/protected address access। Demand paging-এর non-present fault স্বাভাবিক ও recoverable হতে পারে; সব page fault স্বাভাবিক বা disk-backed নয়।
@@ -334,7 +364,7 @@ Page fault rate **p** (0 ≤ p ≤ 1) হলে:
 MMU cached translation/permission check করে এবং প্রয়োজন হলে Page Table consult করে। Mapping absent থাকলে বা requested access permission violate করলে hardware Page Fault তোলে।
 
 
-**Step 2: Page Fault Exception** Hardware একটি **Page Fault Exception** generate করে।
+**Step 2: Page Fault Exception:** Hardware একটি **Page Fault Exception** generate করে।
 CPU control Operating System-এর Page Fault Handler-এর কাছে চলে যায়।
 Process-এর execution context (যেমন Program Counter, Registers ইত্যাদি) সংরক্ষণ করা হয়।
 
@@ -348,14 +378,14 @@ Process-এর execution context (যেমন Program Counter, Registers ইত
 যদি access বৈধ হয়, তাহলে পরবর্তী ধাপে যাওয়া হয়।
 
 
-**Step 4: Free Frame খোঁজা** Operating System RAM-এ একটি free frame খোঁজে।
+**Step 4: Free Frame খোঁজা:** Operating System RAM-এ একটি free frame খোঁজে।
 * যদি free frame থাকে, সেটি ব্যবহার করা হয়।
 * যদি free frame না থাকে, তাহলে একটি **Page Replacement Algorithm** ব্যবহার করা হয় (যেমন FIFO, Clock বা LRU approximation)।
 
 Victim page dirty হলে সেটিকে আগে disk-এ write-back করা হয়।
 
 
-**Step 5: Page Materialize করা** Major fault হলে Operating System page executable/mapped file বা swap থেকে RAM-এ load করে; disk/storage I/O চলার সময় process block করে এবং scheduler অন্য task চালায়। Minor fault-এ demand-zero page allocate বা COW copy তৈরি করা যায়, যেখানে storage I/O ও দীর্ঘ blocking প্রয়োজন নাও হতে পারে।
+**Step 5: Page Materialize করা:** Major fault হলে Operating System page executable/mapped file বা swap থেকে RAM-এ load করে; disk/storage I/O চলার সময় process block করে এবং scheduler অন্য task চালায়। Minor fault-এ demand-zero page allocate বা COW copy তৈরি করা যায়, যেখানে storage I/O ও দীর্ঘ blocking প্রয়োজন নাও হতে পারে।
 
 
 **Step 6: Page Table Update:** Page সফলভাবে RAM-এ আসার পরে—
@@ -521,7 +551,7 @@ Fault   F  F  F  F     F  F  F  F  F  F        F  F        F  F  F
 
 **মোট 15 fault** (hit 5)। লক্ষ্য করুন index 5-এ (ref 3) FIFO page 0-কে বের করে দেয় — যদিও 0 ঠিক আগের reference-এ (index 4) ব্যবহৃত হয়েছে, সে সবচেয়ে আগে এসেছিল বলে; ফলে পরের ref 0 (index 6)-এ আবার fault। FIFO ব্যবহার দেখে না।
 
-**LRU** — সবচেয়ে দীর্ঘ সময় ব্যবহার না হওয়া page বের হয় (অতীতের দিকে তাকাও):
+**LRU** — সবচেয়ে দীর্ঘ সময় ব্যবহার না হওয়া page বের হয় (অতীতের দিকে তাকান):
 
 ```text
 Ref     7  0  1  2  0  3  0  4  2  3  0  3  2  1  2  0  1  7  0  1
@@ -533,7 +563,7 @@ Fault   F  F  F  F     F     F  F  F  F        F     F     F
 
 **মোট 12 fault**। উদাহরণ: ref 4-এ (index 7) frame-এ 2, 0, 3 আছে; শেষ ব্যবহার — 2 (index 3), 3 (index 5), 0 (index 6) → সবচেয়ে পুরনো ব্যবহার **2** → 2 বের হয়।
 
-**Optimal** — ভবিষ্যতে সবচেয়ে দেরিতে লাগবে এমন page বের হয় (সামনের দিকে তাকাও):
+**Optimal** — ভবিষ্যতে সবচেয়ে দেরিতে লাগবে এমন page বের হয় (সামনের দিকে তাকান):
 
 ```text
 Ref     7  0  1  2  0  3  0  4  2  3  0  3  2  1  2  0  1  7  0  1
@@ -634,7 +664,7 @@ Pure LRU implement করতে হলে প্রতিটি page access-এ�
 **ছোট উদাহরণ:** 4 frame-এ page A, B, C, D (reference bit যথাক্রমে 1, 0, 1, 1), clock hand A-তে। নতুন page E আনতে হবে:
 
 ```text
-A(1) → bit 0 করো, সামনে যাও
+A(1) → bit 0 করুন, সামনে যান
 B(0) → victim! B-এর জায়গায় E বসে (E-এর bit 1), hand C-তে যায়
 ```
 
@@ -708,16 +738,16 @@ Degree of multiprogramming বাড়ালে শুরুতে CPU utilizat
 
 **Page-Fault Frequency (PFF):** সরাসরি fault rate নিয়ন্ত্রণ — আরও সহজ পদ্ধতি।
 
-* Fault rate **upper bound-এর উপরে** গেলে → process-কে **আরও frame** দাও।
-* **Lower bound-এর নিচে** নামলে → process-এর কাছ থেকে **frame নিয়ে নাও** (তার বেশি আছে)।
-* বাড়তি frame দেওয়ার মতো free frame না থাকলে → একটি process suspend করো।
+* Fault rate **upper bound-এর উপরে** গেলে → process-কে **আরও frame** দিন।
+* **Lower bound-এর নিচে** নামলে → process-এর কাছ থেকে **frame নিয়ে নিন** (তার বেশি আছে)।
+* বাড়তি frame দেওয়ার মতো free frame না থাকলে → একটি process suspend করুন।
 
 ### How are frames allocated among processes?
 
 * **Minimum frame সংখ্যা:** architecture ঠিক করে — একটি instruction যতগুলো আলাদা page ছুঁতে পারে (instruction নিজে ও তার operand), অন্তত ততগুলো frame না দিলে instruction কখনো শেষই হবে না।
 * **Equal allocation:** m frame, n process → প্রত্যেকে m/n। যেমন 93 frame, 5 process → প্রত্যেকে 18, বাকি 3 free pool-এ।
 * **Proportional allocation:** process-এর size অনুযায়ী — **aᵢ = (sᵢ / S) × m**, S = সব process-এর size-এর যোগফল।
-  * উদাহরণ: m = 62, P1 = 10 page, P2 = 127 page, S = 137 → a₁ = 10/137 × 62 ≈ **4**, a₂ = 127/137 × 62 ≈ **57**।
+  * উদাহরণ: m = 62, P1 = 10 page, P2 = 127 page, S = 137 → a₁ = ⌊10/137 × 62⌋ = ⌊4.53⌋ = **4**, a₂ = ⌊127/137 × 62⌋ = ⌊57.47⌋ = **57**।
   * Size-এর বদলে (বা সাথে) priority অনুযায়ীও ভাগ করা যায়।
 
 **Global বনাম local replacement:**
@@ -810,7 +840,7 @@ for (i = 0; i < 128; i++)
         data[i][j] = 0;          // মাত্র 128 page fault
 ```
 
-**শিক্ষা:** data যেভাবে memory-তে সাজানো, সেভাবে traverse করলে locality ভালো থাকে — page fault, TLB miss ও cache miss সবই কমে। Java/C-এ 2D array row-major, তাই বাইরের loop row-এর ওপর হওয়া উচিত।
+**শিক্ষা:** data যেভাবে memory-তে সাজানো, সেভাবে traverse করলে locality ভালো থাকে — page fault, TLB miss ও cache miss সবই কমে। C-এ 2D array row-major; Java-তে 2D array আসলে array-of-arrays (প্রতিটি row আলাদা object, পাশাপাশি থাকা নিশ্চিত নয়), তবে একটি row-এর ভেতরের element পাশাপাশি থাকে — তাই দুই ভাষাতেই বাইরের loop row-এর ওপর হওয়া উচিত।
 
 ### What is page locking (I/O interlock)?
 

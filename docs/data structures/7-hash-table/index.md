@@ -3,7 +3,6 @@ sidebar_position: 7
 title: 'Hash Table'
 ---
 
-
 ## 36. What is a hash table, and how does it achieve average O(1) lookup time?
 
 **Hash Table** হলো একটা data structure যেটা **key-value pair** store করে, এবং একটা **hash function** ব্যবহার করে key কে একটা **array index** এ map করে। এই index এ সরাসরি data store/retrieve করা যায় বলে, average case এ lookup, insertion, এবং deletion সবই `O(1)` time এ সম্পন্ন হয়।
@@ -99,7 +98,8 @@ int main() {
 ### What is a load factor, and how does it affect performance and resizing?
 
 **Load Factor** হলো hash table এর **কতটা "ভর্তি"** তার একটা measurement, এই formula দিয়ে বের করা হয়:
-```
+
+```text
 load_factor = number_of_elements / number_of_buckets
 ```
 
@@ -132,10 +132,41 @@ Load factor = 0.75
 
 **Performance এর উপর প্রভাব:**
 - Load factor **কম** থাকলে (যেমন 0.5), প্রতিটি bucket এ average খুব কম element থাকে, তাই collision কম হয় এবং lookup প্রায় `O(1)` এ থাকে
-- Load factor **বেশি** হয়ে গেলে (যেমন 1.0 বা তার বেশি), অনেক collision হতে শুরু করে, ফলে প্রতিটি bucket এর মধ্যে অনেক element জমা হয়ে যায় এবং lookup time `O(n)` এর কাছাকাছি চলে যেতে পারে (worst case এ)
+- Load factor **বেশি** হয়ে গেলে (যেমন 1.0 বা তার বেশি), অনেক collision হতে শুরু করে, ফলে প্রতিটি bucket এর মধ্যে বেশি element জমা হয় — chaining এ expected lookup `O(1 + α)`, তাই α = 1 এও average `O(1)` থাকে; `O(n)` worst case মূলত খারাপ বা adversarial hash function এর কারণে হয় (সব key একই bucket এ গেলে)
 
-**Resizing এর সাথে সম্পর্ক:** যখন load factor একটা নির্দিষ্ট **threshold** (সাধারণত 0.7-0.75) অতিক্রম করে, তখন hash table **automatically resize** হয় — নতুন, বড় (সাধারণত দ্বিগুণ size এর) array allocate করে সব existing element **rehash** করে নতুন array তে বসানো হয়। এই resize operation এ `O(n)` সময় লাগে, কিন্তু dynamic array এর মতোই এটাও **amortized `O(1)`** per insertion থাকে, কারণ resize infrequent ভাবে ঘটে।
+**Resizing এর সাথে সম্পর্ক:** যখন load factor একটা নির্দিষ্ট **threshold** (যেমন Java HashMap এ 0.75, C++ `unordered_map` এ default `max_load_factor` 1.0, CPython dict এ প্রায় 2/3) অতিক্রম করে, তখন hash table **automatically resize** হয় — নতুন, বড় (সাধারণত দ্বিগুণ size এর) array allocate করে সব existing element **rehash** করে নতুন array তে বসানো হয়। এই resize operation এ `O(n)` সময় লাগে, কিন্তু dynamic array এর মতোই এটাও **amortized `O(1)`** per insertion থাকে, কারণ resize infrequent ভাবে ঘটে।
 
+### What are the common hash function methods (division, multiplication, mid-square, folding)?
+
+Integer key কে `0 .. m-1` range এর index এ আনার চারটা classic textbook method:
+
+| Method | Formula | Example |
+|---|---|---|
+| Division | `h(k) = k mod m` | `k = 1234, m = 7` → `1234 mod 7 = 2` |
+| Multiplication (Knuth) | `h(k) = floor(m × frac(k × A))`, `A ≈ 0.6180339887` | `k = 123, m = 100` → `1` |
+| Mid-square | `k²` এর মাঝের `r` digit | `k = 3205, r = 2` → `72` |
+| Folding (shift) | key কে সমান অংশে ভাগ করে যোগ, তারপর `mod m` | `123456789` → `123 + 456 + 789 = 1368` → `mod 1000 = 368` |
+
+**Division method এ m কেন prime:** `m` যদি `2^p` হয়, তাহলে `k mod m` শুধু `k` এর শেষ `p` টা bit নেয় — বাকি bit গুলোর কোনো প্রভাব থাকে না। আবার key গুলোতে কোনো common factor থাকলে (যেমন সব key জোড় সংখ্যা) সেটা `m` এর সাথে মিলে গেলে অনেক bucket খালি থাকে। তাই `m` এমন prime নেওয়া হয় যেটা 2 এর power এর কাছাকাছি না।
+
+**Multiplication method — worked:**
+
+```text
+k = 123, m = 100, A = (√5 - 1) / 2 ≈ 0.6180339887
+
+k × A       = 123 × 0.6180339887 = 76.0181806...
+frac(k × A) = 0.0181806...
+m × frac    = 100 × 0.0181806 = 1.818...
+h(k)        = floor(1.818) = 1
+```
+
+এই method এ `m` এর value critical না — সাধারণত `m = 2^p` নেওয়া হয়, কারণ তখন bit shift দিয়ে দ্রুত compute করা যায়।
+
+**Mid-square:** `3205² = 10272025` (8 digit) → মাঝের 2 digit (4th ও 5th) = `72`। মাঝের digit গুলো key এর সব digit দ্বারা প্রভাবিত হয়, তাই distribution ভালো হয়।
+
+**Folding:** Phone number বা বড় ID এর মতো লম্বা key এর জন্য উপযোগী। **Shift folding** এ অংশগুলো সরাসরি যোগ হয়; **boundary folding** এ বিকল্প অংশগুলো reverse করে যোগ করা হয় (`123 + 654 + 789 = 1566`)।
+
+**Exam trap:** Division method এ `m` কে 2 এর power বা 10 এর power নেওয়া খারাপ (শুধু শেষ bit/digit কাজে লাগে)। কিন্তু multiplication method এ `m = 2^p` নেওয়াটাই স্বাভাবিক — দুটো গুলিয়ে ফেলবেন না।
 
 ## 37. How do hash tables handle collisions?
 
@@ -161,7 +192,6 @@ Index   Bucket
 4       -
 ```
 
-
 ### What is the difference between open addressing and chaining?
 
 **Chaining (Separate Chaining):**
@@ -181,7 +211,6 @@ Lookup "dog":
 hash("dog") -> index 2
 bucket 2 এর chain traverse করে "dog" খুঁজে বের করা
 ```
-
 
 **Open Addressing:**
 যখন collision হয়, তখন **একই array এর মধ্যেই** অন্য একটা খালি slot খোঁজা হয় (linked list বা extra structure ছাড়াই)। সব element মূল array এর মধ্যেই থাকে।
@@ -210,15 +239,16 @@ Index   Slot
 | Cache performance | তুলনামূলক খারাপ (scattered nodes) | ভালো (contiguous array) |
 | Deletion | সহজ | জটিল (special marker লাগে) |
 
-
 ### What is the difference between linear probing, quadratic probing, and double hashing?
 
 এই তিনটাই **open addressing** এর ভিন্ন strategy, যা বলে দেয় collision হলে **পরবর্তী কোন slot** try করতে হবে।
 
 **1. Linear Probing:** collision হলে পরবর্তী slot গুলো ক্রমান্বয়ে (একটা একটা করে) check করা হয়।
-```
+
+```text
 index, index+1, index+2, index+3, ...
 ```
+
 **সমস্যা:** **Clustering** — একবার কোনো এলাকায় অনেক element জমা হয়ে গেলে, সেই এলাকা আরও বড় হতে থাকে (কারণ নতুন collision গুলোও সেখানেই গিয়ে জমা হয়), যা performance কমিয়ে দেয়।
 
 ```text
@@ -234,10 +264,12 @@ Cluster আরও বড় হয়ে গেল।
 ```
 
 **2. Quadratic Probing:** collision হলে quadratic (বর্গ) distance অনুযায়ী পরবর্তী slot check করা হয়।
-```
+
+```text
 index, index+1², index+2², index+3², ...
 ```
-এটা clustering কিছুটা কমায়, কিন্তু সম্পূর্ণ eliminate করে না (**secondary clustering** সমস্যা থেকে যায়)।
+
+এটা clustering কিছুটা কমায়, কিন্তু সম্পূর্ণ eliminate করে না (**secondary clustering** সমস্যা থেকে যায়)। Table size prime এবং load factor ≤ 0.5 হলে তবেই empty slot পাওয়ার guarantee থাকে।
 
 ```text
 Quadratic probing:
@@ -250,10 +282,12 @@ mod table_size দিয়ে final index বের করা হয়।
 ```
 
 **3. Double Hashing:** একটা **দ্বিতীয় hash function** ব্যবহার করে step size নির্ধারণ করা হয়, যা প্রতিটি key এর জন্য আলাদা হয়।
-```
+
+```text
 index = (hash1(key) + i × hash2(key)) % table_size
 ```
-এটা clustering সবচেয়ে ভালোভাবে এড়ায়, কারণ প্রতিটি key এর জন্য probing sequence আলাদা (unlike linear/quadratic probing, যেখানে সবার probing pattern একই)।
+
+শর্ত: `hash2(key)` কখনো 0 হতে পারবে না, এবং `table_size` এর সাথে coprime হতে হবে (তাই table size সাধারণত prime নেওয়া হয়)। এটা clustering সবচেয়ে ভালোভাবে এড়ায়, কারণ প্রতিটি key এর জন্য probing sequence আলাদা (unlike linear/quadratic probing, যেখানে সবার probing pattern একই)।
 
 ```text
 Double hashing:
@@ -268,7 +302,6 @@ i = 2 -> (2 + 2*3) % 10 = 8
 i = 3 -> (2 + 3*3) % 10 = 1
 ```
 
-
 **Summary:**
 
 | Technique | Clustering সমস্যা | Complexity |
@@ -277,6 +310,62 @@ i = 3 -> (2 + 3*3) % 10 = 1
 | Quadratic Probing | কম (কিন্তু secondary clustering আছে) | মাঝারি জটিলতা |
 | Double Hashing | সবচেয়ে কম | দুইটা hash function লাগে, তুলনামূলক জটিল |
 
+### Numerical: insert 50, 700, 76, 85, 92, 73, 101 into a table of size 7 using linear probing, quadratic probing and double hashing
+
+`m = 7`, `h(k) = k mod 7`। Probe `i = 0, 1, 2, ...`:
+
+- Linear: `(h(k) + i) mod 7`
+- Quadratic: `(h(k) + i²) mod 7`
+- Double hashing: `(h(k) + i × h2(k)) mod 7`, যেখানে `h2(k) = 5 - (k mod 5)`
+
+```text
+Key   h(k)=k mod 7   h2(k)=5-(k mod 5)
+50         1               5
+700        0               5
+76         6               4
+85         1               5
+92         1               3
+73         3               2
+101        3               4
+```
+
+**Probe sequence (শুধু collision হওয়া key):**
+
+```text
+Linear probing:
+85  : 1(50) -> 2                          -> slot 2
+92  : 1 -> 2 -> 3                         -> slot 3
+73  : 3(92) -> 4                          -> slot 4
+101 : 3 -> 4 -> 5                         -> slot 5
+
+Quadratic probing:
+85  : 1 -> 1+1=2                          -> slot 2
+92  : 1 -> 2 -> 1+4=5                     -> slot 5
+73  : 3 (খালি)                            -> slot 3
+101 : 3 -> 3+1=4                          -> slot 4
+
+Double hashing:
+85  : 1 -> (1+5)%7=6(76) -> (1+10)%7=4    -> slot 4
+92  : 1 -> 4 -> (1+6)%7=0(700) -> (1+9)%7=3   -> slot 3
+73  : 3(92) -> (3+2)%7=5                  -> slot 5
+101 : 3 -> 0 -> 4 -> 1 -> 5 -> (3+20)%7=2 -> slot 2
+```
+
+**Final tables:**
+
+| Index | Linear | Quadratic | Double hashing |
+|---|---|---|---|
+| 0 | 700 | 700 | 700 |
+| 1 | 50 | 50 | 50 |
+| 2 | 85 | 85 | 101 |
+| 3 | 92 | 73 | 92 |
+| 4 | 73 | 101 | 85 |
+| 5 | 101 | 92 | 73 |
+| 6 | 76 | 76 | 76 |
+
+Collision সংখ্যা (extra probe): Linear = 1 + 2 + 1 + 2 = 6, Quadratic = 1 + 2 + 0 + 1 = 4, Double = 2 + 3 + 1 + 5 = 11। এখানে table টা 100% ভর্তি (load factor = 1), তাই শেষের দিকে প্রতিটা method এ অনেক probe লাগে।
+
+**Exam trap:** Quadratic probing এ offset হয় `i²` (1, 4, 9, ...) মূল `h(k)` এর সাথে — আগের probe এর সাথে নয়। আর double hashing এ `h2(k)` কখনো 0 হওয়া যাবে না; এখানে `5 - (k mod 5)` এর range 1 থেকে 5, তাই এই শর্ত সবসময় পূরণ হয়।
 
 ## 38. What is the difference between HashMap, TreeMap, and LinkedHashMap (or their equivalents)?
 
@@ -358,7 +447,7 @@ int main() {
 }
 ```
 
-```
+```text
 unordered_map (HashMap) iteration order:
 cherry: 3
 apple: 1
@@ -369,10 +458,10 @@ apple: 1
 banana: 2
 cherry: 3
 ```
+
 (লক্ষ্য করুন: `unordered_map` এর order প্রতিবার আলাদা/unpredictable হতে পারে, কিন্তু `map` সবসময় key অনুযায়ী sorted থাকে)
 
 উপরের `unordered_map` অংশটি **possible output**; compiler, standard-library implementation এবং rehash-এর কারণে actual order ভিন্ন হতে পারে।
-
 
 ### Why does TreeMap guarantee sorted order, and what is the trade-off in complexity?
 
@@ -386,7 +475,6 @@ cherry: 3
 
 > **Practical note:** Hash map-এর expected asymptotic lookup দ্রুত, কিন্তু “সবসময় দ্রুত” নয়। ছোট dataset, adversarial collision, expensive hashing, iteration-heavy workload বা ordered/range query-তে tree map ভালো হতে পারে।
 
-
 ### When would you prefer a LinkedHashMap over a regular HashMap?
 
 **LinkedHashMap** internally একটা **HashMap + Doubly Linked List** এর combination — hash table দ্রুত lookup দেয়, আর linked list **insertion order** (অথবা access order, configuration অনুযায়ী) বজায় রাখে।
@@ -395,7 +483,6 @@ cherry: 3
 1. **Insertion order মনে রাখা প্রয়োজন**, কিন্তু একই সাথে `O(1)` lookup ও চাই (যেমন কোনো configuration file এ যে order এ setting গুলো লেখা হয়েছে, সেই order এ iterate করতে হবে)
 2. **LRU Cache implement করার জন্য** — LinkedHashMap এর "access order" mode ব্যবহার করে (Java তে), সবচেয়ে সম্প্রতি ব্যবহৃত element গুলো সবসময় শেষে থাকে, এবং সবচেয়ে পুরনো (least recently used) element সহজে identify করে remove করা যায়
 3. **Reproducible iteration order** প্রয়োজন হলে (testing/debugging এ predictable output পাওয়ার জন্য), যেখানে regular HashMap এর order unpredictable
-
 
 ## 39. How would you design a HashSet from scratch?
 
@@ -411,8 +498,8 @@ HashSet buckets:
 Index   Chain
 0       -
 1       17 -> 33
-2       -
-3       10
+2       10
+3       -
 4       20 -> 36
 5       -
 6       -
@@ -466,7 +553,7 @@ class MyHashSet {
         }
 
         buckets.clear();
-        buckets.resize(values.size() * 2 + 1);
+        buckets.resize(values.size() * 2 + 1);   // element সংখ্যার দ্বিগুণ; threshold 0.75 এ এটা পুরনো capacity এর প্রায় 1.5× (অনেক library সরাসরি capacity দ্বিগুণ করে)
         elementCount = 0;
 
         for (int key : values) add(key);
@@ -534,7 +621,6 @@ int main() {
 0
 ```
 
-
 | Operation | Average Case | Worst Case |
 |---|---:|---:|
 | Add | `O(1)` amortized | `O(n)` |
@@ -542,7 +628,6 @@ int main() {
 | Remove | `O(1)` | `O(n)` |
 
 Worst case `O(n)` হয় যখন অনেক key একই bucket এ চলে যায়। ভালো hash function এবং controlled load factor থাকলে average case `O(1)` থাকে।
-
 
 ### How would you handle resizing when the underlying array becomes too full?
 
@@ -556,7 +641,6 @@ HashSet-এর underlying bucket array বেশি full হয়ে গেল�
 4. নতুন bucket array-তে key গুলো বসানো
 
 Resize operation নিজে `O(n)`, কারণ সব element rehash করতে হয়। কিন্তু resize মাঝে মাঝে হয়, তাই অনেকগুলো insertion মিলিয়ে **amortized insertion cost `O(1)`** থাকে।
-
 
 ### How would you implement a HashSet that also supports O(1) retrieval of a random element?
 
@@ -643,27 +727,23 @@ public:
 };
 ```
 
-
-
 | Operation | Time Complexity |
 |---|---:|
 | Insert | `O(1)` average |
 | Remove | `O(1)` average |
 | Get Random | `O(1)` |
 
-
 ## 40. What is consistent hashing, and where is it used?
 
 **Consistent Hashing** হলো একটি বিশেষ hashing technique, যা **distributed systems**-এ data (key) কে একাধিক server বা node-এর মধ্যে distribute করার জন্য ব্যবহৃত হয়। এর সবচেয়ে বড় সুবিধা হলো, **server যোগ বা বাদ গেলেও (scale up/down) খুব অল্প সংখ্যক key-এর mapping পরিবর্তন হয়।**
 
-
 Consistent Hashing-এ একটি **logical circular ring** (hash ring) কল্পনা করা হয়।
 
-* প্রতিটি **server**-কে hash করে ring-এর একটি position-এ বসানো হয়।
-* একইভাবে প্রতিটি **key**-কেও hash করে ring-এর উপর বসানো হয়।
-* একটি key সর্বদা তার **clockwise direction-এর প্রথম server**-এ assign হয়।
-* এই server-টিকে ওই key-এর **successor** বলা হয়।
-* যদি clockwise direction-এ আর কোনো server না থাকে, তাহলে ring **wrap around** করে প্রথম server-এ ফিরে আসে।
+- প্রতিটি **server**-কে hash করে ring-এর একটি position-এ বসানো হয়।
+- একইভাবে প্রতিটি **key**-কেও hash করে ring-এর উপর বসানো হয়।
+- একটি key সর্বদা তার **clockwise direction-এর প্রথম server**-এ assign হয়।
+- এই server-টিকে ওই key-এর **successor** বলা হয়।
+- যদি clockwise direction-এ আর কোনো server না থাকে, তাহলে ring **wrap around** করে প্রথম server-এ ফিরে আসে।
 
 এভাবে server সংখ্যা পরিবর্তন হলেও পুরো system-এর mapping পরিবর্তন করতে হয় না।
 
@@ -672,7 +752,7 @@ Consistent Hashing-এ একটি **logical circular ring** (hash ring) কল
 ```text
                  0 / 100
                     |
-          keyA(8)   |      S1(15)
+                    |  keyA(8)   S1(15)
                     |
       S4(90)  ------+------  S2(40)
                     |
@@ -698,11 +778,9 @@ Add S5(60):
 
 keyB(52) -> S5(60)
 
-শুধু S5 এবং তার next server S3 এর মাঝের range affected হলো।
+শুধু S5 এর আগের server S2(40) এবং S5(60) এর মাঝের range (40, 60] affected হলো — এই key গুলো S3 থেকে S5 এ গেল।
 সব key remap হলো না।
 ```
-
-
 
 ### How does Consistent Hashing help with Distributed Caching Systems?
 
@@ -716,10 +794,9 @@ Distributed caching system (যেমন **Memcached**) এ data অনেকগ
 
 এর ফলে—
 
-* Cache hit rate বেশি থাকে
-* Database-এ অতিরিক্ত load পড়ে না
-* Cache warm-up কম লাগে
-
+- Cache hit rate বেশি থাকে
+- Database-এ অতিরিক্ত load পড়ে না
+- Cache warm-up কম লাগে
 
 #### 2. Better Load Balancing (Virtual Nodes)
 
@@ -727,12 +804,11 @@ Distributed caching system (যেমন **Memcached**) এ data অনেকগ
 
 এর ফলে—
 
-* Key distribution আরও uniform হয়
-* কোনো একটি server-এ অতিরিক্ত load পড়ে না
-* নতুন server যোগ করলে load আরও সমানভাবে redistribute হয়
+- Key distribution আরও uniform হয়
+- কোনো একটি server-এ অতিরিক্ত load পড়ে না
+- নতুন server যোগ করলে load আরও সমানভাবে redistribute হয়
 
 যদি virtual node ব্যবহার না করা হয়, তাহলে hash distribution-এর কারণে কিছু server অনেক বেশি key পেতে পারে।
-
 
 #### 3. Easy Scalability
 
@@ -741,7 +817,6 @@ Distributed caching system (যেমন **Memcached**) এ data অনেকগ
 পুরো system-এর সব key পুনরায় hash করার দরকার হয় না।
 
 শুধু একটি ছোট অংশের key remap হয়, তাই scale করা অনেক efficient হয়।
-
 
 ### What problem does Consistent Hashing solve compared to simple modulo-based hashing?
 
@@ -773,17 +848,17 @@ server = hash(key) % 5
 
 উদাহরণস্বরূপ—
 
-* 4 → 5 server হলে প্রায় **80% key**
-* 10 → 11 server হলে প্রায় **90% key**
+- 4 → 5 server হলে প্রায় **80% key**
+- 10 → 11 server হলে প্রায় **90% key**
 
 নতুন server-এ remap হয়ে যায়।
 
 এর ফলে—
 
-* Cache miss বেড়ে যায়
-* Database-এ হঠাৎ load বেড়ে যায়
-* Network traffic বৃদ্ধি পায়
-* Cache warm-up করতে সময় লাগে
+- Cache miss বেড়ে যায়
+- Database-এ হঠাৎ load বেড়ে যায়
+- Network traffic বৃদ্ধি পায়
+- Cache warm-up করতে সময় লাগে
 
 অনেক ক্ষেত্রে এটিকে **cache miss storm** বা **cache stampede**-এর অন্যতম কারণ হিসেবে দেখা হয়।
 
@@ -811,33 +886,31 @@ keyD -> 44 % 5 = 4   changed
 Server count 4 থেকে 5 হলেই বেশিরভাগ key অন্য server এ চলে গেল।
 ```
 
-
 #### Consistent Hashing কীভাবে এই সমস্যা সমাধান করে?
 
 ধরা যাক,
 
-* মোট key = **K**
-* মোট server = **N**
+- মোট key = **K**
+- মোট server = **N**
 
-যদি একটি server যোগ বা remove করা হয়, তাহলে গড়ে মাত্র **K/N** সংখ্যক key remap হয়।
+যদি একটি server যোগ বা remove করা হয়, তাহলে গড়ে মাত্র **K/N** সংখ্যক key remap হয় (সঠিকভাবে বললে, remove করলে K/N, আর নতুন server যোগ করলে K/(N+1))।
 
 উদাহরণ:
 
-* মোট key = **1000**
-* মোট server = **10**
+- মোট key = **1000**
+- মোট server = **10**, নতুন একটা server যোগ করে **11**
 
 তাহলে গড়ে মাত্র
 
 ```text
-1000 / 10 = 100
+1000 / 11 ≈ 91
 ```
 
 টি key নতুন server-এ যাবে।
 
-বাকি **900টি key** আগের server-এই থাকবে।
+বাকি প্রায় **909টি key** আগের server-এই থাকবে। (একটা server remove করলে গড়ে 1000 / 10 = 100 টি key সরবে।)
 
 এ কারণেই Consistent Hashing distributed caching system-এর জন্য অত্যন্ত কার্যকর।
-
 
 ### Time Complexity
 
@@ -849,17 +922,16 @@ Server count 4 থেকে 5 হলেই বেশিরভাগ key অন�
 | Remove Server |  **O(V log M)** |
 | Find Server   |    **O(log M)** |
 
-
 ### কোথায় ব্যবহার হয়?
 
 Consistent Hashing ব্যাপকভাবে ব্যবহৃত হয়—
 
-* Distributed Cache (যেমন Memcached)
-* Apache Cassandra
-* Riak
-* Amazon Dynamo (paper)
-* Distributed Key-Value Store
-* CDN (Content Delivery Network)
-* Distributed Storage Systems
-* Load Balancer
-* Service Discovery Systems
+- Distributed Cache (যেমন Memcached)
+- Apache Cassandra
+- Riak
+- Amazon Dynamo (paper)
+- Distributed Key-Value Store
+- CDN (Content Delivery Network)
+- Distributed Storage Systems
+- Load Balancer
+- Service Discovery Systems

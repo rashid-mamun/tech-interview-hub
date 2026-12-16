@@ -3,7 +3,7 @@ sidebar_position: 15
 title: 'Greedy Algorithms'
 ---
 
-## 86. What is a greedy algorithm, and how does it differ from dynamic programming?
+## 97. What is a greedy algorithm, and how does it differ from dynamic programming?
 
 ```mermaid
 flowchart LR
@@ -40,7 +40,7 @@ Coins for 63: 25x2 10x1 1x3
 
 এই greedy logic `{1,5,10,25}`-এর জন্য optimal, কিন্তু `{1,3,4}` দিয়ে amount `6`-এ greedy `4+1+1` নেয়; optimal হলো `3+3`। তাই greedy সব coin system-এ সঠিক নয়।
 
-## 87. How does greedy interval selection work?
+## 98. How does greedy interval selection work?
 
 ```mermaid
 flowchart TD
@@ -102,7 +102,7 @@ Minimum rooms: 2
 
 Sorting-এর কারণে time `O(n log n)`।
 
-## 88. How does Huffman encoding use a greedy approach?
+## 99. How does Huffman encoding use a greedy approach?
 
 ```mermaid
 flowchart TD
@@ -167,7 +167,46 @@ d: 11
 
 একই frequency থাকলে একাধিক ভিন্ন কিন্তু সমান optimal code সম্ভব। Time `O(k log k)`।
 
-## 89. Fractional knapsack vs 0/1 knapsack
+### How do you compute total encoded bits and average code length for a Huffman code?
+
+Exam এ সাধারণত frequency table দিয়ে tree, code, total bits এবং fixed-length এর তুলনায় saving জিজ্ঞেস করা হয়।
+
+Frequency (মোট 100 characters): `a:45, b:13, c:12, d:16, e:9, f:5`
+
+**Step-by-step merge (সবসময় দুই smallest):**
+
+```text
+1. f(5)  + e(9)   = 14
+2. c(12) + b(13)  = 25
+3. 14    + d(16)  = 30
+4. 25    + 30     = 55
+5. a(45) + 55     = 100  (root)
+```
+
+Left edge `0`, right edge `1` ধরলে:
+
+| Char | Freq | Code | Length | Freq × Length |
+|---|---|---|---|---|
+| a | 45 | `0` | 1 | 45 |
+| b | 13 | `101` | 3 | 39 |
+| c | 12 | `100` | 3 | 36 |
+| d | 16 | `111` | 3 | 48 |
+| e | 9 | `1101` | 4 | 36 |
+| f | 5 | `1100` | 4 | 20 |
+| **Total** | 100 | | | **224** |
+
+```text
+Total encoded bits   = Σ freq × length = 224 bits
+Average code length  = 224 / 100 = 2.24 bits/char
+Fixed-length code    = ceil(log2 6) = 3 bits -> 100 × 3 = 300 bits
+Saving               = 300 - 224 = 76 bits ≈ 25.33%
+```
+
+Total bits = internal node গুলোর frequency যোগফল: `14 + 25 + 30 + 55 + 100 = 224`, যা দিয়ে answer দ্রুত cross-check করা যায়।
+
+**Exam trap:** Tie বা left/right এর convention বদলালে code গুলো বদলাতে পারে (tie থাকলে কিছু code length-ও বদলাতে পারে), কিন্তু total encoded bits (224) সবসময় একই optimal থাকে; তাই written answer এ convention উল্লেখ করুন।
+
+## 100. How does fractional knapsack differ from 0/1 knapsack?
 
 ```mermaid
 flowchart TD
@@ -218,7 +257,7 @@ Maximum value: 240.00
 
 Time `O(n log n)`; sorting ছাড়া scan `O(n)`।
 
-## 90. How would you solve Jump Game greedily?
+## 101. How would you solve Jump Game greedily?
 
 ```mermaid
 flowchart LR

@@ -66,6 +66,81 @@ Where KLOC হলো estimated thousand lines of code and constants project type
 
 Modern product work-এ code reuse, cloud services, AI tooling, configuration, integration, and changing scope থাকায় line count early estimate weak signal হতে পারে। COCOMO historical planning model হিসেবে important, কিন্তু current team-এর empirical delivery data often more useful।
 
+### How do you estimate effort with Basic COCOMO?
+
+Basic COCOMO (Boehm, 1981) শুধু size (KLOC) ও project mode দিয়ে effort, duration ও staff estimate করে। Exponent b > 1 হওয়ায় size দ্বিগুণ হলে effort দ্বিগুণের বেশি বাড়ে — বড় project-এ communication ও integration overhead বাড়ে (diseconomy of scale)।
+
+```text
+Effort   E = a * (KLOC)^b      person-months (PM)
+Duration D = c * (E)^d         months
+Staff      = E / D             average persons
+```
+
+| Mode | a | b | c | d | কখন |
+|---|---|---|---|---|---|
+| Organic | 2.4 | 1.05 | 2.5 | 0.38 | ছোট, experienced team, familiar domain, flexible requirement (যেমন payroll, inventory) |
+| Semi-detached | 3.0 | 1.12 | 2.5 | 0.35 | মাঝারি size, mixed experience, কিছু rigid requirement (যেমন compiler, DBMS) |
+| Embedded | 3.6 | 1.20 | 2.5 | 0.32 | কঠোর hardware/real-time/regulatory constraint (যেমন avionics, ATM, flight control) |
+
+Worked example — 32 KLOC, organic mode:
+
+```text
+E     = 2.4 * 32^1.05 = 2.4 * 38.05   = 91.3 PM   (about 91 PM)
+D     = 2.5 * 91.3^0.38 = 2.5 * 5.56  = 13.9 months (about 14 months)
+Staff = 91.3 / 13.9                   = 6.6       (about 7 persons)
+```
+
+- **Intermediate COCOMO:** Basic effort-কে 15টি cost driver-এর rating গুণ করে পাওয়া **EAF (Effort Adjustment Factor)** দিয়ে গুণ করা হয়: E = a × (KLOC)^b × EAF (intermediate-এ organic a = 3.2)।
+- **COCOMO II:** modern version; early design-এ object/function point ব্যবহার করে, scale factor দিয়ে exponent ঠিক করে, reuse ও iterative development হিসাব করে।
+- Duration effort-এর তুলনায় অনেক ধীরে বাড়ে (d ≈ 0.32–0.38), তাই মানুষ দ্বিগুণ করলেই সময় অর্ধেক হয় না।
+
+**Exam trap:** E-এর unit person-month, D-এর unit month; staff = E/D, D = E/staff নয় — আর mode বদলালে a, b দুটোই বদলায়, c = 2.5 তিনটি mode-এই একই।
+
+### How do you calculate Function Points?
+
+**Function Point (FP)** (Albrecht, IBM) user-এর দৃষ্টিতে software-এর functionality মাপে, language বা code line দিয়ে নয়। তাই requirement/design phase-এই size estimate করা যায়।
+
+| Component | কী বোঝায় | Simple | Average | Complex |
+|---|---|---|---|---|
+| EI (External Input) | বাইরে থেকে data ঢোকা (form submit) | 3 | 4 | 6 |
+| EO (External Output) | calculation-সহ output (report, invoice) | 4 | 5 | 7 |
+| EQ (External Inquiry) | calculation ছাড়া input-output (search/lookup) | 3 | 4 | 6 |
+| ILF (Internal Logical File) | system নিজে maintain করে এমন data group | 7 | 10 | 15 |
+| EIF (External Interface File) | অন্য system-এর data, শুধু reference করা হয় | 5 | 7 | 10 |
+
+```text
+UFP = Σ (count × weight)                       Unadjusted FP
+VAF = 0.65 + 0.01 × ΣFi                         14 GSC, each Fi = 0..5
+      ΣFi range 0..70  ->  VAF range 0.65..1.35
+FP  = UFP × VAF
+```
+
+Worked example — সব average complexity, ΣFi = 42:
+
+```text
+EI   20 × 4  = 80
+EO   15 × 5  = 75
+EQ   10 × 4  = 40
+ILF   5 × 10 = 50
+EIF   3 × 7  = 21
+UFP          = 266
+VAF = 0.65 + 0.01 × 42 = 1.07
+FP  = 266 × 1.07 = 284.62  (about 285 FP)
+```
+
+| দিক | FP | LOC |
+|---|---|---|
+| কখন পাওয়া যায় | requirement phase-এ | মূলত code লেখার পর |
+| Language dependence | independent | dependent (একই কাজ Java vs C-তে ভিন্ন LOC) |
+| মাপে | user-visible functionality | physical code size |
+| দুর্বলতা | counting subjective, training লাগে | style/language ভেদে বিভ্রান্তিকর |
+
+FP-কে language-ভিত্তিক backfiring ratio (LOC per FP) দিয়ে KLOC-এ রূপান্তর করে COCOMO-তে input দেওয়া যায়।
+
+**Exam trap:** VAF-এর 0.65 হলো constant এবং GSC 14টি (প্রতিটি 0–5) — তাই adjustment সর্বোচ্চ ±35%; আর ILF-এর weight সবচেয়ে বেশি (7/10/15), EI নয়।
+
+---
+
 ## 61. How do you estimate the time required for a software development task?
 
 ```mermaid
@@ -245,13 +320,15 @@ Risk score may be probability x impact, but discussion and ownership matters mor
 
 ```mermaid
 flowchart LR
-    A[A: Requirements, 2d] --> B[B: Design, 3d]
-    B --> C[C: Backend, 5d]
-    B --> D[D: Frontend, 4d]
-    C --> E[E: Integration, 2d]
-    D --> E
-    E --> F[F: Release, 1d]
+    A[A: 3d] --> B[B: 4d]
+    A --> C[C: 2d]
+    B --> D[D: 5d]
+    C --> E[E: 3d]
+    D --> F[F: 2d]
+    E --> F
 ```
+
+উপরের network টি নিচের CPM worked example-এর A–F task set; critical path A → B → D → F = 14 days। নিচের Gantt ও network sketch আলাদা illustrative example।
 
 ### Gantt chart
 
@@ -271,12 +348,79 @@ It is intuitive for stakeholder communication, but large plan rapidly outdated �
 ### PERT/network view and critical path
 
 ```text
-Requirements (2d) -> API design (3d) -> Build (5d) -> Test (3d) -> Release
-                         |
-                         +-> UI design (2d) -> UI build (4d) --+
+Requirements (2d) -> API design (3d) -> Build (5d) -----------> Test (3d) -> Release
+                         |                                       ^
+                         +-> UI design (2d) -> UI build (4d) ----+
 ```
 
 **Critical path** হলো dependent tasks-এর longest path; delay হলে overall project release delay হয়। Non-critical task কিছু slack থাকতে পারে। Critical path identify করে management focus কোথায় দিতে হবে বোঝে।
+
+### How are PERT, critical path and Earned Value calculated?
+
+**PERT spread:** Expected time te = (O + 4M + P)/6 উপরের "Three-point estimation and PERT" section-এ আছে। Uncertainty মাপতে:
+
+```text
+SD (σ)   = (P - O) / 6
+Variance = σ^2 = ((P - O) / 6)^2
+Example (O=2, M=4, P=9): σ = 7/6 = 1.17 days, variance = 1.36
+Path-এর variance = path-এর activity variance-গুলোর যোগফল; path σ = sqrt(sum)
+```
+
+**Critical Path Method (CPM):** Forward pass-এ ES = predecessor-দের সর্বোচ্চ EF, EF = ES + duration। Backward pass-এ LF = successor-দের সর্বনিম্ন LS, LS = LF − duration। Slack (float) = LS − ES = LF − EF; slack 0 হলে activity critical।
+
+```text
+Activity  Duration  Depends on
+A         3         -
+B         4         A
+C         2         A
+D         5         B
+E         3         C
+F         2         D, E
+
+Act  Dur  ES  EF  LS  LF  Slack
+A    3    0   3   0   3   0   critical
+B    4    3   7   3   7   0   critical
+C    2    3   5   7   9   4
+D    5    7   12  7   12  0   critical
+E    3    5   8   9   12  4
+F    2    12  14  12  14  0   critical
+
+F-এর ES = max(EF of D, EF of E) = max(12, 8) = 12
+C-এর LF = LS of E = 9;  B-এর LF = LS of D = 7
+Critical path = A -> B -> D -> F = 3 + 4 + 5 + 2 = 14 days
+Other path    = A -> C -> E -> F = 3 + 2 + 3 + 2 = 10 days (slack 4)
+```
+
+C বা E মোট 4 দিন পর্যন্ত দেরি হলেও project 14 দিনেই শেষ হবে; কিন্তু B বা D একদিন দেরি হলে পুরো project একদিন পিছাবে।
+
+**Earned Value Management (EVM):** plan, সম্পন্ন কাজের মূল্য ও প্রকৃত খরচ এক scale-এ তুলনা করে।
+
+| Metric | Formula | মানে |
+|---|---|---|
+| PV (Planned Value) | planned % × BAC | এখন পর্যন্ত যতটুকু কাজ হওয়ার কথা |
+| EV (Earned Value) | actual % complete × BAC | যতটুকু কাজ আসলে হয়েছে তার budgeted মূল্য |
+| AC (Actual Cost) | প্রকৃত খরচ | এখন পর্যন্ত যা খরচ হয়েছে |
+| CV (Cost Variance) | EV − AC | negative = over budget |
+| SV (Schedule Variance) | EV − PV | negative = behind schedule |
+| CPI | EV / AC | 1-এর বেশি = budget-এর নিচে, 1-এর কম = over budget |
+| SPI | EV / PV | 1-এর বেশি = ahead, 1-এর কম = behind schedule |
+
+Worked example — BAC 100,000, 50% planned, 40% done, AC 50,000:
+
+```text
+PV  = 0.50 × 100,000 = 50,000
+EV  = 0.40 × 100,000 = 40,000
+AC  = 50,000
+CV  = 40,000 - 50,000 = -10,000   (over budget)
+SV  = 40,000 - 50,000 = -10,000   (behind schedule)
+CPI = 40,000 / 50,000 = 0.8       (প্রতি 1 টাকা খরচে 0.8 টাকার কাজ)
+SPI = 40,000 / 50,000 = 0.8       (planned গতির 80%)
+EAC = BAC / CPI = 100,000 / 0.8 = 125,000
+```
+
+**EAC (Estimate At Completion) = BAC / CPI** — বর্তমান cost efficiency চলতে থাকলে পুরো project-এর মোট খরচ কত হবে তার forecast।
+
+**Exam trap:** সব variance ও index-এ EV প্রথমে থাকে (CV = EV − AC, SV = EV − PV, CPI = EV/AC, SPI = EV/PV); আর critical path হলো সবচেয়ে **দীর্ঘ** path, সবচেয়ে ছোট নয়।
 
 ---
 
@@ -324,7 +468,7 @@ flowchart TD
     Scope & Date & Capacity --> Communicate[Communicate decision, owner and new forecast]
 ```
 
-Bad response হলো bad news hide করা। Risk দেখা দিলে early evidenceসহ communicate করো।
+Bad response হলো bad news hide করা। Risk দেখা দিলে early evidenceসহ communicate করুন।
 
 ```text
 Signal: payment integration expected 4 days, day 3-এ SDK blocker unresolved
@@ -360,7 +504,7 @@ Metric select context অনুযায়ী: milestone forecast, cycle time, esc
 
 Hours are duration estimate; story points are team-relative measure of complexity, effort, and uncertainty. A team uses its historical throughput to turn points into a forecast, not a universal hour conversion.
 
-### Deadline risk হলে কী করবে?
+### Deadline risk হলে কী করবেন?
 
 First verify the signal and communicate early. Then explain impact, root cause, and options: reduce scope, move date, add appropriate help, simplify approach, or phase rollout. Stakeholder-এর সঙ্গে explicit trade-off decide করব rather than silently sacrificing quality.
 

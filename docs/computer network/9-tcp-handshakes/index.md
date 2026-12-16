@@ -141,8 +141,11 @@ Trade-off: cookie-তে শুধু কয়েকটি MSS মান encode
 Half-open connection বেশিক্ষণ রাখবো না:
 
 ```text
-Default timeout: 75 seconds  ← অনেক বেশি!
-Tuned timeout:    10 seconds  ← দ্রুত সরিয়ে দাও
+Linux default: tcp_synack_retries = 5
+  → SYN-ACK retry 1+2+4+8+16+32 s ≈ 63 seconds  ← অনেক বেশি!
+Tuned: sysctl -w net.ipv4.tcp_synack_retries=2
+  → প্রায় 1+2+4 = 7 seconds  ← দ্রুত সরিয়ে দাও
+(সরাসরি "seconds" দেওয়ার কোনো setting নেই — retry সংখ্যা কমাতে হয়)
 
 Queue faster এ clear হয়
 Attack এর impact কমে
@@ -169,12 +172,16 @@ Temporary fix — flood বড় হলে এটাও শেষ হবে।
 ```text
 Rule: একটা IP থেকে max 10 SYN/second
 
-iptables example:
+iptables example (per source IP — hashlimit):
 iptables -A INPUT -p tcp --syn \
-  -m limit --limit 10/s \
-  --limit-burst 20 -j ACCEPT
+  -m hashlimit --hashlimit-name synlimit \
+  --hashlimit-mode srcip \
+  --hashlimit-upto 10/sec --hashlimit-burst 20 \
+  -j ACCEPT
+iptables -A INPUT -p tcp --syn -j DROP
 
 বাকি সব DROP! 🚫
+(শুধু "-m limit" দিলে limit সব IP মিলিয়ে একটাই — per-IP নয়)
 ```
 
 **Exam trap:** Server SYN পেয়েই half-open (SYN_RCVD) state রাখে — 3-way handshake SYN flood ঠেকায় না। 3 step-এর মূল কারণ উভয় ISN sync ও পুরোনো duplicate SYN থেকে ভুল connection প্রতিরোধ।
@@ -201,12 +208,12 @@ TCP এর হ্যান্ডশেকের 3টি ধাপ হলো:
 │                    Sequence Number                            │
 ├───────────────────────────────────────────────────────────────┤
 │                 Acknowledgment Number                         │
-├──────────┬─────────────┬───────────────────────────────────── ┤
+├──────────┬─────────────┬──────────────────────────────────────┤
 │ Data     │   Flags     │           Window Size                │
-│ Offset   │SYN ACK RST..|                                      │
-├──────────┴─────────────┼───────────────────────────────────── ┤
+│ Offset   │SYN ACK RST..│                                      │
+├──────────┴─────────────┼──────────────────────────────────────┤
 │         Checksum       │         Urgent Pointer               │
-├────────────────────────┴───────────────────────────────────── ┤
+├────────────────────────┴──────────────────────────────────────┤
 │                    Options (variable)                         │
 └───────────────────────────────────────────────────────────────┘
 ```
@@ -438,12 +445,13 @@ CLIENT                          SERVER
 
 ---
 
-#### কী কী Negotiate হলো?
+#### কী কী Negotiate / ঘোষণা হলো?
 
 ```text
-Parameter         Client চেয়েছিল    Server দিল      Final
+Parameter         Client ঘোষণা      Server ঘোষণা    Final
 ────────────────────────────────────────────────────────
-MSS               1460 bytes        1460 bytes      1460 ✅
+MSS               1460 bytes        1460 bytes      প্রত্যেকে নিজেরটা ঘোষণা করে ✅
+                                                    (negotiate নয়; অপর পক্ষের MSS মেনে পাঠায়)
 SACK              Yes               Yes             Enabled ✅
 Window Scale      7 (×128)          6 (×64)         দুজনের নিজেরটা ✅
 Timestamps        Yes               Yes             Enabled ✅
@@ -510,11 +518,13 @@ stateDiagram-v2
     CLOSED --> SYN_SENT: active open / send SYN
     LISTEN --> SYN_RCVD: recv SYN / send SYN+ACK
     SYN_SENT --> ESTABLISHED: recv SYN+ACK / send ACK
+    SYN_SENT --> SYN_RCVD: recv SYN / send SYN+ACK (simultaneous open)
     SYN_RCVD --> ESTABLISHED: recv ACK
     ESTABLISHED --> FIN_WAIT_1: close / send FIN
     ESTABLISHED --> CLOSE_WAIT: recv FIN / send ACK
     FIN_WAIT_1 --> FIN_WAIT_2: recv ACK
     FIN_WAIT_1 --> CLOSING: recv FIN (simultaneous close)
+    FIN_WAIT_1 --> TIME_WAIT: recv FIN+ACK / send ACK
     FIN_WAIT_2 --> TIME_WAIT: recv FIN / send ACK
     CLOSING --> TIME_WAIT: recv ACK
     CLOSE_WAIT --> LAST_ACK: close / send FIN
@@ -664,10 +674,12 @@ With Sliding Window:
 ```
 
 ```text
+(এখানে Window = 6 segments ধরা হলো)
 Sent & ACKed | Sent, awaiting ACK | Can Send | Can't Send yet
 ─────────────┼────────────────────┼──────────┼───────────────
  [1][2][3]   │    [4][5][6][7]    │  [8][9]  │  [10][11]...
-             └────── Window ──────┘
+             └─────────── Window ([4]–[9]) ──┘
+Window = sent-but-unACKed + এখনই পাঠানো যাবে এমন অংশ
 ```
 
 ---

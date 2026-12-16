@@ -93,7 +93,7 @@ Then reverses:     end → 37 → 14
 
 **সুবিধা**
 
-* starvation কম
+* SCAN-এ starvation নেই (প্রতিটি request সর্বোচ্চ প্রায় দুটি sweep-এর মধ্যে service পায় — bounded wait)
 * request distribution ভালো হলে performance stable
 
 **অসুবিধা**
@@ -188,7 +188,7 @@ Exam-এ সাধারণত দেওয়া থাকে: **disk range 0�
 
 **C-SCAN** সাধারণত বেশি uniform wait time দেয়।
 
-কারণ C-SCAN disk head-কে একদিকে service করায় এবং end-এ পৌঁছে আবার beginning-এ ফিরে আসে। এতে সব request এক circular order-এ service পায়। SCAN-এর মতো direction reverse করার কারণে মাঝের cylinder বারবার তুলনামূলক সুবিধা পায় না।
+কারণ C-SCAN disk head-কে একদিকে service করায় এবং end-এ পৌঁছে আবার beginning-এ ফিরে আসে। এতে সব request এক circular order-এ service পায়। SCAN-এ reversal-এর কারণে মাঝের cylinder দুইবার সুবিধা পায় এবং সদ্য-sweep করা প্রান্তের request বেশি অপেক্ষা করে; C-SCAN-এ এটা হয় না।
 
 তাই C-SCAN fairness ও predictable wait time-এর জন্য ভালো, যদিও total head movement সবসময় minimum হয় না।
 
@@ -304,6 +304,32 @@ Disk scheduling mainly seek time এবং queue behavior optimize করার 
 
 শিক্ষা: ছোট random read-এ সময়ের প্রায় সবটাই **seek + rotation** (mechanical); transfer নগণ্য। তাই HDD-তে random I/O ধীর (≈ 100–200 IOPS), sequential I/O দ্রুত। 15,000 RPM disk-এ avg latency = ½ × 4 ms = **2 ms**।
 
+### Sector-level access time numerical
+
+* **Rotation time** = 60 / RPM second
+* **Average rotational latency** = ½ × rotation time
+* **এক sector-এর transfer time** = rotation time ÷ sector/track
+* **k টি পরপর sector পড়ার access time** = seek + ½ rotation + (k / sector per track) × rotation
+
+**উদাহরণ:** 7200 RPM, 500 sector/track, sector = 512 byte, average seek = 4 ms।
+
+| ধাপ | হিসাব | সময় |
+|---|---|---|
+| এক rotation | 60 / 7200 s | 8.333 ms |
+| Avg rotational latency | ½ × 8.333 | 4.167 ms |
+| এক sector transfer | 8.333 / 500 | 0.0167 ms |
+| **1টি sector পড়া** | 4 + 4.167 + 0.0167 | **≈ 8.18 ms** |
+| **পুরো একটি track পড়া** | 4 + 4.167 + 8.333 | **16.5 ms** |
+
+**Sequential বনাম random (100টি sector):**
+
+* **Sequential** (একই track-এ পরপর): একবার seek + একবার latency + 100 sector transfer = 4 + 4.167 + 100 × 0.0167 = **≈ 9.83 ms**
+* **Random** (প্রতিটি আলাদা জায়গায়): প্রতিটিতে seek + latency + transfer = 100 × 8.183 = **≈ 818.3 ms**
+
+অর্থাৎ একই data random ভাবে পড়লে প্রায় **83 গুণ** ধীর — seek ও rotation প্রতিবার দিতে হয়।
+
+**Exam trap:** sector transfer time-এর জন্য **পুরো rotation time** (½ নয়) ÷ sector/track নিতে হয়; ½ rotation শুধু average latency-তে। আর random read-এ seek ও latency **প্রতিটি sector-এ** যোগ হয়, sequential-এ মাত্র **একবার**।
+
 > **SSD note:** SSD-তে mechanical seek বা rotational latency নেই। তাই HDD-style seek optimization SSD-তে ততটা গুরুত্বপূর্ণ নয়।
 
 
@@ -329,7 +355,7 @@ RAID-এর তিনটি core idea:
 * **Parity** — failure হলে missing data reconstruct করার জন্য calculated redundancy রাখা
 
 
-**Full form:** RAID = **Redundant Array of Independent Disks** (মূল ১৯৮৮-এর paper-এ "**Inexpensive** Disks" — MCQ-তে দুটোই দেখা যায়)। মূল লক্ষ্য দুটি: **reliability** (redundancy দিয়ে) ও **performance** (striping দিয়ে parallel I/O)।
+**Full form:** RAID = **Redundant Array of Independent Disks** (মূল 1988-এর paper-এ "**Inexpensive** Disks" — MCQ-তে দুটোই দেখা যায়)। মূল লক্ষ্য দুটি: **reliability** (redundancy দিয়ে) ও **performance** (striping দিয়ে parallel I/O)।
 
 **কম ব্যবহৃত level (MCQ-তে আসে):**
 

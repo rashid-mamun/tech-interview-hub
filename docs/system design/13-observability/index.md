@@ -24,7 +24,7 @@ graph TD
 | Granularity | সবচেয়ে detailed — প্রতিটা individual event | সবচেয়ে সংক্ষিপ্ত — aggregate সংখ্যা (count, average, percentile) | মাঝামাঝি — একটা নির্দিষ্ট request-এর প্রতিটা ধাপের timing এবং metadata |
 | Storage cost | সবচেয়ে বেশি (raw text, high volume) | সবচেয়ে কম (numeric time-series, compact) | মাঝামাঝি (sampling প্রয়োজন হয় বড় স্কেলে) |
 | ব্যবহার | "ঠিক কী ঘটেছিল" জানতে, debugging-এ deep dive করতে | Dashboard, trend দেখতে, alert trigger করতে | একটা request কোথায় সময় নিচ্ছে/fail করছে তা bottleneck ধরতে |
-| উদাহরণ | `"2026-08-28T10:00:00Z ERROR OrderService: payment failed for order_id=123, reason=timeout"` | `http_request_duration_seconds{service="order"} = 0.45` | Order Service (50ms) → Payment Service (300ms) → Inventory Service (20ms) |
+| উদাহরণ | `"2026-08-28T10:00:00Z ERROR OrderService: payment failed for order_id=123, reason=timeout"` | `http_request_duration_seconds{service="order"} = 0.45` | Order Service (370ms) → Payment Service (250ms), Inventory Service (70ms) |
 
 ### How do logs, metrics, and traces complement each other?
 
@@ -85,11 +85,13 @@ graph LR
 **Structured logging** মানে হলো log entry কে একটা free-text sentence হিসেবে না লিখে, একটা **নির্দিষ্ট, machine-parseable format** (সাধারণত JSON) এ লেখা, যেখানে প্রতিটা field আলাদাভাবে চিহ্নিত।
 
 **Unstructured log (এড়ানো উচিত):**
-```
+
+```text
 2026-08-28 10:00:00 Payment failed for order 123, user john_doe, amount $45.99, reason: timeout
 ```
 
 **Structured log (recommended):**
+
 ```json
 {
   "timestamp": "2026-08-28T10:00:00Z",
@@ -106,7 +108,7 @@ graph LR
 
 **কেন structured logging preferred:**
 - **সহজে search/filter করা যায়** — `order_id=123 AND level=ERROR` এর মতো query দ্রুত এবং নির্ভুলভাবে চালানো যায়, regex দিয়ে text parse করার দরকার হয় না।
-- **Aggregation সহজ** — "কতগুলো `payment_failed` event ঘটেছে গত ১ ঘণ্টায়" এর মতো numeric aggregation সহজে করা যায়, যা dashboard/alert-এর ভিত্তি হতে পারে।
+- **Aggregation সহজ** — "কতগুলো `payment_failed` event ঘটেছে গত 1 ঘণ্টায়" এর মতো numeric aggregation সহজে করা যায়, যা dashboard/alert-এর ভিত্তি হতে পারে।
 - **Correlation সহজ** — `trace_id` field দিয়ে একই request-এর সব service-এর log একসাথে খুঁজে পাওয়া যায় (Q87 দেখুন)।
 - **Consistency** — সব service/developer একই schema মেনে চললে, একটা service-এর log অন্য service-এর সাথে সহজে তুলনা/join করা যায়।
 
@@ -131,10 +133,10 @@ graph LR
 বড় স্কেলে প্রতিটা log line store করা অত্যন্ত ব্যয়বহুল (storage, network, processing cost), তাই **sampling** কৌশল ব্যবহার করা হয়:
 
 - **Level-based filtering** — production-এ সাধারণত `DEBUG` লেভেলের log সম্পূর্ণভাবে বাদ দেওয়া হয় (বা খুব কম sample রাখা হয়), শুধু `INFO`, `WARN`, `ERROR` রাখা হয়।
-- **Head-based sampling** — প্রতিটা request-এর শুরুতেই একটা random সিদ্ধান্ত নেওয়া হয় (যেমন ১% request) সেটার detailed log রাখা হবে কিনা — implement করা সহজ, কিন্তু গুরুত্বপূর্ণ কিন্তু rare event (error) miss হয়ে যেতে পারে।
-- **Tail-based/error-biased sampling** — সব successful, normal request-এর log কম rate এ sample করা হয় (যেমন ১%), কিন্তু **error/exception ঘটা প্রতিটা request-এর log ১০০% রাখা হয়**। এটা বেশি smart, কারণ যেসব log সবচেয়ে বেশি কাজে লাগে (error) সেগুলো হারায় না, অথচ overall volume অনেক কমে যায়।
-- **Rate limiting per log type** — একই ধরনের log message বারবার (loop-এ) হতে থাকলে, একটা নির্দিষ্ট সংখ্যার পরে সেটাকে suppress/aggregate করে ফেলা ("এই error গত ১ মিনিটে ৫০০ বার ঘটেছে" — একটা summary log)।
-- **Log retention policy** — পুরনো log (যেমন ৩০ দিনের বেশি) automatically delete/archive (cheaper cold storage-এ move) করে দেওয়া, যাতে storage indefinitely না বাড়ে।
+- **Head-based sampling** — প্রতিটা request-এর শুরুতেই একটা random সিদ্ধান্ত নেওয়া হয় (যেমন 1% request) সেটার detailed log রাখা হবে কিনা — implement করা সহজ, কিন্তু গুরুত্বপূর্ণ কিন্তু rare event (error) miss হয়ে যেতে পারে।
+- **Tail-based/error-biased sampling** — request (বা পুরো trace) শেষ হওয়ার পরে, তার ফলাফল দেখে সিদ্ধান্ত নেওয়া হয় রাখা হবে কিনা: সব successful, normal request-এর log কম rate এ sample করা হয় (যেমন 1%), কিন্তু **error/exception ঘটা প্রতিটা request-এর log 100% রাখা হয়**। এটা বেশি smart, কারণ যেসব log সবচেয়ে বেশি কাজে লাগে (error) সেগুলো হারায় না, অথচ overall volume অনেক কমে যায়।
+- **Rate limiting per log type** — একই ধরনের log message বারবার (loop-এ) হতে থাকলে, একটা নির্দিষ্ট সংখ্যার পরে সেটাকে suppress/aggregate করে ফেলা ("এই error গত 1 মিনিটে 500 বার ঘটেছে" — একটা summary log)।
+- **Log retention policy** — পুরনো log (যেমন 30 দিনের বেশি) automatically delete/archive (cheaper cold storage-এ move) করে দেওয়া, যাতে storage indefinitely না বাড়ে।
 
 ---
 
@@ -146,13 +148,13 @@ graph LR
 
 ```mermaid
 gantt
-    dateFormat X
+    dateFormat x
     axisFormat %L ms
     title একটা Trace-এর ভেতরে থাকা Spans (timeline view)
     section API Gateway
     Total request (span) :0, 450
     section Order Service
-    Order lookup (span)  :50, 150
+    Order handling (span) :50, 420
     section Payment Service
     Charge payment (span):150, 400
     section Inventory Service
@@ -160,7 +162,7 @@ gantt
 ```
 
 - **Trace** — একটা সম্পূর্ণ request-এর end-to-end journey representation, যেটা একাধিক **span**-এর সমন্বয়ে তৈরি। একটা trace বোঝায় "user-এর একটা request কী কী কাজ করালো, শুরু থেকে শেষ পর্যন্ত"।
-- **Span** — trace-এর একটা একক unit — একটা নির্দিষ্ট operation (যেমন একটা function call, একটা HTTP request, একটা database query), যার একটা start time, end time (duration), নাম, এবং metadata/tags থাকে। একটা span-এর "parent span" থাকতে পারে (যেমন উপরের ডায়াগ্রামে "Charge payment" span-টা "Total request" span-এর child), যা দিয়ে একটা **parent-child hierarchy/tree** তৈরি হয়।
+- **Span** — trace-এর একটা একক unit — একটা নির্দিষ্ট operation (যেমন একটা function call, একটা HTTP request, একটা database query), যার একটা start time, end time (duration), নাম, এবং metadata/tags থাকে। একটা span-এর "parent span" থাকতে পারে (যেমন উপরের ডায়াগ্রামে "Charge payment" span-টা "Order handling" span-এর child, আর "Order handling" নিজে "Total request" span-এর child), যা দিয়ে একটা **parent-child hierarchy/tree** তৈরি হয়।
 - **Trace ID** — একটা unique identifier যেটা পুরো trace-এর সব span জুড়ে একই থাকে। এই একই trace ID প্রতিটা service-এর log-এ যোগ করা হলে, সেই একটা ID দিয়ে সব service-এর সব log/span একসাথে খুঁজে পাওয়া যায় (correlation)।
 
 ```json
@@ -187,28 +189,37 @@ sequenceDiagram
     participant Payment as Payment Service
     participant Inventory as Inventory Service
 
-    Gateway->>Order: HTTP Request (Header: traceparent=abc-123-def)
-    Order->>Payment: HTTP Request (Header: traceparent=abc-123-def, parent=span-001)
-    Order->>Inventory: HTTP Request (Header: traceparent=abc-123-def, parent=span-001)
+    Gateway->>Order: HTTP Request (traceparent: 00-4bf92f35...4736-00f067aa0ba902b7-01)
+    Order->>Payment: HTTP Request (traceparent: 00-4bf92f35...4736-b7ad6b7169203331-01)
+    Order->>Inventory: HTTP Request (traceparent: 00-4bf92f35...4736-b7ad6b7169203331-01)
     Note over Gateway,Inventory: একই trace_id সব service-এর log/span-এ যুক্ত থাকে
 ```
 
-প্রতিটা service তার নিজের কাজের জন্য একটা নতুন **span** তৈরি করে, কিন্তু সেই span-এর সাথে একই **trace_id** এবং তার **parent span_id** (যেই span থেকে এই call এসেছে) সংযুক্ত রাখে। HTTP-তে এটা সাধারণত `traceparent` header (W3C Trace Context standard) দিয়ে করা হয়, অথবা পুরনো systems-এ custom header (যেমন `X-Correlation-ID`, `X-B3-TraceId` - Zipkin-এর B3 propagation format) দিয়ে করা হয়। Asynchronous message queue (Kafka)-এর ক্ষেত্রে এই ID message-এর metadata/header-এ যুক্ত করে পাঠানো হয়, যাতে consumer সেটা পড়ে trace চালিয়ে যেতে পারে।
+প্রতিটা service তার নিজের কাজের জন্য একটা নতুন **span** তৈরি করে, কিন্তু সেই span-এর সাথে একই **trace_id** এবং তার **parent span_id** (যেই span থেকে এই call এসেছে) সংযুক্ত রাখে। HTTP-তে এটা সাধারণত `traceparent` header (W3C Trace Context standard) দিয়ে করা হয় — এর format `version-traceid-parentid-flags`, যেমন `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01` (32 hex-digit trace ID, 16 hex-digit parent span ID, sampling flag) — অর্থাৎ parent span ID আলাদা header-এ না, এই একটা header-এর ভেতরেই থাকে; অথবা পুরনো systems-এ custom header (যেমন `X-Correlation-ID`, `X-B3-TraceId` - Zipkin-এর B3 propagation format) দিয়ে করা হয়। Asynchronous message queue (Kafka)-এর ক্ষেত্রে এই ID message-এর metadata/header-এ যুক্ত করে পাঠানো হয়, যাতে consumer সেটা পড়ে trace চালিয়ে যেতে পারে।
 
 ```javascript
 // Express middleware - incoming request থেকে trace context নেওয়া, না থাকলে নতুন তৈরি করা
+const crypto = require('crypto');
+const randomHex = (bytes) => crypto.randomBytes(bytes).toString('hex');
+
 function tracingMiddleware(req, res, next) {
-  req.traceId = req.headers['traceparent'] || generateTraceId();
-  req.parentSpanId = req.headers['parent-span-id'] || null;
+  // traceparent format: 00-<32 hex trace-id>-<16 hex parent-span-id>-<2 hex flags>
+  const match = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/.exec(req.headers['traceparent'] || '');
+  req.traceId = match ? match[1] : randomHex(16);     // header না থাকলে নতুন trace শুরু
+  req.parentSpanId = match ? match[2] : null;          // caller-এর span = এই span-এর parent
+  req.traceFlags = match ? match[3] : '01';
+  req.currentSpanId = randomHex(8);                    // এই service-এর নিজের নতুন span
   next();
 }
 
 // Downstream call করার সময় trace context propagate করা
 async function callPaymentService(order, req) {
   return fetch('https://payment-service/charge', {
+    method: 'POST', // body পাঠাতে হলে POST লাগবে; GET-এ body দিলে fetch error দেয়
     headers: {
-      'traceparent': req.traceId,
-      'parent-span-id': req.currentSpanId,
+      'Content-Type': 'application/json',
+      // নিজের currentSpanId-টাই downstream-এর parent span হিসেবে যায়
+      'traceparent': `00-${req.traceId}-${req.currentSpanId}-${req.traceFlags}`,
     },
     body: JSON.stringify(order),
   });
@@ -260,19 +271,19 @@ graph TD
 ### How do you set meaningful alert thresholds?
 
 - **Baseline/historical data থেকে শুরু করা** — কমপক্ষে কয়েক সপ্তাহের normal traffic pattern দেখে "স্বাভাবিক" পরিসীমা কী তা বোঝা (দিনে/সপ্তাহে traffic ওঠানামা করে — সোমবার সকাল আর রবিবার রাতের traffic ভিন্ন হতে পারে)।
-- **SLO (Service Level Objective) থেকে শুরু করা, সেন্সর data থেকে নয়** — আগে ঠিক করা উচিত ব্যবসার জন্য কী গ্রহণযোগ্য (যেমন "৯৯.৯% request ৩০০ms এর মধ্যে হতে হবে"), তারপর সেই লক্ষ্যের ভিত্তিতে threshold বসানো — শুধু "এখন যা আছে সেটাই normal" ধরে নিয়ে threshold বসালে প্রকৃত সমস্যা মিস হয়ে যেতে পারে।
-- **Static threshold vs dynamic/anomaly-based threshold** — traffic pattern predictable হলে static threshold (যেমন "error rate > ১%") যথেষ্ট; কিন্তু highly variable traffic-এর ক্ষেত্রে **anomaly detection** (statistical/ML-based, historical pattern-এর তুলনায় অস্বাভাবিক বিচ্যুতি খুঁজে বের করা) বেশি কার্যকর।
-- **Multi-window, multi-burn-rate alerting** — শুধু একটা মুহূর্তের spike দেখে alert না করে, একাধিক সময়-জানালা (যেমন ৫ মিনিট এবং ১ ঘণ্টা উভয়ই) একসাথে দেখে সিদ্ধান্ত নেওয়া, যাতে সাময়িক blip-এর জন্য false alert না আসে, কিন্তু প্রকৃত ক্রমবর্ধমান সমস্যা দ্রুত ধরা পড়ে।
+- **SLO (Service Level Objective) থেকে শুরু করা, শুধু বর্তমান observed data থেকে নয়** — আগে ঠিক করা উচিত ব্যবসার জন্য কী গ্রহণযোগ্য (যেমন "99.9% request 300ms এর মধ্যে হতে হবে"), তারপর সেই লক্ষ্যের ভিত্তিতে threshold বসানো — শুধু "এখন যা আছে সেটাই normal" ধরে নিয়ে threshold বসালে প্রকৃত সমস্যা মিস হয়ে যেতে পারে।
+- **Static threshold vs dynamic/anomaly-based threshold** — traffic pattern predictable হলে static threshold (যেমন "error rate > 1%") যথেষ্ট; কিন্তু highly variable traffic-এর ক্ষেত্রে **anomaly detection** (statistical/ML-based, historical pattern-এর তুলনায় অস্বাভাবিক বিচ্যুতি খুঁজে বের করা) বেশি কার্যকর।
+- **Multi-window, multi-burn-rate alerting** — শুধু একটা মুহূর্তের spike দেখে alert না করে, একাধিক সময়-জানালা (যেমন 5 মিনিট এবং 1 ঘণ্টা উভয়ই) একসাথে দেখে সিদ্ধান্ত নেওয়া, যাতে সাময়িক blip-এর জন্য false alert না আসে, কিন্তু প্রকৃত ক্রমবর্ধমান সমস্যা দ্রুত ধরা পড়ে।
 - **Threshold-কে periodically পুনর্মূল্যায়ন করা** — system evolve করার সাথে সাথে (নতুন feature, বেশি traffic) threshold-ও পর্যায়ক্রমে update করতে হয়, নাহলে সেগুলো stale/irrelevant হয়ে যায় (হয় খুব বেশি false alert দেয়, নাহলে প্রকৃত সমস্যা miss করে)।
 
 ### What is a p99 latency and why is it more meaningful than average latency?
 
-**p99 (99th percentile) latency** মানে হলো — ১০০টা request নিলে, তার মধ্যে ৯৯টা request এর চেয়ে দ্রুত (বা সমান) সম্পন্ন হয়েছে, আর সবচেয়ে ধীরতম ১টা (১%) request এর চেয়ে বেশি সময় নিয়েছে। অর্থাৎ p99 latency হলো সেই মান যার নিচে ৯৯% request পড়ে।
+**p99 (99th percentile) latency** মানে হলো — 100টা request নিলে, তার মধ্যে 99টা request এর চেয়ে দ্রুত (বা সমান) সম্পন্ন হয়েছে, আর সবচেয়ে ধীরতম 1টা (1%) request এর চেয়ে বেশি সময় নিয়েছে। অর্থাৎ p99 latency হলো সেই মান যার নিচে 99% request পড়ে।
 
 **কেন average (mean) থেকে বেশি meaningful:**
 
-- **Average outlier দিয়ে সহজে বিভ্রান্ত হয় না দেখেই সঠিক নয়** — বাস্তবে ঠিক উল্টো: average outlier-কে "গড়ে মিশিয়ে" আড়াল করে দেয়। যেমন, ৯৯টা request ১০ms-এ শেষ হয় আর ১টা request ৫০০০ms নেয়, তাহলে average হবে প্রায় ৬০ms — যেটা দেখে মনে হবে সবকিছু ভালো চলছে, কিন্তু বাস্তবে একটা user ৫ সেকেন্ড অপেক্ষা করেছে।
-- **User experience বাস্তবে percentile-driven** — একজন নির্দিষ্ট user শুধু নিজের request-এর latency অনুভব করে, "average" নয়। যদি p99 latency খারাপ হয়, তার মানে প্রতি ১০০ জনের মধ্যে ১ জন user একটা খুবই খারাপ experience পাচ্ছে — এবং high-traffic system-এ (যেমন প্রতিদিন ১০ লাখ request), এই "১%" আসলে হাজার হাজার প্রকৃত মানুষ।
+- **Average typical বা tail — কোনো experience-ই সঠিকভাবে দেখায় না** — average outlier-কে "গড়ে মিশিয়ে" দেয়, ফলে সেটা না typical request-এর মান, না slow request-এর মান। যেমন, 98টা request 10ms-এ শেষ হয় আর 2টা request 5000ms নেয়, তাহলে average হবে প্রায় 110ms — যেটা দেখে মনে হবে সবকিছু মোটামুটি ঠিক আছে, অথচ typical request 10ms-এর আর 2% user 5 সেকেন্ড অপেক্ষা করেছে। এখানে p99 = 5000ms, তাই p99 সরাসরি tail সমস্যাটা দেখিয়ে দেয়।
+- **User experience বাস্তবে percentile-driven** — একজন নির্দিষ্ট user শুধু নিজের request-এর latency অনুভব করে, "average" নয়। যদি p99 latency খারাপ হয়, তার মানে প্রতি 100 জনের মধ্যে 1 জন user একটা খুবই খারাপ experience পাচ্ছে — এবং high-traffic system-এ (যেমন প্রতিদিন 10 লাখ request), এই "1%" আসলে হাজার হাজার প্রকৃত মানুষ।
 - **p99/p999 leading indicator হিসেবে কাজ করে** — system কোনো bottleneck-এর দিকে এগোচ্ছে কিনা তার প্রথম signal প্রায়ই tail latency (p99, p999) তে দেখা যায়, average latency তখনও স্বাভাবিক দেখাতে পারে।
 
 এই কারণে backend monitoring-এ শুধু average না দেখে **p50 (median), p95, p99, এবং p999** — এই percentile গুলো একসাথে দেখা হয়, যাতে "typical" experience (p50) এবং "worst-case tail" experience (p99/p999) উভয়ই বোঝা যায়।
@@ -285,8 +296,8 @@ graph TD
 
 ```mermaid
 graph LR
-    Metrics[Metrics/Logs] --> Rules[Alert Rules Engine - e.g. Prometheus Alertmanager]
-    Rules -->|threshold breach| Router[Alert Router - severity/team based]
+    Metrics[Metrics/Logs] --> Rules[Alert Rules Engine - e.g. Prometheus alerting rules]
+    Rules -->|threshold breach| Router[Alert Router - e.g. Alertmanager: dedup, group, route by severity/team]
     Router -->|Critical| PagerDuty[PagerDuty/OpsGenie - page on-call]
     Router -->|Warning| Slack[Slack Channel]
     Router -->|Info| Dashboard[Dashboard only, no page]
@@ -294,8 +305,8 @@ graph LR
 
 ### What is the difference between symptom-based and cause-based alerting?
 
-- **Symptom-based alerting** — user/business-এর উপর প্রকৃত প্রভাব ফেলছে এমন জিনিসের উপর alert করা, যেমন "error rate ৫% এর বেশি" বা "p99 latency ২ সেকেন্ড অতিক্রম করেছে"। এটা directly user-এর অভিজ্ঞতার সাথে সম্পর্কিত।
-- **Cause-based alerting** — একটা নির্দিষ্ট internal component/resource-এর অবস্থার উপর alert করা, যেমন "CPU usage ৯০% এর বেশি" বা "disk space ৯৫% ভর্তি"।
+- **Symptom-based alerting** — user/business-এর উপর প্রকৃত প্রভাব ফেলছে এমন জিনিসের উপর alert করা, যেমন "error rate 5% এর বেশি" বা "p99 latency 2 সেকেন্ড অতিক্রম করেছে"। এটা directly user-এর অভিজ্ঞতার সাথে সম্পর্কিত।
+- **Cause-based alerting** — একটা নির্দিষ্ট internal component/resource-এর অবস্থার উপর alert করা, যেমন "CPU usage 90% এর বেশি" বা "disk space 95% ভর্তি"।
 
 **পার্থক্য এবং best practice:** SRE (Site Reliability Engineering) practice-এ সাধারণত **symptom-based alerting-কে primary/paging alert** হিসেবে ব্যবহার করার পরামর্শ দেওয়া হয় — কারণ একটা high CPU usage সবসময় user-কে প্রভাবিত করে না (হয়তো system এখনো ঠিকভাবে সব request handle করছে), তাই শুধু CPU high হওয়ার কারণে মধ্যরাতে কাউকে জাগানো (page করা) অপ্রয়োজনীয় হতে পারে। Cause-based metric (CPU, memory, disk) গুলো **dashboard/diagnostic তথ্য হিসেবে রাখা ভালো** — যখন একটা symptom-based alert trigger হয়, তখন engineer এই cause-based metric গুলো দেখে root cause বের করতে পারে, কিন্তু cause-based metric একা paging alert তৈরি করা উচিত না, নাহলে অনেক false/unnecessary alert তৈরি হয়।
 
@@ -305,7 +316,7 @@ graph LR
 
 কমানোর কৌশল:
 - **শুধু actionable alert রাখা** — যদি একটা alert-এর জন্য কোনো নির্দিষ্ট কাজ করার প্রয়োজন না থাকে (মানুষ শুধু দেখে "ওকে" বলে বন্ধ করে দেয়), সেটা alert না হয়ে dashboard-এ থাকা উচিত।
-- **Deduplication এবং grouping** — একই মূল সমস্যার কারণে একাধিক আলাদা alert (যেমন ১০টা server একসাথে down) একসাথে group করে একটাই notification পাঠানো, ১০টা আলাদা page না পাঠিয়ে।
+- **Deduplication এবং grouping** — একই মূল সমস্যার কারণে একাধিক আলাদা alert (যেমন 10টা server একসাথে down) একসাথে group করে একটাই notification পাঠানো, 10টা আলাদা page না পাঠিয়ে।
 - **Severity-ভিত্তিক routing** — সব alert-কে সমান গুরুত্ব না দিয়ে severity অনুযায়ী ভাগ করা (Critical → immediate page, Warning → Slack notification, Info → শুধু dashboard/log)।
 - **Threshold টিউনিং** — false positive তৈরি করা alert-এর threshold নিয়মিত review করে ঠিক করা (Q88 দেখুন — multi-window burn rate ইত্যাদি কৌশল)।
 - **Auto-remediation** — কিছু সাধারণ, পরিচিত সমস্যার জন্য (যেমন disk space কম, একটা service restart করলেই ঠিক হয়ে যায়) automated script দিয়ে সমাধান করে ফেলা, যাতে মানুষকে ঘুম থেকে জাগাতে না হয়।

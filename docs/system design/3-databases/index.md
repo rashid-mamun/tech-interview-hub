@@ -165,8 +165,8 @@ graph TD
 
 এগুলো appropriate যখন:
 - Data মূলত **append-only** এবং সময়ের সাথে ordered (যেমন server CPU usage প্রতি সেকেন্ডে, IoT sensor reading প্রতি মিনিটে, stock price প্রতি মুহূর্তে)।
-- Query pattern গুলো মূলত time-range based aggregation — যেমন "গত ১ ঘণ্টার average CPU usage", "গত ৭ দিনের daily active user count"।
-- **Data retention/downsampling** দরকার — পুরনো data automatically কম granularity তে convert করে বা delete করে দেওয়া (যেমন ১ দিনের পুরনো data সেকেন্ড-লেভেল রাখা, কিন্তু ১ বছরের পুরনো data শুধু daily average রাখা)।
+- Query pattern গুলো মূলত time-range based aggregation — যেমন "গত 1 ঘণ্টার average CPU usage", "গত 7 দিনের daily active user count"।
+- **Data retention/downsampling** দরকার — পুরনো data automatically কম granularity তে convert করে বা delete করে দেওয়া (যেমন 1 দিনের পুরনো data সেকেন্ড-লেভেল রাখা, কিন্তু 1 বছরের পুরনো data শুধু daily average রাখা)।
 
 ```sql
 -- TimescaleDB (PostgreSQL extension) example: hourly average CPU usage
@@ -312,7 +312,7 @@ Index এর সুবিধা হলো read/query performance অনেক �
 
 ### What is the difference between a clustered and non-clustered index?
 
-**Clustered index**: এটা নির্ধারণ করে দেয় table এর actual data **physically কীভাবে disk এ sorted/stored থাকবে** — অর্থাৎ index এবং data একই জায়গায় একসাথে থাকে। একটা table এ **শুধু একটাই clustered index** থাকতে পারে (কারণ data physically একভাবেই sort করা যায়)। সাধারণত **primary key** এর উপর automatically clustered index তৈরি হয়।
+**Clustered index**: এটা নির্ধারণ করে দেয় table এর actual data **physically কীভাবে disk এ sorted/stored থাকবে** — অর্থাৎ index এবং data একই জায়গায় একসাথে থাকে। একটা table এ **শুধু একটাই clustered index** থাকতে পারে (কারণ data physically একভাবেই sort করা যায়)। সাধারণত **primary key** এর উপর automatically clustered index তৈরি হয় (যেমন MySQL InnoDB, SQL Server; তবে PostgreSQL এ table একটা unordered heap — সেখানে maintained clustered index নেই, `CLUSTER` command শুধু একবার physically reorder করে)।
 
 **Non-clustered index**: এটা data থেকে আলাদা একটা structure, যেখানে index entry গুলোতে actual row এর একটা **pointer/reference** থাকে (clustered index হলে সেই pointer, নাহলে row এর physical location)। একটা table এ **একাধিক non-clustered index** থাকতে পারে।
 
@@ -330,7 +330,7 @@ graph TD
 
 | Aspect | Clustered Index | Non-Clustered Index |
 |---|---|---|
-| Count per table | সর্বোচ্চ ১টা | একাধিক থাকতে পারে |
+| Count per table | সর্বোচ্চ 1টা | একাধিক থাকতে পারে |
 | Data storage | Index অনুযায়ী data physically sorted | Data আলাদা, index এ শুধু pointer |
 | Lookup speed | দ্রুততর (data ও index একসাথে) | সামান্য ধীর (extra pointer lookup লাগে) |
 | Typical use | Primary key | Frequently searched non-primary columns |
@@ -367,7 +367,8 @@ SELECT * FROM orders WHERE user_id = 123 AND status = 'pending';
 -- এই index দিয়ে কাজ করবে (leftmost column user_id দিয়ে filter)
 SELECT * FROM orders WHERE user_id = 123;
 
--- কিন্তু এটা কার্যকরভাবে index ব্যবহার করবে না (leftmost column skip করা হয়েছে)
+-- কিন্তু এটা সাধারণত কার্যকরভাবে index ব্যবহার করবে না (leftmost column skip করা হয়েছে);
+-- ব্যতিক্রম: MySQL 8.0.13+ ও Oracle এর skip scan কখনো কখনো এই index ব্যবহার করতে পারে
 SELECT * FROM orders WHERE status = 'pending';
 ```
 
@@ -423,10 +424,38 @@ sequenceDiagram
 
 | Category | Databases | Behavior during Partition |
 |---|---|---|
-| **CP (Consistency + Partition Tolerance)** | MongoDB (default config), HBase, Zookeeper, Redis (with sentinel/cluster in strict mode), etcd | Partition হলে minority side এর node গুলো request reject করে বা unavailable হয়ে যায়, যাতে stale/wrong data না দেখায় |
+| **CP (Consistency + Partition Tolerance)** | MongoDB (majority write/read concern সহ; default config এ PA/EC), HBase, Zookeeper, etcd (Redis Sentinel/Cluster CP না — asynchronous replication এর কারণে failover এ acknowledged write হারাতে পারে) | Partition হলে minority side এর node গুলো request reject করে বা unavailable হয়ে যায়, যাতে stale/wrong data না দেখায় |
 | **AP (Availability + Partition Tolerance)** | Cassandra, DynamoDB, CouchDB, Riak | Partition হলেও সব node request accept করতে থাকে, পরে data eventually sync/reconcile হয় |
 
 উল্লেখ্য, অনেক আধুনিক database (যেমন MongoDB, Cassandra) actually **tunable consistency** দেয় — অর্থাৎ per-query ভিত্তিতে আপনি বেছে নিতে পারেন কতটা consistency বনাম availability চান (যেমন Cassandra তে **quorum-based read/write** কনফিগার করা যায়)। তাই বাস্তবে এটা একদম black-and-white না, বরং একটা spectrum।
+
+### How do quorum reads and writes (N, R, W) work?
+
+Leaderless (Dynamo-style) database এ (যেমন Cassandra, Riak) প্রতিটা data **N** টা replica তে রাখা হয়। প্রতিটা write কে সফল ধরা হয় যখন **W** টা replica acknowledge করে, আর প্রতিটা read **R** টা replica থেকে response নেয় এবং সবচেয়ে নতুন version (timestamp/version number দেখে) রিটার্ন করে।
+
+- **Quorum condition**: `R + W > N` হলে read set এবং write set এর মধ্যে কমপক্ষে একটা replica common থাকবেই — তাই read সর্বশেষ সফল write দেখতে পায় (strong-ish consistency)।
+- `R + W <= N` হলে overlap নিশ্চিত না, তাই stale read সম্ভব (eventual consistency, কিন্তু latency কম)।
+- Write কতগুলো replica failure সহ্য করতে পারে = `N - W`, read সহ্য করতে পারে = `N - R`।
+
+Worked example (N = 3):
+
+| Config | R + W > N? | Write tolerates | Read tolerates | ফলাফল |
+|---|---|---|---|---|
+| W = 2, R = 2 (QUORUM) | 4 > 3 হ্যাঁ | 1 node down | 1 node down | Balanced, latest data পড়া যায় |
+| W = 1, R = 1 (ONE) | 2 > 3 না | 2 node down | 2 node down | দ্রুত, কিন্তু stale read সম্ভব |
+| W = 3, R = 1 (ALL write) | 4 > 3 হ্যাঁ | 0 node down | 2 node down | Read দ্রুত, কিন্তু একটা node down হলেই write fail |
+| W = 1, R = 3 (ALL read) | 4 > 3 হ্যাঁ | 2 node down | 0 node down | Write দ্রুত, read সবচেয়ে ধীর |
+
+সাধারণ formula: majority quorum = `floor(N/2) + 1` — N = 3 হলে 2, N = 5 হলে 3।
+
+Availability বাড়ানোর জন্য কিছু সহায়ক mechanism:
+
+- **Sloppy quorum**: Partition বা node failure এর সময় data এর নির্ধারিত "home" replica গুলো পাওয়া না গেলে, ring এর অন্য কোনো healthy node এ সাময়িকভাবে write নেওয়া হয়, যাতে W পূরণ হয়। এতে availability বাড়ে, কিন্তু তখন `R + W > N` থাকলেও overlap এর guarantee থাকে না।
+- **Hinted handoff**: Sloppy quorum এ যে node অন্যের হয়ে write রেখেছে, সে একটা "hint" (কার data) সংরক্ষণ করে; আসল replica ফিরে এলে data টা তাকে পৌঁছে দেয়।
+- **Read repair**: Read এর সময় R টা replica এর মধ্যে কোনোটায় পুরনো version পাওয়া গেলে, coordinator সেই replica তে নতুন version লিখে দেয় — এভাবে read এর সাথে সাথেই replica গুলো sync হয়।
+- **Anti-entropy (Merkle tree)**: Background process যা replica গুলোর data তুলনা করে (Merkle tree দিয়ে) এবং অমিল ঠিক করে — যেসব data কখনো read হয় না সেগুলোর জন্যও।
+
+**Exam trap:** `R + W > N` মানে "strict overlap", `R + W >= N` না — N = 3 এ R = 1, W = 2 হলে `1 + 2 = 3`, যা N এর বেশি না, তাই stale read সম্ভব। আর sloppy quorum চালু থাকলে quorum condition মানলেও latest data এর guarantee থাকে না।
 
 ---
 
@@ -453,10 +482,10 @@ graph LR
 
 DynamoDB ডিফল্টভাবে **eventually consistent reads** প্রদান করে, তবে প্রয়োজনে **strongly consistent reads** ও option হিসেবে দেয় (per-request ভিত্তিতে choose করা যায়, তবে strongly consistent read এ latency বেশি এবং cost বেশি)।
 
-DynamoDB এর ভেতরে data একাধিক **replica (সাধারণত ৩টা)** তে store হয়, বিভিন্ন Availability Zone এ:
+DynamoDB এর ভেতরে data একাধিক **replica (সাধারণত 3টা)** তে store হয়, বিভিন্ন Availability Zone এ:
 
-- **Eventually consistent read**: যেকোনো একটা replica থেকে read করা হয় — এটা দ্রুততর এবং সস্তা, কিন্তু সাম্প্রতিকতম write এখনো reflect নাও হতে পারে (সাধারণত ১ সেকেন্ডের কম delay এ sync হয়ে যায়)।
-- **Strongly consistent read**: এটা নিশ্চিত করে যে সব successful write এর পরের read সবসময় latest data দেখাবে — এর জন্য majority replica এর সাথে coordinate করতে হয়, তাই latency ও cost বেশি।
+- **Eventually consistent read**: যেকোনো একটা replica থেকে read করা হয় — এটা দ্রুততর এবং সস্তা, কিন্তু সাম্প্রতিকতম write এখনো reflect নাও হতে পারে (সাধারণত 1 সেকেন্ডের কম delay এ sync হয়ে যায়)।
+- **Strongly consistent read**: এটা নিশ্চিত করে যে সব successful write এর পরের read সবসময় latest data দেখাবে — এর জন্য read টা partition এর leader replica থেকে serve করা হয় (যেখানে সব write আগে commit হয়), তাই latency ও cost বেশি (strongly consistent read এ eventually consistent read এর দ্বিগুণ read capacity লাগে)।
 
 ```javascript
 // DynamoDB: strongly consistent read explicitly request করা
@@ -479,6 +508,35 @@ Eventual consistency অনেক real-world scenario তে সম্পূর�
 - **Search index update** — কোনো নতুন product/document add করার পর সেটা search result এ কয়েক সেকেন্ড/মিনিট দেরিতে দেখা গেলেও সাধারণত acceptable।
 
 তবে **inventory count** (যেখানে overselling সমস্যা হতে পারে) বা **financial balance** এর মতো জায়গায় eventual consistency ব্যবহার করলে বাস্তব ব্যবসায়িক ক্ষতি হতে পারে, তাই সেখানে strong consistency দরকার।
+
+### What is PACELC and what are the main consistency models?
+
+**PACELC** (Daniel Abadi, 2010) হলো CAP এর একটা extension: **if Partition (P) → choose Availability (A) or Consistency (C); Else (E), normal অবস্থায় → choose Latency (L) or Consistency (C)।** অর্থাৎ CAP শুধু partition এর সময়ের কথা বলে, কিন্তু PACELC বলে partition না থাকলেও consistency রাখতে হলে replica coordination এর জন্য latency দিতে হয়।
+
+| Database | Partition হলে (PA/PC) | Normal অবস্থায় (EL/EC) | Classification |
+|---|---|---|---|
+| Cassandra, DynamoDB (default) | Availability | Latency | PA/EL |
+| HBase, VoltDB, Google Spanner | Consistency | Consistency | PC/EC |
+| MongoDB (default) | Availability | Consistency | PA/EC (Abadi এর classification; majority write/read concern দিলে PC/EC) |
+
+**Consistency models (strongest থেকে weaker):**
+
+| Model | Guarantee | উদাহরণ |
+|---|---|---|
+| **Linearizable** | প্রতিটা operation যেন একটা single copy তে real-time order এ instantly ঘটছে; write সম্পন্ন হওয়ার পর যেকোনো client এর read নতুন value দেখবে | etcd, Zookeeper write, Spanner |
+| **Sequential** | সব client একই global order দেখবে এবং প্রতিটা client এর নিজস্ব order বজায় থাকবে, কিন্তু সেই order real-time এর সাথে মেলা জরুরি না | কিছু shared-memory model |
+| **Causal** | শুধু causally related operation (যেমন post → তার reply) সবাই একই order এ দেখবে; unrelated operation ভিন্ন order এ দেখা যেতে পারে | Comment thread, chat |
+| **Eventual** | নতুন write না এলে একসময় সব replica একই value তে converge করবে; মাঝে stale read সম্ভব | DNS, like count |
+
+**Client-centric (session) guarantee:**
+
+- **Read-your-writes**: একজন user নিজে যা লিখেছে, পরের read এ সে সেটা অবশ্যই দেখবে (অন্য user হয়তো পরে দেখবে)। উদাহরণ: profile update এর পর নিজের profile এ নতুন ছবি দেখা।
+- **Monotonic reads**: একজন user একবার নতুন value দেখার পর আর কখনো তার চেয়ে পুরনো value দেখবে না (time এ "পিছিয়ে যাওয়া" নেই)। এটা সাধারণত একই user কে একই replica তে route করে অর্জন করা হয়।
+- **Monotonic writes**: একজন user এর write গুলো সে যে order এ করেছে সেই order এই apply হবে। (**Writes-follow-reads** আলাদা guarantee: user যে read দেখে write করেছে, সেই write ওই read এর পরে order হবে।)
+
+উদাহরণ: User A comment লিখলেন (replica 1 এ write হলো), তারপর page refresh এ request গেল replica 2 তে যেখানে replication lag 2 সেকেন্ড — read-your-writes না থাকলে তিনি নিজের comment দেখবেন না; monotonic reads না থাকলে পরের refresh এ comment একবার দেখা যাবে, আবার হারিয়ে যাবে।
+
+**Exam trap:** Linearizability আর serializability এক জিনিস না — linearizability হলো single object এর উপর real-time recency guarantee (consistency model), আর serializability হলো multi-object transaction এর isolation guarantee (ACID এর I)। দুটো একসাথে থাকলে তাকে বলে strict serializability।
 
 ---
 
@@ -561,6 +619,37 @@ Distributed transaction এর মূল challenge গুলো:
 
 এই কারণেই আধুনিক microservices architecture এ প্রায়ই traditional distributed transaction (2PC) এড়িয়ে **Saga pattern** এর মতো eventual-consistency-based approach ব্যবহার করা হয়, যা বেশি scalable এবং resilient, যদিও এটা strong consistency এর গ্যারান্টি দেয় না।
 
+### Which anomalies does each isolation level prevent, and how does MVCC work?
+
+ACID এর **Isolation** একটা spectrum — level যত strong, anomaly তত কম, কিন্তু concurrency/throughput তত কম। প্রথমে anomaly গুলো:
+
+- **Dirty read**: অন্য transaction এর uncommitted data পড়ে ফেলা (পরে সেটা rollback হলে আপনি ভুল data দেখেছেন)।
+- **Non-repeatable read**: একই row দুইবার পড়লে দুই রকম value (মাঝে অন্য transaction update করে commit করেছে)।
+- **Phantom read**: একই `WHERE` condition এ দুইবার query করলে row এর সংখ্যা বদলে যায় (মাঝে অন্য transaction নতুন row insert/delete করেছে)।
+- **Lost update**: দুইটা transaction একই value পড়ে, দুজনেই modify করে লেখে — প্রথম জনের update হারিয়ে যায় (read-modify-write race)।
+- **Write skew**: দুইটা transaction একই condition পড়ে, তারপর ভিন্ন ভিন্ন row update করে, ফলে একসাথে মিলে একটা invariant ভেঙে যায়।
+
+| Isolation level | Dirty read | Non-repeatable read | Phantom | Lost update | Write skew |
+|---|---|---|---|---|---|
+| Read Uncommitted | সম্ভব | সম্ভব | সম্ভব | সম্ভব | সম্ভব |
+| Read Committed (PostgreSQL/Oracle default) | না | সম্ভব | সম্ভব | সম্ভব | সম্ভব |
+| Repeatable Read (MySQL InnoDB default) | না | না | ANSI মতে সম্ভব (InnoDB এ MVCC + gap lock দিয়ে প্রায় বন্ধ) | MySQL এ সম্ভব, PostgreSQL এ detect হয় | সম্ভব |
+| Snapshot Isolation | না | না | না (snapshot এর মধ্যে) | না (first-committer-wins) | **সম্ভব** |
+| Serializable | না | না | না | না | না |
+
+Write skew উদাহরণ: hospital এর rule হলো "কমপক্ষে 1 জন doctor on-call থাকবে"। এখন 2 জন on-call। Doctor A এবং B একই সময়ে transaction শুরু করে, দুজনেই দেখে on-call count = 2 (≥ 2, তাই একজন ছুটি নিলেও 1 থাকবে), এবং দুজনেই নিজের row এ `on_call = false` করে commit করে। ফলাফল: on-call count = 0 — rule ভেঙে গেছে, যদিও দুজন ভিন্ন row update করেছে। Snapshot isolation এটা আটকাতে পারে না; Serializable (বা `SELECT ... FOR UPDATE` দিয়ে explicit lock) লাগে।
+
+**MVCC (Multi-Version Concurrency Control) কীভাবে কাজ করে:**
+
+- প্রতিটা update এ row overwrite না করে একটা **নতুন version** তৈরি হয়; প্রতিটা version এর সাথে কোন transaction তৈরি করেছে/মুছেছে তার ID (PostgreSQL এ `xmin`/`xmax`) থাকে।
+- Transaction শুরু হলে (বা Read Committed এ প্রতিটা statement এ) একটা **snapshot** নেয় — তখন পর্যন্ত commit হওয়া version গুলোই সে দেখে।
+- ফলে **reader writer কে block করে না, writer reader কে block করে না** — read-heavy system এ বিশাল throughput সুবিধা।
+- পুরনো version গুলো পরে garbage collect করতে হয় (PostgreSQL এ `VACUUM`, InnoDB এ undo log purge) — long-running transaction থাকলে পুরনো version জমে table bloat হয়।
+
+System design এ guideline: বেশিরভাগ OLTP workload এ Read Committed যথেষ্ট; টাকা/inventory এর মতো invariant রক্ষায় Serializable, `SELECT ... FOR UPDATE`, বা optimistic locking (version column) ব্যবহার করুন।
+
+**Exam trap:** Snapshot Isolation কে অনেকে "Serializable" মনে করে (Oracle এর SERIALIZABLE আজও আসলে snapshot isolation; PostgreSQL 9.1 এর আগেও তাই ছিল), কিন্তু snapshot isolation write skew আটকায় না। আর MVCC কোনো isolation level না — এটা isolation implement করার একটা technique।
+
 ---
 
 ## 20. How do you handle database migrations in a production system?
@@ -593,7 +682,8 @@ Zero-downtime migration মানে হলো, migration চলাকালী�
 - **Long-running/heavy operation background এ করা** — বড় table এ ALTER TABLE বা index তৈরি করা online/non-blocking mode এ করা (যেমন PostgreSQL এর `CREATE INDEX CONCURRENTLY`, MySQL এর `pt-online-schema-change` tool)।
 
 ```sql
--- PostgreSQL: non-blocking index creation, table lock করে না
+-- PostgreSQL: SHARE UPDATE EXCLUSIVE lock নেয়, তাই read/write block করে না;
+-- তবে transaction block এর ভেতরে চালানো যায় না
 CREATE INDEX CONCURRENTLY idx_users_email ON users(email);
 ```
 
@@ -607,8 +697,8 @@ CREATE INDEX CONCURRENTLY idx_users_email ON users(email);
 
 ```mermaid
 flowchart LR
-    A["Expand:<br/>নতুন column যোগ করো,<br/>পুরনোটাও রাখো"] --> B["Migrate:<br/>data কপি/transform করো,<br/>code আপডেট করো"]
-    B --> C["Contract:<br/>পুরনো column/table<br/>remove করো"]
+    A["Expand:<br/>নতুন column যোগ করুন,<br/>পুরনোটাও রাখুন"] --> B["Migrate:<br/>data কপি/transform করুন,<br/>code আপডেট করুন"]
+    B --> C["Contract:<br/>পুরনো column/table<br/>remove করুন"]
 ```
 
 উদাহরণ: `full_name` column কে `first_name` এবং `last_name` এ ভাগ করতে চাইলে:
@@ -619,9 +709,18 @@ ALTER TABLE users ADD COLUMN first_name VARCHAR(100);
 ALTER TABLE users ADD COLUMN last_name VARCHAR(100);
 
 -- Phase 2: Migrate - existing data populate করা (background job)
+-- বড় table এ একবারে পুরো UPDATE না করে ছোট batch এ চালানো হয় (lock ও long transaction এড়াতে);
+-- এই query টা বারবার চালানো হয় যতক্ষণ না 0 row update হয়
 UPDATE users SET
   first_name = split_part(full_name, ' ', 1),
-  last_name = split_part(full_name, ' ', 2);
+  last_name = CASE WHEN position(' ' IN full_name) > 0
+                   THEN substring(full_name FROM position(' ' IN full_name) + 1)  -- প্রথম শব্দের পরের পুরো অংশ
+                   ELSE '' END
+WHERE id IN (
+  SELECT id FROM users
+  WHERE first_name IS NULL AND full_name IS NOT NULL
+  ORDER BY id LIMIT 10000
+);
 -- এই সময়ে application code deploy হয় যা নতুন column ব্যবহার করে
 
 -- Phase 3: Contract - পুরনো column সরিয়ে ফেলা (সব verify হওয়ার পর)
@@ -678,7 +777,7 @@ flowchart LR
 
 **OLTP (Online Transaction Processing)**: এটা day-to-day operational transaction handle করার জন্য optimize করা — যেমন order placement, user registration, inventory update। এগুলো সাধারণত **ছোট, দ্রুত** transaction, যেখানে অল্প সংখ্যক row read/write হয়, কিন্তু transaction এর সংখ্যা অনেক বেশি (high throughput of small operations)।
 
-**OLAP (Online Analytical Processing)**: এটা complex analytical query চালানোর জন্য optimize করা — যেমন "গত ৩ বছরে region অনুযায়ী মাসিক sales trend কী ছিল?" এই ধরনের query সাধারণত **বিশাল পরিমাণ data scan করে (millions/billions of rows)**, কিন্তু query এর সংখ্যা তুলনামূলক কম (low frequency but heavy computation)।
+**OLAP (Online Analytical Processing)**: এটা complex analytical query চালানোর জন্য optimize করা — যেমন "গত 3 বছরে region অনুযায়ী মাসিক sales trend কী ছিল?" এই ধরনের query সাধারণত **বিশাল পরিমাণ data scan করে (millions/billions of rows)**, কিন্তু query এর সংখ্যা তুলনামূলক কম (low frequency but heavy computation)।
 
 | Aspect | OLTP | OLAP |
 |---|---|---|
@@ -712,20 +811,20 @@ Data warehouse এ data সাধারণত **dimensional modeling** ব্য
 
 ```mermaid
 erDiagram
-    FACT_SALES ||--o{ DIM_PRODUCT : has
-    FACT_SALES ||--o{ DIM_CUSTOMER : has
-    FACT_SALES ||--o{ DIM_TIME : has
-    FACT_SALES ||--o{ DIM_STORE : has
+    DIM_PRODUCT ||--o{ FACT_SALES : has
+    DIM_CUSTOMER ||--o{ FACT_SALES : has
+    DIM_TIME ||--o{ FACT_SALES : has
+    DIM_STORE ||--o{ FACT_SALES : has
 ```
 
 **Snowflake schema**: এটা star schema এর একটা extension, যেখানে dimension table গুলো আরও **normalized** করা হয় — অর্থাৎ dimension table নিজেই আরও sub-dimension table এ ভাগ হয়ে যায় (যেমন Product dimension আরও ভাগ হয় Category এবং Sub-category table এ)। এটা storage redundancy কমায় কিন্তু query তে বেশি JOIN দরকার হয়, তাই query performance তুলনামূলক ধীর হতে পারে।
 
 ```mermaid
 erDiagram
-    FACT_SALES ||--o{ DIM_PRODUCT : has
-    DIM_PRODUCT ||--o{ DIM_CATEGORY : belongs_to
-    DIM_CATEGORY ||--o{ DIM_SUBCATEGORY : belongs_to
-    FACT_SALES ||--o{ DIM_CUSTOMER : has
+    DIM_PRODUCT ||--o{ FACT_SALES : has
+    DIM_SUBCATEGORY ||--o{ DIM_PRODUCT : contains
+    DIM_CATEGORY ||--o{ DIM_SUBCATEGORY : contains
+    DIM_CUSTOMER ||--o{ FACT_SALES : has
 ```
 
 | Aspect | Star Schema | Snowflake Schema |

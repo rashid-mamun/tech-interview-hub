@@ -232,7 +232,7 @@ flowchart TB
 
 যেহেতু Heap সবসময় একটি **Complete Binary Tree** (কোনো gap থাকে না, সব level left থেকে right ক্রমে ভরা থাকে), তাই এর node গুলোকে **index** অনুযায়ী array-তে সাজানো সম্ভব — parent-child সম্পর্ক শুধুমাত্র **index-এর গাণিতিক সম্পর্ক** দিয়েই বের করা যায়।
 
-```
+```text
         10
        /  \
       8    9
@@ -254,7 +254,7 @@ Tree-এর প্রতিটি **level** array-তে **পাশাপাশ
 
 Array-এর indexing **0-indexed** নাকি **1-indexed** তার উপর ভিত্তি করে formula একটু ভিন্ন হয়।
 
-#### 🔹 0-Indexed Array (সবচেয়ে বেশি ব্যবহৃত, যেমন C++ vector/STL)
+#### 0-Indexed Array (সবচেয়ে বেশি ব্যবহৃত, যেমন C++ vector/STL)
 
 কোনো node-এর index `i` হলে:
 
@@ -273,7 +273,7 @@ int leftChild(int i)  { return 2 * i + 1; }
 int rightChild(int i) { return 2 * i + 2; }
 ```
 
-#### 🔹 1-Indexed Array (কিছু textbook-এ ব্যবহৃত)
+#### 1-Indexed Array (কিছু textbook-এ ব্যবহৃত)
 
 | সম্পর্ক | Formula |
 |---|---|
@@ -284,6 +284,7 @@ int rightChild(int i) { return 2 * i + 2; }
 > 💡 **কেন এটা কাজ করে:** Complete Binary Tree-এর property অনুযায়ী প্রতিটি level সম্পূর্ণ ভরা থাকে (শেষ level ছাড়া, যা left থেকে right ভরা থাকে) — তাই **level-order** অনুযায়ী array index-এর সাথে একটি নির্দিষ্ট গাণিতিক সম্পর্ক তৈরি হয়ে যায়, আর কোনো explicit pointer রাখার প্রয়োজন পড়ে না।
 
 #### উদাহরণ দিয়ে যাচাই (0-indexed):
+
 Index `1` (value `8`)-এর জন্য:
 - **Parent** = `(1-1)/2 = 0` → index `0` (value `10`) ✅
 - **Left Child** = `2*1+1 = 3` → index `3` (value `4`) ✅
@@ -294,7 +295,8 @@ Index `1` (value `8`)-এর জন্য:
 
 **Heapify-Up** ব্যবহার করা হয় **insertion**-এর সময়, যখন নতুন একটি element array-এর **শেষে (end)** যুক্ত করা হয় এবং সেটিকে তার সঠিক জায়গায় **উপরের দিকে** নিয়ে যেতে হয়।
 
-##### মূল Logic (Max-Heap-এর জন্য):
+#### মূল Logic (Max-Heap-এর জন্য):
+
 নতুন element-কে তার **parent**-এর সাথে compare করা হয়। যদি নতুন element parent থেকে **বড়** হয়, তাহলে তাদের **swap** করা হয়, এবং এই প্রক্রিয়া **root** পর্যন্ত অথবা যতক্ষণ না heap property সঠিক হয়, ততক্ষণ চলতে থাকে।
 
 ```cpp
@@ -306,7 +308,7 @@ void heapifyUp(vector<int>& heap, int i) {
             swap(heap[i], heap[parentIdx]);
             i = parentIdx;  // উপরের দিকে move করা
         } else {
-            break;  // Heap property ঠিক আছে, থামো
+            break;  // Heap property ঠিক আছে, থামুন
         }
     }
 }
@@ -317,14 +319,15 @@ void insert(vector<int>& heap, int value) {
 }
 ```
 
-##### Time Complexity: **O(log n)** — কারণ element সর্বোচ্চ tree-এর **height** পরিমাণ ধাপ move করতে পারে।
+#### Time Complexity: O(log n) — কারণ element সর্বোচ্চ tree-এর height পরিমাণ ধাপ move করতে পারে।
 
 
 #### Heapify-Down (Sift Down) Operation
 
 **Heapify-Down** ব্যবহার করা হয় **deletion** (সাধারণত root/top element মুছে ফেলার) সময়, যখন root-এ **শেষ element** বসিয়ে দিয়ে সেটিকে তার সঠিক জায়গায় **নিচের দিকে** নিয়ে যেতে হয়।
 
-##### মূল Logic (Max-Heap-এর জন্য):
+#### মূল Logic (Max-Heap-এর জন্য):
+
 Current node-কে তার **left ও right child**-এর সাথে compare করা হয়। যদি কোনো child current node থেকে **বড়** হয়, তাহলে সবচেয়ে **বড় child**-এর সাথে swap করা হয়, এবং এই প্রক্রিয়া **leaf** পর্যন্ত অথবা heap property সঠিক না হওয়া পর্যন্ত চলতে থাকে।
 
 ```cpp
@@ -343,7 +346,7 @@ void heapifyDown(vector<int>& heap, int i, int heapSize = -1) {
             largest = right;
         }
         
-        if (largest == i) break;  // Heap property ঠিক আছে, থামো
+        if (largest == i) break;  // Heap property ঠিক আছে, থামুন
         
         swap(heap[i], heap[largest]);
         i = largest;  // নিচের দিকে move করা
@@ -360,12 +363,10 @@ int extractMax(vector<int>& heap) {
 }
 ```
 
-##### Time Complexity: **O(log n)** — একইভাবে, element সর্বোচ্চ tree-এর **height** পরিমাণ ধাপ move করতে পারে।
+#### Time Complexity: O(log n) — একইভাবে, element সর্বোচ্চ tree-এর height পরিমাণ ধাপ move করতে পারে।
 
 
 ## 57. What is the time complexity of heap operations (insert, extract-min/max, build-heap)?
-
-
 
 | Operation | Time Complexity | ব্যাখ্যা |
 |---|---|---|
@@ -394,7 +395,7 @@ void buildHeap(vector<int>& arr) {
 }
 ```
 
-#### মূল কারণ: **প্রতিটি node-এর heapify-down cost, তার height-এর উপর নির্ভর করে, tree-এর overall height-এর উপর নয়**
+#### মূল কারণ: প্রতিটি node-এর heapify-down cost, তার height-এর উপর নির্ভর করে, tree-এর overall height-এর উপর নয়
 
 - যে node গুলো **leaf**-এর কাছাকাছি (tree-এর নিচের দিকে), তাদের height **কম**, তাই heapify-down-এর জন্য **কম কাজ** লাগে
 - মাত্র **root**-এর কাছের কয়েকটি node-এর height বেশি (log n পর্যন্ত), কিন্তু তাদের সংখ্যা **খুবই কম**
@@ -430,8 +431,6 @@ T(n) = O(n) * sum from h=0 to infinity of h / 2^h
 | **Insert একে একে** (প্রতিটি element-এ heapify-up) | **O(n log n)** | প্রতিটি insert-এ worst case O(log n), n বার করা হয় |
 | **Bottom-Up Build (Floyd's Algorithm)** | **O(n)** | নিচের দিকের বেশিরভাগ node-এ সামান্য কাজ লাগে |
 
-
-
 ### What is the time complexity of heap sort, and is it stable?
 
 | Case | Time Complexity |
@@ -463,6 +462,7 @@ void heapSort(vector<int>& arr) {
 ```
 
 #### Space Complexity:
+
 **O(1)** — Heap Sort একটি **in-place** sorting algorithm, কারণ এটি মূল array-এর মধ্যেই heap তৈরি করে এবং sort করে, কোনো extra array-এর প্রয়োজন হয় না।
 
 
@@ -476,11 +476,11 @@ void heapSort(vector<int>& arr) {
 
 কিন্তু Heap Sort-এ **swap operation**-এর কারণে সমান value-যুক্ত element-গুলোর মূল ক্রম **নষ্ট (disrupt)** হয়ে যেতে পারে, কারণ heapify-down করার সময় elements দূরবর্তী position-এ চলে যায়, যা তাদের original relative order বজায় রাখে না।
 
-```
+```text
 Input:  [5a, 3, 5b, 1, 5c]  // 5a, 5b, 5c same value কিন্তু ভিন্ন original position বোঝাতে label করা হয়েছে
 
-Heap Sort-এর পর হয়তো output হবে:
-[1, 3, 5c, 5a, 5b]  // 5a, 5b, 5c-এর original order (a, b, c) নষ্ট হয়ে গেছে
+Heap Sort-এর পর output হবে (উপরের heapSort code অনুযায়ী):
+[1, 3, 5b, 5c, 5a]  // 5a, 5b, 5c-এর original order (a, b, c) নষ্ট হয়ে গেছে
 ```
 
 > ⚠️ **Practical প্রভাব:** যদি সমান value-যুক্ত element গুলোর original order গুরুত্বপূর্ণ হয় (যেমন, একাধিক field অনুযায়ী sort করার সময়), তাহলে Heap Sort উপযুক্ত নয়। এক্ষেত্রে **Merge Sort** (যা stable) ব্যবহার করা ভালো।
@@ -580,7 +580,7 @@ int kthSmallest(vector<int>& nums, int k) {
 | Heap | `O(n log k)` | `O(n log k)` | `O(k)` |
 | Quickselect | `O(n)` | `O(n^2)` | `O(1)` average |
 
-Quickselect fast, কিন্তু worst case খারাপ হতে পারে যদি pivot repeatedly bad হয়। Random pivot ব্যবহার করলে practical performance ভালো হয়।
+Quickselect fast, কিন্তু worst case খারাপ হতে পারে যদি pivot repeatedly bad হয়। Random pivot ব্যবহার করলে practical performance ভালো হয় (তবে অনেক duplicate value থাকলে Lomuto partition random pivot-সহও `O(n^2)` হতে পারে — তখন 3-way partition ব্যবহার করুন)।
 
 ```cpp
 #include <bits/stdc++.h>

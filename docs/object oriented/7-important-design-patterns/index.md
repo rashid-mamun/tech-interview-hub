@@ -57,7 +57,7 @@ final class ConfigurationManager {
 
 ### How does Singleton ensure one instance?
 
-Constructor-কে `private` করে দেওয়া হয়, যাতে ক্লাসের বাইরে থেকে কেউ `new ConfigurationManager()` লিখে সরাসরি instance তৈরি করতে না পারে। একমাত্র valid instance class-এর ভেতরেই (static field হিসেবে, বা lazy initialization-এর মাধ্যমে) তৈরি করা হয়, এবং একটি static method (`getInstance()`) সেই একই instance বারবার return করে। Multithreaded environment-এ lazy initialization করলে extra সতর্কতা দরকার হয় (যেমন double-checked locking, বা Java-তে static holder idiom / enum singleton), যাতে একাধিক thread একযোগে দুটি আলাদা instance তৈরি করে না ফেলে। এই চারটি implementation-এর code, `volatile` কেন বাধ্যতামূলক, এবং reflection/serialization/cloning দিয়ে singleton কীভাবে ভাঙা যায় — সব প্রশ্ন ১২০-এ আছে।
+Constructor-কে `private` করে দেওয়া হয়, যাতে ক্লাসের বাইরে থেকে কেউ `new ConfigurationManager()` লিখে সরাসরি instance তৈরি করতে না পারে। একমাত্র valid instance class-এর ভেতরেই (static field হিসেবে, বা lazy initialization-এর মাধ্যমে) তৈরি করা হয়, এবং একটি static method (`getInstance()`) সেই একই instance বারবার return করে। Multithreaded environment-এ lazy initialization করলে extra সতর্কতা দরকার হয় (যেমন synchronized method, double-checked locking, বা Java-তে static holder idiom / enum singleton), যাতে একাধিক thread একযোগে দুটি আলাদা instance তৈরি করে না ফেলে। এই চারটি implementation-এর code, `volatile` কেন বাধ্যতামূলক, এবং reflection/serialization/cloning দিয়ে singleton কীভাবে ভাঙা যায় — সব প্রশ্ন ১২০-এ আছে।
 
 ### Why is Singleton sometimes considered an anti-pattern?
 
@@ -469,6 +469,11 @@ class ConfirmedState implements OrderState {
     }
 }
 
+class ShippedState implements OrderState {          // final state — আর কোনো transition নেই
+    public void confirm(OrderContext context) { throw new IllegalStateException("Already shipped"); }
+    public void ship(OrderContext context)    { throw new IllegalStateException("Already shipped"); }
+}
+
 class OrderContext {
     private OrderState state = new CreatedState();
 
@@ -490,7 +495,7 @@ class OrderContext {
 দুটি pattern-ই "একটি interface-এর মাধ্যমে delegate করা, concrete implementation runtime-এ swap করা যায়" — এই একই mechanism ব্যবহার করে, তাই UML/class diagram-এ তাদের প্রায় আলাদা করা যায় না। পার্থক্যটা কাঠামোতে (structure) নয়, বরং **intent**-এ (উদ্দেশ্য) এবং **কে সিদ্ধান্ত নেয়** তাতে:
 
 - Strategy pattern-এ, caller/client (context-এর বাইরের কেউ) সিদ্ধান্ত নেয় কোন strategy ব্যবহার হবে — যেমন `new PriceCalculator(new PercentageDiscount(0.1))`। এই সিদ্ধান্তটি context-এর বাইরে থেকে আসে, এবং সাধারণত context-এর lifetime-এ খুব ঘন ঘন বদলায় না।
-- State pattern-এ, context object নিজেই (বা তার current state object) সিদ্ধান্ত নেয় পরবর্তী state কী হবে — যেমন উপরের উদাহরণে `CreatedState.confirm()` নিজেই ঠিক করে যে পরবর্তী state হবে `ConfirmedState`। Caller শুধু `order.confirm()` call করে, কিন্তু state transition-এর logic context/state-এর ভেতরেই এনক্যাপসুলেটেড থাকে, caller এই transition সম্পর্কে বিস্তারিত জানে না।
+- State pattern-এ, context object নিজেই (বা তার current state object) সিদ্ধান্ত নেয় পরবর্তী state কী হবে — যেমন উপরের উদাহরণে `CreatedState.confirm()` নিজেই ঠিক করে যে পরবর্তী state হবে `ConfirmedState`। Caller শুধু `orderContext.confirm()` call করে, কিন্তু state transition-এর logic context/state-এর ভেতরেই এনক্যাপসুলেটেড থাকে, caller এই transition সম্পর্কে বিস্তারিত জানে না।
 
 এই পার্থক্যটি মনে রাখার একটি সহজ উপায়: Strategy pattern-এ প্রশ্ন হলো **"কীভাবে করবো?"** (algorithm choice, বাইরে থেকে নির্ধারিত), আর State pattern-এ প্রশ্ন হলো **"এখন আমি কী অবস্থায় আছি, এবং সেই অনুযায়ী কী করা উচিত?"** (internal lifecycle, ভেতর থেকে নিয়ন্ত্রিত)। এই পার্থক্য বুঝলে কোড দেখেই বলা যায় কোনটি আসলে কোন pattern প্রয়োগ করছে, শুধু class diagram দেখে নয়।
 
@@ -540,7 +545,7 @@ class JsonImporter extends DataImporter {
 
 - **Abstract step** (`parse`) — প্রতিটি subclass-কে অবশ্যই implement করতে হবে।
 - **Hook method** (`afterImport`) — default (প্রায়ই খালি) implementation আছে; subclass চাইলে override করে algorithm-এর নির্দিষ্ট বিন্দুতে নিজের কাজ যোগ করে।
-- Template method নিজে `final` — এটাই "Hollywood Principle"-এর উদাহরণ: *"Don't call us, we'll call you"* — parent ঠিক করে কখন subclass-এর code চলবে (দেখুন প্রশ্ন ৬৯, IoC)।
+- Template method নিজে `final`, যাতে subclass algorithm-এর ক্রম বদলাতে না পারে। আর parent-ই subclass-এর step call করে — এটাই "Hollywood Principle"-এর উদাহরণ: *"Don't call us, we'll call you"* — parent ঠিক করে কখন subclass-এর code চলবে (দেখুন প্রশ্ন ৬৯, IoC)।
 
 ### How is Template Method different from Strategy?
 
@@ -962,12 +967,12 @@ record Rectangle(double width, double height) implements Shape {
     public <R> R accept(ShapeVisitor<R> v) { return v.visitRectangle(this); }
 }
 
-class AreaVisitor implements ShapeVisitor<Double> {          // operation ১
+class AreaVisitor implements ShapeVisitor<Double> {          // operation 1
     public Double visitCircle(Circle c) { return Math.PI * c.radius() * c.radius(); }
     public Double visitRectangle(Rectangle r) { return r.width() * r.height(); }
 }
 
-class JsonVisitor implements ShapeVisitor<String> {          // operation ২ — Shape class না বদলিয়ে
+class JsonVisitor implements ShapeVisitor<String> {          // operation 2 — Shape class না বদলিয়ে
     public String visitCircle(Circle c) { return "{\"type\":\"circle\",\"r\":" + c.radius() + "}"; }
     public String visitRectangle(Rectangle r) {
         return "{\"type\":\"rect\",\"w\":" + r.width() + ",\"h\":" + r.height() + "}";

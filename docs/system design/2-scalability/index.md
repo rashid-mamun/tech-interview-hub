@@ -48,7 +48,7 @@ graph TB
 
 Vertical scaling-এর একটা **hardware limit বা ceiling** আছে। একটা single machine-এ CPU core, RAM, বা disk I/O-এর একটা সর্বোচ্চ সীমা থাকে যা বর্তমান hardware technology দিয়ে সম্ভব। উদাহরণস্বরূপ:
 
-- একটা cloud provider হয়তো সর্বোচ্চ 128 বা 256 vCPU এবং কয়েক TB RAM-এর instance দিতে পারে, কিন্তু তার বাইরে যাওয়া সম্ভব না।
+- একটা cloud provider হয়তো সর্বোচ্চ কয়েকশো vCPU (প্রায় 448-896) এবং 24-32 TB পর্যন্ত RAM-এর instance দিতে পারে, কিন্তু তার বাইরে যাওয়া সম্ভব না।
 - Motherboard, memory bus bandwidth, এবং physical hardware constraint-এর কারণে একটা সীমার পর আর upgrade করা যায় না।
 - এমনকি সেই সীমা পর্যন্ত পৌঁছানোর আগেই cost exponentially বেড়ে যায় — যেমন 2x performance পেতে হয়তো 4x টাকা খরচ করতে হয় (diminishing returns)।
 - এছাড়া vertical scaling-এ **single point of failure** থাকে — সেই একটা machine down হলে পুরো সিস্টেম down হয়ে যায়।
@@ -61,9 +61,9 @@ Vertical scaling-এর একটা **hardware limit বা ceiling** আছে
 
 - যদি 1টা server 1000 requests/sec handle করতে পারে, আর 10টা server ঠিক 10,000 requests/sec handle করতে পারে — তাহলে এটা perfect linear scaling।
 
-বাস্তবে perfect linear scaling পাওয়া কঠিন, কারণ node বাড়ালে সাধারণত কিছু **coordination overhead** (network communication, data synchronization, locking ইত্যাদি) তৈরি হয়। এটাকে বলা হয় **Amdahl's Law** বা **sub-linear scaling** — অর্থাৎ node সংখ্যা বাড়ালে improvement rate ধীরে ধীরে কমতে থাকে।
+বাস্তবে perfect linear scaling পাওয়া কঠিন, কারণ node বাড়ালে সাধারণত কিছু **coordination overhead** (network communication, data synchronization, locking ইত্যাদি) তৈরি হয়। এটাকে বলা হয় **sub-linear scaling** (serial অংশের কারণে speedup এর সীমা হলো **Amdahl's Law**, আর coordination/coherence overhead সহ model হলো **Universal Scalability Law (USL)**) — অর্থাৎ node সংখ্যা বাড়ালে improvement rate ধীরে ধীরে কমতে থাকে।
 
-```
+```text
 Ideal (Linear):     Nodes: 1 -> 2 -> 4 -> 8
                      Throughput: 1x -> 2x -> 4x -> 8x
 
@@ -77,7 +77,7 @@ Real World (Sub-linear): Nodes: 1 -> 2 -> 4 -> 8
 
 ## 7. What is horizontal vs vertical scaling and when do you use each?
 
-এই প্রশ্নটা মূলত উপরের ৬ নম্বর প্রশ্নের ধারাবাহিকতা, কিন্তু এখানে ফোকাস হলো **কখন কোনটা ব্যবহার করব**।
+এই প্রশ্নটা মূলত উপরের 6 নম্বর প্রশ্নের ধারাবাহিকতা, কিন্তু এখানে ফোকাস হলো **কখন কোনটা ব্যবহার করব**।
 
 **Vertical scaling ব্যবহার করব যখন:**
 - Application টা monolithic এবং distributed করা কঠিন (যেমন একটা legacy application যেটা multiple machine-এ চালানোর জন্য ডিজাইন করা হয়নি)।
@@ -133,9 +133,9 @@ Vertical scaling-এ এসব সমস্যা থাকে না কার�
 ```mermaid
 graph LR
     App[Application] --> Router[Shard Router / Proxy]
-    Router --> S1[(Shard 1: user_id 0-999)]
-    Router --> S2[(Shard 2: user_id 1000-1999)]
-    Router --> S3[(Shard 3: user_id 2000-2999)]
+    Router --> S1[(Shard 1: user_id 1-1000)]
+    Router --> S2[(Shard 2: user_id 1001-2000)]
+    Router --> S3[(Shard 3: user_id 2001-3000)]
 ```
 
 ### What are the different sharding strategies?
@@ -159,8 +159,8 @@ graph LR
 - Uneven key distribution (যেমন কিছু user অনেক বেশি active)।
 
 **সমাধান:**
-- **Hash-based sharding** ব্যবহার করা, যাতে data uniformly distribute হয়।
-- **Composite/Salted key** ব্যবহার করা — key-এর সাথে একটা random বা secondary component যোগ করে distribution আরও ছড়িয়ে দেওয়া।
+- **Hash-based sharding** ব্যবহার করা, যাতে data uniformly distribute হয় (তবে একটা single hot key, যেমন celebrity user, hash করলেও একটাই shard-এ যায় — এটা hashing দিয়ে সমাধান হয় না)।
+- **Composite/Salted key** ব্যবহার করা — key-এর সাথে একটা random বা secondary component যোগ করে distribution আরও ছড়িয়ে দেওয়া (single hot key-এর জন্য এটাই মূল সমাধান: key-কে কয়েকটা sub-key-তে split করা)।
 - **Caching layer** (যেমন Redis) যোগ করা যাতে hot data-এর জন্য বারবার shard-এ query না যেতে হয়।
 - **Dynamic re-sharding / splitting**: hot shard-কে আরও ছোট ছোট shard-এ ভাগ করে দেওয়া।
 - **Consistent hashing** ব্যবহার করা যাতে load আরও evenly ভাগ হয় এবং node পরিবর্তনের সময় কম data move করতে হয়।
@@ -199,7 +199,7 @@ Re-sharding একটা কঠিন এবং risky operation, কারণ:
 
 - **Massive data movement**: যদি simple `hash(key) % N` strategy ব্যবহার করা হয়, তাহলে `N` (shard সংখ্যা) পরিবর্তন করলে প্রায় **সব key**-এর mapping বদলে যায় — ফলে প্রায় সব data নতুন করে move করতে হয়। এটা extremely expensive এবং downtime-এর ঝুঁকি তৈরি করে।
 
-- **সমাধান — Consistent Hashing**: consistent hashing ব্যবহার করলে node যোগ/বাদ দিলে শুধুমাত্র **একটা ছোট অংশের** key-ই নতুন shard-এ move করতে হয়, বাকি সব key তাদের আগের shard-এই থাকে (এটা নিয়ে বিস্তারিত ১১ নম্বর প্রশ্নে আছে)।
+- **সমাধান — Consistent Hashing**: consistent hashing ব্যবহার করলে node যোগ/বাদ দিলে শুধুমাত্র **একটা ছোট অংশের** key-ই নতুন shard-এ move করতে হয়, বাকি সব key তাদের আগের shard-এই থাকে (এটা নিয়ে বিস্তারিত 11 নম্বর প্রশ্নে আছে)।
 
 - **Dual-write / Online migration strategy**: re-sharding-এর সময় সাধারণত একটা migration process চালানো হয় — পুরনো shard এবং নতুন shard উভয় জায়গায় write করা হয় (dual write), background-এ পুরনো data নতুন shard-এ copy করা হয়, তারপর read traffic ধীরে ধীরে নতুন shard-এ shift করা হয়, এবং সবশেষে পুরনো shard থেকে data delete করা হয়।
 
@@ -346,6 +346,35 @@ graph TB
     LB1 --> S2[Server 2]
 ```
 
+### What is the difference between L4 and L7 load balancing, and how do health checks and sticky sessions work?
+
+Load balancer কোন OSI layer-এর তথ্য দেখে routing decision নেয়, তার উপর ভিত্তি করে দুই ধরন — **L4 (Transport layer)** এবং **L7 (Application layer)**।
+
+| বিষয় | L4 Load Balancer | L7 Load Balancer |
+|---|---|---|
+| কী দেখে | IP address, TCP/UDP port | HTTP method, URL path, host header, cookie, gRPC metadata |
+| Routing উদাহরণ | port 443-এর সব connection একই backend pool-এ | `/api/*` → API service, `/images/*` → static service |
+| TLS | সাধারণত pass-through (decrypt করে না) | TLS terminate করে content পড়ে |
+| Performance | দ্রুত, কম CPU (packet/connection level) | তুলনামূলক বেশি overhead (request parse করতে হয়) |
+| Feature | Simple, protocol-agnostic | Path/host routing, header rewrite, caching, WAF, retries |
+| উদাহরণ | AWS NLB, HAProxy (TCP mode), LVS | AWS ALB, Nginx, Envoy, HAProxy (HTTP mode) |
+
+**Health check দুই ধরনের:**
+
+- **Active health check**: LB নিজে periodically backend-এ probe পাঠায় (যেমন `GET /health` প্রতি 10 সেকেন্ডে)। পরপর কয়েকবার fail করলে (unhealthy threshold) server-কে pool থেকে বাদ দেয়।
+- **Passive health check**: আলাদা probe না পাঠিয়ে real traffic-এর result দেখে (যেমন পরপর 5xx বা connection timeout হলে server-কে সাময়িকভাবে eject করা — Envoy-এর outlier detection)।
+
+উদাহরণ (active check): interval = 10s, unhealthy threshold = 3 হলে একটা dead server detect হতে worst case প্রায় 10 × 3 = 30 সেকেন্ড লাগে — এই সময়ে সেই server-এ যাওয়া request fail করতে পারে। তাই interval কমালে detection দ্রুত হয়, কিন্তু probe traffic বাড়ে।
+
+**Sticky session (session affinity):**
+
+- একই client-এর সব request একই backend server-এ পাঠানো হয় — L7-এ সাধারণত LB-generated cookie দিয়ে, L4-এ source IP hash দিয়ে।
+- সুবিধা: server-এর local memory-তে session/state রাখা যায়, local cache hit বাড়ে।
+- অসুবিধা: load uneven হয়, server down হলে সেই user-দের session হারায়, auto-scaling-এর সময় নতুন server ধীরে traffic পায়।
+- ভালো বিকল্প: application stateless রাখা এবং session Redis-এর মতো external store-এ রাখা, তাহলে sticky session-এর দরকারই হয় না।
+
+**Exam trap:** L7 load balancer URL/header দেখে routing করতে পারে, L4 পারে না — L4 শুধু IP ও port দেখে। আর "health check" মানেই শুধু active probe না; real traffic দেখে করা passive check-ও health check।
+
 ---
 
 ## 11. What is consistent hashing and where is it used?
@@ -353,15 +382,15 @@ graph TB
 **Consistent Hashing** হলো একটা distributed hashing technique, যা key-গুলোকে node-এর (server/shard) মধ্যে এমনভাবে map করে, যাতে node সংখ্যা পরিবর্তন হলে (যোগ/বাদ দিলে) খুব **কম সংখ্যক key** নতুন node-এ move করতে হয় — traditional `hash(key) % N` পদ্ধতির মতো প্রায় সব key remap হয়ে যায় না।
 
 এটা ব্যবহৃত হয়:
-- Distributed caching system-এ (Memcached, Redis Cluster)
-- Distributed database-এ (Amazon DynamoDB, Apache Cassandra, Riak)
+- Distributed caching system-এ (Memcached client-side `ketama`; Redis Cluster অবশ্য consistent hashing না, 16384টা fixed **hash slot** — `CRC16(key) mod 16384` — ব্যবহার করে)
+- Distributed database-এ (Amazon Dynamo paper-ভিত্তিক system, Apache Cassandra, Riak)
 - CDN-এ (content routing)
 - Load balancer-এ (server selection)
 - Distributed hash table (DHT) system-এ (যেমন Chord protocol)
 
 ### Consistent Hashing কীভাবে কাজ করে?
 
-Consistent hashing-এর মূল ধারণা হলো একটা **hash ring (0 থেকে 2^32-1 পর্যন্ত একটা circular space)** কল্পনা করা:
+Consistent hashing-এর মূল ধারণা হলো একটা **hash ring (যেমন 0 থেকে 2^32-1 পর্যন্ত একটা circular space; ring-এর size hash function-এর output অনুযায়ী হয় — নিচের code-এ MD5 ব্যবহার করায় ring 0 থেকে 2^128-1)** কল্পনা করা:
 
 1. প্রতিটা **node**-কে (server) একটা hash function দিয়ে hash করে সেই ring-এর উপর একটা position-এ বসানো হয়।
 2. প্রতিটা **key**-কেও একই hash function দিয়ে hash করে ring-এর উপর একটা position পাওয়া যায়।
@@ -425,14 +454,14 @@ print(ch.get_node("user_123"))   # -> "ServerB" (example output)
 Traditional `hash(key) % N` পদ্ধতিতে, যদি `N` (node সংখ্যা) পরিবর্তন হয়, তাহলে প্রায় **সব key**-এর mapping বদলে যায়, কারণ modulo operation-এর result সম্পূর্ণ পরিবর্তিত হয়ে যায়।
 
 কিন্তু consistent hashing-এ:
-- যখন একটা **নতুন node যোগ** করা হয়, সেটা ring-এর একটা নির্দিষ্ট position-এ বসে। শুধুমাত্র সেই node-এর ঠিক আগের (counter-clockwise) node থেকে যতটুকু range আসে, ততটুকু key-ই নতুন node-এ move হয় — বাকি সব key তাদের আগের node-এই থেকে যায়।
+- যখন একটা **নতুন node যোগ** করা হয়, সেটা ring-এর একটা নির্দিষ্ট position-এ বসে। শুধুমাত্র সেই node-এর ঠিক আগের (counter-clockwise) node থেকে নতুন node পর্যন্ত যতটুকু range, ততটুকু key-ই নতুন node-এ move হয় — এই key-গুলো আগে নতুন node-এর clockwise successor node-এর দায়িত্বে ছিল, তাই শুধু সেই successor থেকেই data move হয় — বাকি সব key তাদের আগের node-এই থেকে যায়।
 - যখন একটা **node সরিয়ে ফেলা হয়** (fail/remove), শুধু সেই node-এর দায়িত্বে থাকা key-গুলো তার পরবর্তী (clockwise) node-এ চলে যায় — অন্য কোনো key affected হয় না।
 
-গাণিতিকভাবে, `N` node থাকলে একটা node যোগ/বাদ দিলে গড়ে মাত্র **`K/N`** পরিমাণ key move করতে হয় (যেখানে `K` = মোট key সংখ্যা), যা traditional modulo hashing-এর তুলনায় (যেখানে প্রায় সব key move হয়) অনেক কম।
+গাণিতিকভাবে, `N` node থাকলে একটা node যোগ দিলে গড়ে মাত্র **`K/(N+1)`** এবং বাদ দিলে **`K/N`** পরিমাণ key move করতে হয় (যেখানে `K` = মোট key সংখ্যা), যা traditional modulo hashing-এর তুলনায় (যেখানে প্রায় সব key move হয়) অনেক কম।
 
 ### What is a virtual node (vnode) in consistent hashing?
 
-শুধুমাত্র physical node-গুলোকে সরাসরি ring-এ placement করলে একটা সমস্যা হয় — **uneven distribution**। যেমন যদি মাত্র ৩টা node থাকে এবং তাদের hash position ring-এ কাছাকাছি পড়ে যায়, তাহলে কোনো একটা node অনেক বেশি key পেতে পারে (hot node problem), আর অন্যগুলো কম।
+শুধুমাত্র physical node-গুলোকে সরাসরি ring-এ placement করলে একটা সমস্যা হয় — **uneven distribution**। যেমন যদি মাত্র 3টা node থাকে এবং তাদের hash position ring-এ কাছাকাছি পড়ে যায়, তাহলে কোনো একটা node অনেক বেশি key পেতে পারে (hot node problem), আর অন্যগুলো কম।
 
 এই সমস্যা সমাধানের জন্য **Virtual Node (vnode)** ব্যবহার করা হয়:
 
@@ -440,11 +469,11 @@ Traditional `hash(key) % N` পদ্ধতিতে, যদি `N` (node সং
 - ফলে প্রতিটা physical node ring-এর অনেকগুলো ছোট ছোট অংশের দায়িত্ব পায়, যা সামগ্রিকভাবে load-কে অনেক বেশি evenly (uniformly) distribute করে।
 - এছাড়া, যখন কোনো node যোগ/বাদ দেওয়া হয়, তখন load redistribution-ও অনেক বেশি নতুন এবং পুরনো node-গুলোর মধ্যে সমানভাবে ভাগ হয় (শুধু একটা neighbor node-এর উপর বোঝা না পড়ে)।
 
-উদাহরণ: Amazon DynamoDB এবং Apache Cassandra উভয়ই virtual node concept ব্যবহার করে।
+উদাহরণ: Amazon-এর Dynamo paper (2007) এবং Apache Cassandra উভয়ই virtual node concept ব্যবহার করে (managed DynamoDB service-এর internal partitioning-এর বিস্তারিত publicly documented না)।
 
 ### Which real-world systems use consistent hashing?
 
-- **Amazon DynamoDB**: partition-এর মধ্যে data distribute করতে consistent hashing (with virtual nodes) ব্যবহার করে।
+- **Amazon Dynamo (paper) / DynamoDB**: Dynamo paper-এ partition-এর মধ্যে data distribute করতে consistent hashing (with virtual nodes) বর্ণনা করা হয়েছে; DynamoDB partition key hash করে partition-এ data রাখে।
 - **Apache Cassandra**: node-এর মধ্যে data partition করতে consistent hashing ব্যবহার করে (partitioner হিসেবে)।
 - **Memcached (with client-side consistent hashing, যেমন `ketama` algorithm)**: distributed caching-এ কোন key কোন cache server-এ যাবে তা নির্ধারণ করতে।
 - **Riak**: distributed key-value store, consistent hashing ring-ভিত্তিক।
@@ -518,7 +547,7 @@ spec:
 
 - **Reactive Scaling**: current metric-এর উপর ভিত্তি করে scale করা — যেমন CPU usage এখন 80% আছে, তাই এখনই নতুন instance যোগ করা। এটা সহজ, কিন্তু একটা delay থাকে — নতুন instance ready হতে কিছুটা সময় লাগে (boot time + application startup time), ততক্ষণে existing instance-গুলো overloaded থাকতে পারে।
 
-- **Proactive (Predictive) Scaling**: historical data, pattern, বা machine learning model ব্যবহার করে **আগে থেকেই** traffic বৃদ্ধি অনুমান করে scale করা। যেমন প্রতিদিন সকাল ৯টায় traffic বাড়ে জানা থাকলে, ৮:৪৫-এই instance বাড়িয়ে রাখা, যাতে actual traffic আসার আগেই সিস্টেম প্রস্তুত থাকে। AWS-এর **Predictive Scaling** feature এই ধরনের কাজ করে।
+- **Proactive (Predictive) Scaling**: historical data, pattern, বা machine learning model ব্যবহার করে **আগে থেকেই** traffic বৃদ্ধি অনুমান করে scale করা। যেমন প্রতিদিন সকাল 9টায় traffic বাড়ে জানা থাকলে, 8:45-এই instance বাড়িয়ে রাখা, যাতে actual traffic আসার আগেই সিস্টেম প্রস্তুত থাকে। AWS-এর **Predictive Scaling** feature এই ধরনের কাজ করে।
 
 | বিষয় | Reactive Scaling | Proactive Scaling |
 |---|---|---|

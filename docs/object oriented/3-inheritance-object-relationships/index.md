@@ -59,7 +59,7 @@ superclass-এর নিজস্ব বৈশিষ্ট্য:
 ### What is a derived/subclass?
 
 **Subclass** (এটিকে **derived class** বা **child class**-ও বলা হয়) হলো সেই class যেটি একটি superclass থেকে `extends` করে এবং:
-1. Superclass-এর সব non-private fields/methods automatically পায় (inherit করে)
+1. Superclass-এর সব non-private fields/methods automatically পায় (inherit করে) — তবে package-private (no modifier) member শুধু একই package-এর subclass পায়
 2. প্রয়োজনে নিজস্ব additional fields/methods যোগ করতে পারে
 3. প্রয়োজনে superclass-এর কোনো method-এর নিজস্ব ভিন্ন implementation দিতে পারে (**method overriding**)
 
@@ -639,7 +639,7 @@ class Rectangle extends Shape {
 1. **Fragile base class problem** — hierarchy-এর উপরের দিকের কোনো class-এ পরিবর্তন করলে নিচের সব subclass-এ unpredictable, cascading ripple effect তৈরি হতে পারে, এমনকি যেসব subclass-এর author সেই change সম্পর্কে জানেও না।
 2. **Tight coupling** — subclass গুলো superclass-এর internal implementation-এর উপর অতিরিক্ত নির্ভরশীল হয়ে পড়ে, encapsulation দুর্বল হয়ে যায়।
 3. **কম flexibility** — একবার hierarchy compile হয়ে গেলে, runtime-এ behavior পরিবর্তন করার কোনো সুযোগ থাকে না।
-4. **কম readability/maintainability** — বহু-স্তরের hierarchy (যেমন A → B → C → D → E) থাকলে কোনো নির্দিষ্ট method আসলে কোথা থেকে এসেছে তা track করা কঠিন হয়ে পড়ে ("যদুবংশ" সমস্যা — কোন ancestor-এ কী define হয়েছে তা মনে রাখা কঠিন)।
+4. **কম readability/maintainability** — বহু-স্তরের hierarchy (যেমন A → B → C → D → E) থাকলে কোনো নির্দিষ্ট method আসলে কোথা থেকে এসেছে তা track করা কঠিন হয়ে পড়ে (**yo-yo problem** — কোন ancestor-এ কী define হয়েছে তা মনে রাখা কঠিন)।
 5. **Diamond problem-এর ঝুঁকি** বেড়ে যায় (এমন language-এ যেখানে multiple inheritance সমর্থিত)।
 6. **Testing কঠিন হয়ে যায়** — deep hierarchy-এর প্রতিটি level আলাদাভাবে এবং তাদের interaction-ও test করতে হয়, যা complexity অনেক বাড়িয়ে দেয়।
 
@@ -674,7 +674,7 @@ class Car extends Vehicle {
 1. **Security ও integrity বজায় রাখা** — কিছু class-এর behavior এতটাই critical/sensitive যে সেটাকে override/modify হতে দেওয়া নিরাপদ নয়। উদাহরণ: Java-এর নিজস্ব `String` class `final`, যাতে কেউ malicious subclass বানিয়ে `String`-এর expected behavior (যেমন immutability) পরিবর্তন করতে না পারে।
 2. **Immutability নিশ্চিত করা** — Immutable class ডিজাইন করার সময় (value object) class-কে `final` রাখা হয়, যাতে কোনো subclass অতিরিক্ত mutable state যোগ করে সেই immutability guarantee ভেঙে না ফেলতে পারে।
 3. **Design intent স্পষ্ট করা** — Developer যখন নিশ্চিত করতে চান যে কোনো critical algorithm/logic-এর implementation পরিবর্তনযোগ্য নয় (যেমন **Template Method design pattern**-এ skeleton algorithm-এর কোনো fixed step)।
-4. **Performance optimization** — `final` method-এর জন্য JVM বেশি aggressive optimization (যেমন method inlining) করতে পারে, কারণ compiler নিশ্চিতভাবে জানে যে runtime-এ এই method-এর কোনো ভিন্ন override version আসবে না, তাই dynamic dispatch (vtable lookup)-এর প্রয়োজন হয় না।
+4. **Performance optimization** — `final` method-এর জন্য JVM বেশি aggressive optimization (যেমন method inlining) করতে পারে, কারণ নিশ্চিতভাবে জানা যায় যে runtime-এ এই method-এর কোনো ভিন্ন override version আসবে না, তাই JIT সহজেই devirtualize করে vtable lookup এড়াতে পারে (bytecode-এ তবুও `invokevirtual` থাকে — দেখুন প্রশ্ন ৪৪)।
 5. **Fragile base class problem প্রতিরোধ করা** — class-কে `final` রেখে নিশ্চিত করা যায় যে ভবিষ্যতে অন্য কোনো developer ভুলভাবে বা অসাবধানে extend করে unexpected bug তৈরি করবে না — এটি একধরনের defensive design decision।
 6. **API design-এ backward compatibility রক্ষা করা** — Library/framework author-রা প্রায়ই তাদের class `final` রাখেন যাতে ভবিষ্যতে internal implementation পরিবর্তন করলেও, বাইরের কোনো subclass সেই পরিবর্তনের কারণে ভেঙে না যায়।
 
@@ -691,19 +691,19 @@ class Car extends Vehicle {
 একটি class তিন ভাগের একটি box:
 
 ```text
-+---------------------------+
-|        BankAccount        |   ← class নাম (abstract হলে italic বা <<abstract>>)
-+---------------------------+
-| - accountNumber: String   |   ← attributes (fields)
-| - balance: double         |
-| # owner: Customer         |
-| + MAX_LIMIT: double {static}|
-+---------------------------+
-| + deposit(amount: double)  |   ← operations (methods)
-| + withdraw(amount: double) |
-| + getBalance(): double     |
-| - validate(amount: double) |
-+---------------------------+
++------------------------------+
+|         BankAccount          |   ← class নাম (abstract হলে italic বা <<abstract>>)
++------------------------------+
+| - accountNumber: String      |   ← attributes (fields)
+| - balance: double            |
+| # owner: Customer            |
+| + MAX_LIMIT: double {static} |
++------------------------------+
+| + deposit(amount: double)    |   ← operations (methods)
+| + withdraw(amount: double)   |
+| + getBalance(): double       |
+| - validate(amount: double)   |
++------------------------------+
 ```
 
 | Symbol | Visibility |

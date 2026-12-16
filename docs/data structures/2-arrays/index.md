@@ -38,13 +38,12 @@ Array memory:
 সব element পাশাপাশি memory block এ থাকে।
 ```
 
-
 ### What is the difference between a static array and a dynamic array (e.g., ArrayList, Python list)?
 
 **Static Array:**
-- Size **fixed** থাকে compile-time এ বা creation-time এ (যেমন C/Java তে `int arr[10]`)
+- Size **fixed** থাকে compile-time এ বা creation-time এ (যেমন C তে `int arr[10]`; Java তে `int[] arr = new int[10]`, যা সবসময় heap-এ থাকে)
 - একবার size define করার পর সেটা runtime এ change করা যায় না
-- Memory allocation সাধারণত **stack** এ হয় (অথবা fixed heap block)
+- Memory allocation সাধারণত **stack** এ হয় (C/C++ local array), অথবা fixed heap block এ (যেমন Java array)
 - খুবই memory-efficient কিন্তু flexibility কম
 
 **Dynamic Array** (যেমন Python এর `list`, Java এর `ArrayList`, C++ এর `vector`):
@@ -83,7 +82,6 @@ new capacity = 8
 | Resize overhead | নেই | আছে (occasionally) |
 | Flexibility | কম | বেশি |
 
-
 ### How does a dynamic array handle resizing internally, and what is its amortized insertion cost?
 
 Dynamic array এর internal mechanism:
@@ -103,7 +101,7 @@ Dynamic array এর internal mechanism:
 **কেন doubling strategy কাজ করে (mathematical intuition):**
 
 ধরা যাক শুরুতে capacity = 1, এবং প্রতিবার full হলে size দ্বিগুণ হয়। n টা element insert করতে মোট copy operation এর সংখ্যা হবে:
-```
+```text
 1 + 2 + 4 + 8 + ... + n ≈ 2n
 ```
 এই geometric series এর sum `O(n)` এর মধ্যেই থাকে (2n কখনোই n এর অনেক বেশি হয় না)। তাই n টা insertion এর total cost = `O(n)`, ফলে **প্রতিটি insertion এর amortized cost = `O(n)/n = O(1)`**।
@@ -129,7 +127,6 @@ Insert new element:
 [10][20][30][40][50][  ][  ][  ]
 ```
 
-
 ## 6. What is the time complexity of common array operations (access, search, insertion, deletion)?
 
 | Operation | Time Complexity | ব্যাখ্যা |
@@ -154,7 +151,6 @@ Search 50:
 10 -> 20 -> 30 -> 40 -> 50
 সব element check লাগতে পারে -> O(n)
 ```
-
 
 ### Why is insertion/deletion at the beginning of an array O(n)?
 
@@ -196,12 +192,11 @@ Shift left:
 
 (মাঝখানে insertion/deletion করলেও একইভাবে `O(n)` হয়, কারণ average case এ প্রায় `n/2` element shift করতে হয়, যেটা asymptotically `O(n)` ই থাকে।)
 
-
 ### How does access by index achieve O(1) time?
 
 Array এর contiguous memory allocation এর কারণে, প্রতিটি element এর memory address একটা simple **arithmetic formula** দিয়ে সরাসরি calculate করা যায়:
 
-```
+```text
 address(arr[i]) = base_address + (i × size_of_each_element)
 ```
 
@@ -217,7 +212,6 @@ base + index * element_size
 
 তাই arr[3] এবং arr[1000000] দুটোই O(1) access।
 ```
-
 
 ## 7. What is a 2D array, and how is it stored in memory?
 
@@ -238,7 +232,6 @@ Actual memory is linear:
 
 এই mapping দুইভাবে করা যায়: **row-major order** অথবা **column-major order**।
 
-
 ### What is the difference between row-major and column-major order?
 
 **Row-major order** (C, C++, Java, Python এ ব্যবহৃত):
@@ -251,7 +244,7 @@ Actual memory is linear:
 - Element `arr[i][j]` এর address: `base + (j × total_rows + i) × size_of_element`
 
 **উদাহরণ:**
-```
+```text
 Matrix:
 1  2  3
 4  5  6
@@ -279,7 +272,6 @@ col0 first, then col1, then col2
 **কেন এটা গুরুত্বপূর্ণ:** এই order জানা থাকলে **cache locality** optimize করা যায় — row-major language এ row-wise traversal করলে memory access pattern sequential হয় (cache-friendly), কিন্তু column-wise traversal করলে memory access scattered হয়ে যায়, যা performance কমিয়ে দেয়।
 
 > **C++/language precision:** C/C++-এর built-in rectangular array row-major contiguous। Java-এর `int[][]` এবং Python-এর সাধারণ nested list মূলত row/list object-এর reference রাখে; পুরো matrix একটি single contiguous numeric buffer—এমন guarantee নেই। Python-এ NumPy array ব্যবহার করলে contiguous C-order বা Fortran-order layout explicitly পাওয়া যায়।
-
 
 ### How would you rotate a matrix in place by 90 degrees?
 
@@ -309,7 +301,7 @@ void rotate90Clockwise(vector<vector<int>>& matrix) {
 ```
 
 **Example:**
-```
+```text
 Original:          After Transpose:      After Row Reverse (Final):
 1 2 3               1 4 7                  7 4 1
 4 5 6      →         2 5 8         →        8 5 2
@@ -318,6 +310,47 @@ Original:          After Transpose:      After Row Reverse (Final):
 
 এই approach এর **Time Complexity = `O(n²)`** (প্রতিটি element একবার করে touch হয়), এবং **Space Complexity = `O(1)`** (কোনো extra matrix লাগে না, শুধু in-place swapping)।
 
+### How do you calculate the address of an element when the lower bound is not 0?
+
+BD exam এ (Assistant Programmer, Bank IT) array এর lower bound (LB) negative বা non-zero দিয়ে address বের করার numerical খুব common। Notation:
+
+- `B` = base address (প্রথম element `A[LB]` এর address), `w` = প্রতিটি element এর size (bytes)
+- 1D array `A[LB..UB]` তে element সংখ্যা = `UB − LB + 1`
+- 2D array `A[LB1..UB1, LB2..UB2]` তে rows `M = UB1 − LB1 + 1`, columns `N = UB2 − LB2 + 1`
+
+```text
+1D:            Loc(A[i])    = B + w × (i − LB)
+
+2D row-major:  Loc(A[i][j]) = B + w × [ N × (i − LB1) + (j − LB2) ]
+2D col-major:  Loc(A[i][j]) = B + w × [ M × (j − LB2) + (i − LB1) ]
+```
+
+**Numerical 1 (1D):** `A[-5..10]`, `B = 1000`, `w = 4`। `A[3]` এর address এবং মোট element কত?
+
+```text
+Elements = 10 − (−5) + 1 = 16
+Loc(A[3]) = 1000 + 4 × (3 − (−5)) = 1000 + 4 × 8 = 1032
+```
+
+**Numerical 2 (2D):** `A[-2..3, 5..12]`, `B = 2000`, `w = 4`। `A[1][7]` এর address row-major ও column-major এ কত?
+
+```text
+M = 3 − (−2) + 1 = 6 rows
+N = 12 − 5 + 1   = 8 columns
+
+Row-major:
+Loc = 2000 + 4 × [ 8 × (1 − (−2)) + (7 − 5) ]
+    = 2000 + 4 × [ 24 + 2 ] = 2000 + 104 = 2104
+
+Column-major:
+Loc = 2000 + 4 × [ 6 × (7 − 5) + (1 − (−2)) ]
+    = 2000 + 4 × [ 12 + 3 ] = 2000 + 60 = 2060
+```
+
+- LB = 0 হলে এগুলো আগের `base + (i × N + j) × size` formula তে নেমে আসে।
+- উল্টো প্রশ্নও আসে: দুটো element এর address দিয়ে `B` বা `w` বের করতে বলা হয় — একই formula তে দুটো equation বানিয়ে solve করুন।
+
+**Exam trap:** Row-major এ `(i − LB1)` কে **columns সংখ্যা `N`** দিয়ে গুণ করতে হয় (rows দিয়ে নয়); আর element সংখ্যা `UB − LB + 1`, `UB − LB` নয়।
 
 ## 8. How would you find duplicate elements in an array efficiently?
 
@@ -336,7 +369,7 @@ Original:          After Transpose:      After Row Reverse (Final):
 **3. Bit Manipulation Approach**
 - যখন element এর range সীমিত থাকে, তখন একটা **bit vector** ব্যবহার করে প্রতিটি number এর জন্য একটা bit flag রাখা যায় (দেখা গেছে কিনা)
 - **Time Complexity**: `O(n)`
-- **Space Complexity**: `O(1)` (fixed-size bit array, hashing এর তুলনায় অনেক কম space)
+- **Space Complexity**: `O(U)` bits, যেখানে `U` = value range (range fixed constant হলে `O(1)`; hashing এর তুলনায় অনেক কম space)
 - **Trade-off**: শুধুমাত্র non-negative integers এবং known/limited range এর ক্ষেত্রে কাজ করে
 
 **Sorting approach diagram:**
@@ -378,7 +411,6 @@ read 2 -> already seen -> duplicate
 | Bit Manipulation | `O(n)` | `O(1)` | Range জানা এবং limited থাকলে |
 
 এখানে bit-vector-এর space `O(1)` বলা যায় কেবল value universe আগে থেকে fixed constant হলে। Range `0..U-1` input-এর সঙ্গে বাড়লে space `O(U)` bits।
-
 
 ### How would you find the only duplicate in an array of n+1 integers ranging from 1 to n?
 
@@ -443,7 +475,6 @@ int findDuplicate(std::vector<int>& nums) {
 
 Floyd's algorithm সবচেয়ে ভালো, কারণ এটা array কে **modify করে না** এবং `O(1)` extra space ব্যবহার করে।
 
-
 ## 9. What is an "in-place" algorithm, and why does it matter for array problems?
 
 **In-place algorithm** হলো এমন একটা algorithm যেটা input data structure কে transform করতে **constant (`O(1)`) বা খুব সামান্য extra space** ব্যবহার করে — অর্থাৎ input size এর সাথে proportionally বাড়ে এমন কোনো নতুন data structure তৈরি করে না। Transformation মূল data structure এর মধ্যেই ঘটে।
@@ -452,7 +483,6 @@ Floyd's algorithm সবচেয়ে ভালো, কারণ এটা arr
 - **Memory-constrained environments** এ (embedded systems, large-scale data processing) এটা essential
 - বড় dataset এর ক্ষেত্রে extra copy তৈরি করলে অনেক বেশি memory এবং copy করার সময় লাগতে পারে
 - Interview এবং real-world system এ **space efficiency** একটা গুরুত্বপূর্ণ optimization metric
-
 
 ### Can you give an example of an in-place array transformation?
 
@@ -491,7 +521,6 @@ void reverse(std::vector<int>& arr) {
 
 আরেকটা উদাহরণ: **Quicksort** — এটাও in-place sorting algorithm (partition করে element গুলো মূল array এর মধ্যেই rearrange করে), যেখানে **Merge Sort** সাধারণত out-of-place (merging এর জন্য extra array লাগে)।
 
-
 ### What is the difference between in-place and out-of-place algorithms in terms of space complexity?
 
 | বৈশিষ্ট্য | In-place Algorithm | Out-of-place Algorithm |
@@ -502,12 +531,11 @@ void reverse(std::vector<int>& arr) {
 
 **গুরুত্বপূর্ণ note:** কিছু algorithm এ recursion ব্যবহার হলে, যদিও data structure এর জন্য কোনো নতুন array তৈরি হয় না, তবুও **call stack** এর কারণে `O(log n)` বা `O(n)` space লাগতে পারে — তাই strictly বলতে গেলে সেটাকে পুরোপুরি "constant space" বলা যায় না, কিন্তু সাধারণত এটাকেও in-place ধরা হয় যদি auxiliary data structure না লাগে।
 
-
 ## 10. What are prefix sums, and how are they used to optimize array problems?
 
 **Prefix Sum** হলো একটা technique যেখানে একটা নতুন array তৈরি করা হয়, যার প্রতিটি index `i` তে **original array এর 0 থেকে i পর্যন্ত সব element এর cumulative sum** store থাকে।
 
-```
+```text
 Original array:  [3, 1, 4, 1, 5, 9]
 Prefix sum:       [3, 4, 8, 9, 14, 23]
 ```
@@ -524,18 +552,17 @@ prefix:  [3, 4, 8, 9,14,23]
 prefix[4] = 3 + 1 + 4 + 1 + 5 = 14
 ```
 
-
 ### How would you use a prefix sum to answer range sum queries efficiently?
 
 যদি আমাদের `l` থেকে `r` (inclusive) পর্যন্ত element এর sum জানতে হয়, তাহলে formula:
 
-```
+```text
 range_sum(l, r) = prefix[r] - prefix[l-1]
 ```
 (যদি `l == 0` হয়, তাহলে সরাসরি `prefix[r]` ই answer)
 
 **উদাহরণ:** উপরের array এ `l=2, r=4` (index 2 থেকে 4, অর্থাৎ `4+1+5=10`) এর sum জানতে:
-```
+```text
 range_sum(2, 4) = prefix[4] - prefix[1] = 14 - 4 = 10 ✓
 ```
 
@@ -554,7 +581,6 @@ subtract prefix[1]:
 ```
 
 এই approach এ প্রতিটি query `O(1)` time এ answer পাওয়া যায় (একবার `O(n)` preprocessing এর পর), যা multiple queries এর ক্ষেত্রে naive `O(n)` per-query approach এর চেয়ে অনেক efficient — বিশেষত যদি `q` টা query থাকে, তাহলে total complexity `O(n + q)` হয়ে যায়, নাহলে `O(n × q)` হতো।
-
 
 ### What is the difference between a prefix sum and a difference array?
 
@@ -599,6 +625,52 @@ Prefix of diff gives final arr:
 | Purpose | Range **query** (sum) efficient করা | Range **update** efficient করা |
 | Build from | Original array | Original array এর adjacent difference |
 | Best for | Static array, বহু query | বহু range update, শেষে একবার query |
+
+### How does Kadane's algorithm find the maximum subarray sum?
+
+**সমস্যা:** একটা integer array তে contiguous subarray এর সর্বোচ্চ sum বের করুন। Brute force এ সব subarray check করলে `O(n²)` (prefix sum সহ) বা `O(n³)` লাগে; Kadane এটা এক pass এ করে।
+
+**মূল ধারণা:** প্রতিটি index `i` তে `cur` = index `i` তে **শেষ হওয়া** সবচেয়ে ভালো subarray sum।
+
+- হয় আগের subarray টা extend করুন (`cur + a[i]`), নয়তো `a[i]` থেকে নতুন করে শুরু করুন — যেটা বড়: `cur = max(a[i], cur + a[i])`
+- সব `cur` এর maximum হলো answer: `best = max(best, cur)`
+- এটা আসলে একটা DP: `dp[i] = max(a[i], dp[i−1] + a[i])`, শুধু আগের value টা রাখলেই চলে
+
+```cpp
+int maxSubArray(const vector<int>& a) {
+    int cur = a[0], best = a[0];          // 0 দিয়ে নয়, a[0] দিয়ে শুরু
+    for (size_t i = 1; i < a.size(); i++) {
+        cur = max(a[i], cur + a[i]);      // extend করব নাকি নতুন শুরু
+        best = max(best, cur);
+    }
+    return best;
+}
+// maxSubArray({-2, 1, -3, 4, -1, 2, 1, -5, 4}) -> 6
+// maxSubArray({-3, -1, -2})                    -> -1
+```
+
+**Dry run:** `a = [-2, 1, -3, 4, -1, 2, 1, -5, 4]`
+
+```text
+i   a[i]   cur = max(a[i], cur + a[i])   best
+0    -2    -2  (start)                    -2
+1     1    max(1, -1)  =  1                1
+2    -3    max(-3, -2) = -2                1
+3     4    max(4, 2)   =  4   (new start)  4
+4    -1    max(-1, 3)  =  3                4
+5     2    max(2, 5)   =  5                5
+6     1    max(1, 6)   =  6                6
+7    -5    max(-5, 1)  =  1                6
+8     4    max(4, 5)   =  5                6
+
+Answer = 6, subarray = [4, -1, 2, 1] (index 3..6)
+```
+
+- **All-negative edge case:** `[-3, -1, -2]` এর answer `-1` (সবচেয়ে বড় single element)। `cur = 0, best = 0` দিয়ে শুরু করে `cur = max(0, cur + a[i])` লিখলে ভুলভাবে `0` আসে (empty subarray)।
+- Subarray এর index লাগলে: যখন `a[i]` বড় হয় (নতুন start), তখন `tempStart = i`; `best` update হলে `start = tempStart, end = i` রাখুন।
+- **Time Complexity:** `O(n)`, **Space Complexity:** `O(1)`।
+
+**Exam trap:** Kadane **contiguous** subarray এর জন্য; non-contiguous subsequence এর maximum sum হলো সব positive number এর যোগফল (সব negative হলে largest element)। আর problem এ empty subarray allowed কিনা দেখে initialization ঠিক করুন।
 
 ## Complete array example
 

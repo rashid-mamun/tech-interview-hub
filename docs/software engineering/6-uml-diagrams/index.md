@@ -91,22 +91,22 @@ classDiagram
 
 ### How are relationships such as inheritance, association, aggregation, and composition shown in a class diagram, and what do the different arrow types/notations (e.g., open triangle, filled diamond, open diamond) represent?
 
-**১. Inheritance (Generalization)**
+**1. Inheritance (Generalization)**
 একটি child class একটি parent class থেকে properties এবং behavior **inherit** করে ("is-a" relationship)।
 - **Notation:** একটি solid line, যার শেষে একটি **open (hollow) triangle** থাকে, যা parent class এর দিকে নির্দেশ করে
 - **উদাহরণ:** `Dog` → `Animal` (Dog is an Animal)
 
-**২. Association**
+**2. Association**
 দুটি class এর মধ্যে একটি সাধারণ, structural সম্পর্ক, যেখানে একটি object অন্য object সম্পর্কে জানে এবং তার সাথে কাজ করে ("uses-a" বা general relationship)।
 - **Notation:** একটি সাধারণ **solid line**, কখনো কখনো arrow head সহ (direction বোঝাতে) এবং **multiplicity** (যেমন 1, 0..*, 1..*) উল্লেখ থাকতে পারে দুই প্রান্তে
 - **উদাহরণ:** `Teacher` — `Student` (একজন Teacher একাধিক Student কে পড়ান)
 
-**৩. Aggregation**
+**3. Aggregation**
 একটি **"has-a"** সম্পর্ক, যেখানে একটি object অন্য object কে ধারণ করে, কিন্তু উভয়ের **জীবনচক্র (lifecycle) স্বাধীন** — অর্থাৎ "whole" object destroy হলেও "part" object আলাদাভাবে বেঁচে থাকতে পারে। এটি একটি **weak "has-a"** সম্পর্ক।
 - **Notation:** একটি solid line, যার শুরুতে (whole এর পাশে) একটি **open (hollow) diamond** থাকে
 - **উদাহরণ:** `Department` ◇— `Professor` (একটি Department এ Professor থাকে, কিন্তু Department বন্ধ হয়ে গেলেও Professor অন্য জায়গায় কাজ করতে পারেন)
 
-**৪. Composition**
+**4. Composition**
 একটি **strong "has-a"** সম্পর্ক, যেখানে "part" object সম্পূর্ণভাবে "whole" object এর উপর নির্ভরশীল — "whole" destroy হলে "part" ও destroy হয়ে যায় (lifecycle একসাথে বাঁধা)।
 - **Notation:** একটি solid line, যার শুরুতে (whole এর পাশে) একটি **filled (solid) diamond** থাকে
 - **উদাহরণ:** `House` ◆— `Room` (একটি House ভেঙে ফেললে তার Room গুলোও আর থাকে না)
@@ -160,18 +160,18 @@ Mermaid-এ dedicated UML use-case notation নেই, তাই উপরের
 
 **Main Components:**
 
-**১. Actor**
+**1. Actor**
 System এর সাথে interact করা কোনো external entity — এটি একজন **user (human)** হতে পারে, বা অন্য একটি **external system**। Notation: একটি **স্টিক ফিগার (stick figure)** দিয়ে represent করা হয়।
 - উদাহরণ: `Customer`, `Admin`, `Payment Gateway` (system actor)
 
-**২. Use Case**
+**2. Use Case**
 System এর একটি নির্দিষ্ট **functionality বা কাজ**, যা actor এর জন্য একটি নির্দিষ্ট value/goal অর্জন করে। Notation: একটি **oval/ellipse** দিয়ে represent করা হয়।
 - উদাহরণ: "Login", "Place Order", "Generate Report"
 
-**৩. System Boundary**
+**3. System Boundary**
 একটি **rectangle**, যা system এর scope নির্ধারণ করে — এর ভেতরে সব use case থাকে, এবং actor গুলো এর বাইরে থাকে
 
-**৪. Relationships**
+**4. Relationships**
 - **Association** — actor এবং use case এর মধ্যে সংযোগ (একটি সাধারণ line দিয়ে দেখানো হয়)
 - **Include** এবং **Extend** (নিচে বিস্তারিত)
 - **Generalization** — একটি actor বা use case অন্য একটির থেকে inherit করতে পারে (যেমন `Admin` actor `User` actor এর একটি specialized version হতে পারে)
@@ -183,7 +183,7 @@ System এর একটি নির্দিষ্ট **functionality বা �
 **Include Relationship:**
 একটি use case **অন্য একটি use case এর functionality বাধ্যতামূলকভাবে ব্যবহার করে** — অর্থাৎ base use case টি সম্পন্ন করতে হলে included use case টি **অবশ্যই সম্পন্ন হতে হবে**। এটি common, reusable functionality কে আলাদা করে বের করে আনতে ব্যবহৃত হয়।
 - **Notation:** dashed arrow, লেবেল `<<include>>`, base use case থেকে included use case এর দিকে নির্দেশ করে
-- **উদাহরণ:** "Place Order" use case **সবসময়** "Verify Payment" use case কে include করে — অর্থাৎ order place করতে হলে payment verify করতেই হবে
+- **উদাহরণ:** "Place Order" use case **সবসময়** "Process Payment" use case কে include করে — অর্থাৎ order place করতে হলে payment process করতেই হবে
 
 **Extend Relationship:**
 একটি use case **ঐচ্ছিকভাবে (conditionally)** অন্য একটি use case এর behavior দিয়ে extend হতে পারে — অর্থাৎ extending use case টি শুধুমাত্র **নির্দিষ্ট শর্ত পূরণ হলেই** ঘটে, এটি বাধ্যতামূলক নয়।
@@ -237,18 +237,17 @@ Polymorphism এ, একটি parent class/interface টাইপের referen
 
 **পদ্ধতি:**
 
-১. Lifeline এর box এ object টির টাইপ **interface/parent class** হিসেবে দেখানো যেতে পারে (যেমন `shape: Shape`), যা বোঝায় caller শুধু abstraction এর সাথে interact করছে, কিন্তু actual runtime এ এটি কোনো specific subclass (যেমন `Circle` বা `Square`) এর object হতে পারে
+1. Lifeline এর box এ object টির টাইপ **interface/parent class** হিসেবে দেখানো যেতে পারে (যেমন `shape: Shape`), যা বোঝায় caller শুধু abstraction এর সাথে interact করছে, কিন্তু actual runtime এ এটি কোনো specific subclass (যেমন `Circle` বা `Square`) এর object হতে পারে
 
-২. Message call টি সাধারণভাবে দেখানো হয় (যেমন `shape.draw()`), যা caller এর দৃষ্টিকোণ থেকে **একই দেখতে**, actual object এর type নির্বিশেষে
+2. Message call টি সাধারণভাবে দেখানো হয় (যেমন `shape.draw()`), যা caller এর দৃষ্টিকোণ থেকে **একই দেখতে**, actual object এর type নির্বিশেষে
 
-৩. Polymorphic behavior স্পষ্টভাবে দেখানোর জন্য, প্রায়ই **একাধিক alternative scenario (Alt Fragment)** ব্যবহার করা হয় — UML এর **`alt` (alternative) combined fragment** (একটি dashed rectangle, ভেতরে `alt` লেখা এবং কয়েকটি section আলাদা dashed line দিয়ে ভাগ করা) দিয়ে দেখানো যায় যে, runtime object যদি `Circle` হয় তাহলে একরকম internal execution হবে, আর যদি `Square` হয় তাহলে অন্যরকম — যদিও caller এর call করা message একই (`draw()`)
+3. Polymorphic behavior স্পষ্টভাবে দেখানোর জন্য, প্রায়ই **একাধিক alternative scenario (Alt Fragment)** ব্যবহার করা হয় — UML এর **`alt` (alternative) combined fragment** (একটি dashed rectangle, ভেতরে `alt` লেখা এবং কয়েকটি section আলাদা dashed line দিয়ে ভাগ করা) দিয়ে দেখানো যায় যে, runtime object যদি `Circle` হয় তাহলে একরকম internal execution হবে, আর যদি `Square` হয় তাহলে অন্যরকম — যদিও caller এর call করা message একই (`draw()`)
 
-৪. প্রতিটি alternative branch এ, নিজ নিজ activation bar দেখিয়ে বোঝানো যায় যে actual method execution (internal logic) ভিন্ন — যেমন `Circle` এর `draw()` একটি radius-based calculation করছে, আর `Square` এর `draw()` একটি side-length-based calculation করছে
+4. প্রতিটি alternative branch এ, নিজ নিজ activation bar দেখিয়ে বোঝানো যায় যে actual method execution (internal logic) ভিন্ন — যেমন `Circle` এর `draw()` একটি radius-based calculation করছে, আর `Square` এর `draw()` একটি side-length-based calculation করছে
 
 **সংক্ষেপে বলতে গেলে:** Sequence diagram এ polymorphism দেখানোর মূল কৌশল হলো — caller side এ শুধু **abstract/interface type** এর সাথে interaction দেখানো (যা polymorphism এর মূল ভাবনা — caller কে actual implementation জানতে হয় না), এবং প্রয়োজনে `alt` fragment ব্যবহার করে দেখানো যে ভিন্ন ভিন্ন runtime object type এ ভিন্ন ভিন্ন internal behavior ঘটে, যদিও external message call এবং method signature একই থাকে। এটি polymorphism এর মূল সুবিধা — **"same interface, different implementation"** — কে visually spot করতে সাহায্য করে।
 
-
-
+---
 
 ## 41. What is an activity diagram, and how does it differ from a traditional flowchart?
 
@@ -314,7 +313,7 @@ stateDiagram-v2
 **State Machine Diagram (State Chart Diagram)** হলো একটি behavioral UML diagram, যা একটি **single object এর জীবনচক্রে (lifecycle)** সম্ভাব্য সব **state (অবস্থা)** এবং সেই state গুলোর মধ্যে **transition** কীভাবে ঘটে (কোন event/condition এর কারণে) তা দেখায়।
 
 **কোন ধরনের System এ Best Suited:**
-- যেসব object এর behavior তার **বর্তমান অবস্থার (state) উপর নির্ভরশীল** — যেমন একটি `Order` object এর state (Placed → Confirmed → Shipped → Delivered → Cancelled)
+- যেসব object এর behavior তার **বর্তমান অবস্থার (state) উপর নির্ভরশীল** — যেমন একটি `Order` object এর state (Placed → Confirmed → Shipped → Delivered; অথবা alternative branch হিসেবে Placed/Confirmed → Cancelled)
 - **Event-driven system**, যেখানে external event এর response এ object এর behavior পরিবর্তিত হয় (যেমন একটি traffic light system, vending machine)
 - **Protocol বা workflow-heavy system**, যেমন একটি network connection এর state (Connecting → Connected → Disconnected)
 - **Embedded system এবং real-time system**, যেখানে device এর বিভিন্ন operational mode (Idle, Active, Sleep, Error) মডেল করা প্রয়োজন
@@ -401,23 +400,21 @@ flowchart TD
 
 ---
 
-
 ### How would you use a deployment diagram to show how software components map onto hardware nodes?
-
 
 একটি typical web application এর জন্য একটি Deployment Diagram এভাবে তৈরি করা যেতে পারে:
 
-১. **Client Node** — যেমন একটি `Web Browser` বা `Mobile Device` node, যেখানে frontend artifact (যেমন `index.html`, React app bundle) deploy থাকে
+1. **Client Node** — যেমন একটি `Web Browser` বা `Mobile Device` node, যেখানে frontend artifact (যেমন `index.html`, React app bundle) deploy থাকে
 
-২. **Web/Application Server Node** — যেমন একটি `Application Server` node (AWS EC2 instance বা on-premise server), যেখানে backend application artifact (যেমন `backend.jar` বা `api-service.war`) deploy করা থাকে
+2. **Web/Application Server Node** — যেমন একটি `Application Server` node (AWS EC2 instance বা on-premise server), যেখানে backend application artifact (যেমন `backend.jar` বা `api-service.war`) deploy করা থাকে
 
-৩. **Database Server Node** — একটি আলাদা `Database Server` node, যেখানে database engine (যেমন MySQL, PostgreSQL) চলছে এবং data storage আছে
+3. **Database Server Node** — একটি আলাদা `Database Server` node, যেখানে database engine (যেমন MySQL, PostgreSQL) চলছে এবং data storage আছে
 
-৪. **Connections** — 
+4. **Connections** —
    - `Web Browser` থেকে `Application Server` এ একটি communication path, যেখানে label করা থাকে **"HTTPS"**
    - `Application Server` থেকে `Database Server` এ আরেকটি communication path, যেখানে label করা থাকে **"TCP/JDBC"**
 
-৫. প্রয়োজনে **Load Balancer node**, **CDN node**, বা **Cache Server (Redis) node** ও যোগ করা যায়, যদি architecture তে সেগুলো থাকে
+5. প্রয়োজনে **Load Balancer node**, **CDN node**, বা **Cache Server (Redis) node** ও যোগ করা যায়, যদি architecture তে সেগুলো থাকে
 
 Deployment Diagram software artifact কোন execution node-এ থাকে এবং node-গুলোর communication path দেখায়। এটি deployment planning ও physical topology discussion-এ useful; detailed cost, capacity ও network analysis-এর জন্য অতিরিক্ত model/measurement লাগে।
 
@@ -453,40 +450,40 @@ classDiagram
 
 ### প্রথমে কোন Entities, Relationships, এবং Responsibilities চিহ্নিত করা হবে
 
-**ধাপ ১: Domain থেকে মূল Nouns/Entities খুঁজে বের করা**
+**ধাপ 1: Domain থেকে মূল Nouns/Entities খুঁজে বের করা**
 Requirement/user story গুলো পড়ে যেসব গুরুত্বপূর্ণ **noun (বস্তু/concept)** পাওয়া যায়, সেগুলোই সাধারণত potential class হয়ে ওঠে। Library System এর জন্য:
 - `Book`, `Member`, `Librarian`, `Loan/BorrowRecord`, `Reservation`, `Catalog`, `Fine`, `Author`, `Publisher`
 
-**ধাপ ২: প্রতিটি Entity এর Responsibility (Attributes এবং Behavior) চিহ্নিত করা**
+**ধাপ 2: প্রতিটি Entity এর Responsibility (Attributes এবং Behavior) চিহ্নিত করা**
 
-- **`Book`** — attributes: `title`, `ISBN`, `author`, `publishYear`, `availableCopies`; behavior: `checkAvailability()`
+- **`Book`** — attributes: `title`, `ISBN`, `author`, `publishYear`, `availableCopies` (উপরের diagram-এর `BookCopy` গুলোর status থেকে derived); behavior: `checkAvailability()`
 - **`Member`** — attributes: `memberId`, `name`, `contactInfo`, `membershipType`; behavior: `borrowBook()`, `returnBook()`
 - **`Loan`** — attributes: `loanDate`, `dueDate`, `returnDate`; behavior: `calculateFine()`, `isOverdue()`
 - **`Librarian`** — attributes: `staffId`, `name`; behavior: `addBook()`, `removeBook()`, `manageMember()`
 
-**ধাপ ৩: Relationships চিহ্নিত করা**
+**ধাপ 3: Relationships চিহ্নিত করা**
 
 - `Member` **borrows** `Book` — এটি একটি **Association**, যা `Loan` class এর মাধ্যমে বাস্তবায়িত হয় (many-to-many relationship কে একটি association class দিয়ে সমাধান করা)
-- `Library` **has** `Book` (Composition — বই গুলো Library এর অবিচ্ছেদ্য অংশ, যদিও বাস্তবে এটা Aggregation ও হতে পারে চিন্তাভাবনা অনুযায়ী)
+- `Library` **has** `Book` (Aggregation — Library বন্ধ হয়ে গেলেও বই আলাদাভাবে টিকে থাকতে পারে বা অন্য library তে যেতে পারে, তাই lifecycle স্বাধীন)
 - `Book` **has** `Author` (Association — একটি বই একাধিক author এর হতে পারে, একজন author একাধিক বই লিখতে পারেন — many-to-many)
-- `Loan` **references** `Book` এবং `Member` (Association)
+- `Loan` **references** `Book` (নির্দিষ্টভাবে একটি `BookCopy`) এবং `Member` (Association)
 
-**ধাপ ৪: Responsibilities Class গুলোর মধ্যে বণ্টন করা**
+**ধাপ 4: Responsibilities Class গুলোর মধ্যে বণ্টন করা**
 প্রতিটি class কে **Single Responsibility Principle** অনুযায়ী একটি নির্দিষ্ট দায়িত্ব দেওয়া হয় — যেমন `Loan` class fine calculation করবে, `Member` class নয়, কারণ fine calculation logic loan এর সাথে বেশি সম্পর্কিত।
 
 ---
 
-### What entities, relationships, and responsibilities would you identify first?
+### How do you decide which classes should be abstract and which should be concrete?
 
 একটি class কে **Abstract** করার সিদ্ধান্ত নেওয়া হয় যখন:
 
-**১. Common Behavior/Attributes আছে, কিন্তু Instantiate করার প্রয়োজন নেই**
+**1. Common Behavior/Attributes আছে, কিন্তু Instantiate করার প্রয়োজন নেই**
 যদি একাধিক related class এর মধ্যে common attribute/method থাকে, কিন্তু সেই "parent" concept টার নিজের কোনো standalone instance তৈরি করার প্রয়োজন না থাকে। যেমন: Library System এ যদি `Book` এবং `DVD` উভয়ই একটি common "borrowable item" হয়, তাহলে একটি **abstract `LibraryItem`** class তৈরি করা যায় (যার মধ্যে `title`, `checkAvailability()` common থাকবে), কিন্তু কখনো একটি "plain LibraryItem" object তৈরি করা হবে না — শুধু `Book` বা `DVD` instantiate হবে
 
-**২. একটি "Category" বা "Type" Represent করছে, যার Multiple Variation আছে**
+**2. একটি "Category" বা "Type" Represent করছে, যার Multiple Variation আছে**
 যেমন: `Member` কে abstract করে `RegularMember` এবং `PremiumMember` — দুটো concrete subclass তৈরি করা যেতে পারে, যদি তাদের behavior (যেমন borrowing limit, fine rate) ভিন্ন হয়
 
-**৩. কিছু Method এর Implementation Subclass-Specific**
+**3. কিছু Method এর Implementation Subclass-Specific**
 যদি parent class এ এমন কোনো method থাকে, যার **সাধারণ কোনো meaningful default implementation নেই**, এবং প্রতিটি subclass কে নিজের মতো করে সেটা implement করতে হবে (যেমন `calculateLateFee()` — Book এবং DVD এর জন্য fee হিসেবের নিয়ম আলাদা হতে পারে), তাহলে সেটাকে parent class এ **abstract method** হিসেবে declare করা যুক্তিসঙ্গত
 
 একটি class **Concrete** থাকবে যখন:

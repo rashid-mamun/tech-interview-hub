@@ -82,10 +82,10 @@ URL type → DNS → TCP → TLS → Request → Server → Response → Render
 
 ```text
 google.com → কোথায়?
-Browser cache → OS cache → Router → ISP DNS
-                                        │
-                                        ▼
-                               142.250.190.46 ✅
+Browser cache → OS cache/hosts → Resolver (ISP/8.8.8.8) → Root → TLD → Authoritative
+                                                                            │
+                                                                            ▼
+                                                                   142.250.190.46 ✅
 ```
 
 #### 2. TCP + TLS
@@ -510,7 +510,7 @@ Match না করলে → কেউ বদলেছে! ❌ DROP
 ```text
 Asymmetric (Public/Private Key):
 ✅ Key securely exchange করা যায়
-❌ অনেক slow (100x slower)
+❌ অনেক slow (orders of magnitude slower)
 → শুধু handshake এ use হয়
 
 Symmetric (Shared Key):
@@ -601,7 +601,7 @@ TLS = তিনটা জিনিস নিশ্চিত করে
 
 ### Explain the difference between Symmetric and Asymmetric encryption during a TLS handshake
 
-- **Asymmetric Encryption:** এখানে চাবি দুটি থাকে—একটি Public Key (সবাই জানে), আরেকটি Private Key (শুধু সার্ভার জানে)। পাবলিক কী দিয়ে এনক্রিপ্ট করা ডেটা শুধু প্রাইভেট কী দিয়েই ডিক্রিপ্ট করা যায়। এই পদ্ধতিটি স্লো। তাই TLS হ্যান্ডশেকের শুরুতে শুধু সিক্রেট শেয়ারিং বা সেশন কী (Session Key) বিনিময়ের কাজ করতে এই পদ্ধতি ব্যবহৃত হয়। (এটি TLS 1.2-এর RSA key exchange-এর বর্ণনা — client pre-master secret server-এর public key দিয়ে encrypt করে পাঠাত। TLS 1.3-এ এটি বাদ: দুই পক্ষ ECDHE দিয়ে নিজেরাই একই shared secret হিসাব করে, আর private key শুধু handshake **sign** করে। Algorithm বিস্তারিত: Network Security chapter।)
+- **Asymmetric Encryption:** এখানে চাবি দুটি থাকে—একটি Public Key (সবাই জানে), আরেকটি Private Key (শুধু সার্ভার জানে)। পাবলিক কী দিয়ে এনক্রিপ্ট করা ডেটা শুধু প্রাইভেট কী দিয়েই ডিক্রিপ্ট করা যায়। এই পদ্ধতিটি স্লো। তাই TLS হ্যান্ডশেকের শুরুতে শুধু সিক্রেট শেয়ারিং বা সেশন কী (Session Key) বিনিময়ের কাজ করতে এই পদ্ধতি ব্যবহৃত হয়। (এটি TLS 1.2-এর RSA key exchange-এর বর্ণনা — client pre-master secret server-এর public key দিয়ে encrypt করে পাঠাত। TLS 1.3-এ এটি বাদ: দুই পক্ষ ECDHE দিয়ে নিজেরাই একই shared secret হিসাব করে, আর private key শুধু handshake **sign** করে।)
 - **Symmetric Encryption:** এখানে তালা এবং চাবি একটাই। অর্থাৎ যে চাবি দিয়ে এনক্রিপ্ট করা হয়, ওই একই চাবি দিয়ে ডিক্রিপ্ট করতে হয়। এটি অনেক ফাস্ট। হ্যান্ডশেকের শেষে উভয় পক্ষ ওই শেয়ার করা চাবি (Session Key) দিয়ে বাকি সব ডেটা এই সিমেট্রিক পদ্ধতিতে আদান প্রদান করতে থাকে।
 
 ### What is the difference between TLS 1.2 and TLS 1.3?
@@ -727,7 +727,7 @@ sequenceDiagram
     participant B as Browser
     participant S as Server
     B->>S: POST /login
-    S-->>B: Set-Cookie session=abc; HttpOnly; Secure; SameSite=Lax
+    S-->>B: Set-Cookie session=abc#59; HttpOnly#59; Secure#59; SameSite=Lax
     Note over B: Store cookie under domain/path rules
     B->>S: GET /dashboard plus Cookie session=abc
     S-->>B: Authenticated response
@@ -940,14 +940,14 @@ Set by: ads.google.com → example.com visit এ
 #### Cookie vs LocalStorage vs SessionStorage
 
 ```text
-Feature      Cookie           LocalStorage    SessionStorage
-──────────────────────────────────────────────────────────
-Size         4KB              5-10MB          5-10MB
-Expiry       Manual set       Never           Tab close এ
-Server এ     ✅ Auto send     ❌ না           ❌ না
-JS Access    ✅ (HttpOnly ছাড়া) ✅            ✅
-Secure Flag  ✅               ❌              ❌
-Use Case     Auth, session    App data        Temp data
+Feature      Cookie              LocalStorage    SessionStorage
+────────────────────────────────────────────────────────────────
+Size         4KB                 5-10MB          5-10MB
+Expiry       Manual set          Never           Tab close এ
+Server এ     ✅ Auto send        ❌ না            ❌ না
+JS Access    ✅ (HttpOnly ছাড়া)    ✅              ✅
+Secure Flag  ✅                  ❌              ❌
+Use Case     Auth, session       App data        Temp data
 ```
 
 ---
@@ -1015,7 +1015,7 @@ flowchart TB
 
 আধুনিক ওয়েব পেজ অনেক ভারী, তাতে প্রচুর সিএসএস, জেএস (JS) এবং ছবি থাকে।
 - **HTTP/2** একটিমাত্র TCP কানেকশনের মাধ্যমে একসাথে অনেকগুলো রিকোয়েস্ট প্যারালালি পাঠায় (Multiplexing) এবং সার্ভার চাইলে ফাইল রিকোয়েস্ট করার আগেই পুশ করতে পারে (Server Push — তবে এখন কার্যত deprecated; Chrome সরিয়ে দিয়েছে, বিকল্প `103 Early Hints`)। Header compress হয় **HPACK** দিয়ে (HTTP/3-এ **QPACK**)।
-- **HTTP/3** TCP-কে সরিয়ে QUIC (UDP-ভিত্তিক) নিয়ে আসে। এতে মোবাইলে নেটওয়ার্ক সুইচিং (ওয়াইফাই থেকে ডাটা) হলে কানেকশন বিচ্ছিন্ন হয় না এবং কানেকশন স্পিড উল্লেখযোগ্যভাবে বাড়ে।
+- **HTTP/3** TCP-কে সরিয়ে QUIC (UDP-ভিত্তিক) নিয়ে আসে। এতে মোবাইলে নেটওয়ার্ক সুইচিং (ওয়াইফাই থেকে ডাটা) হলে IP বদলালেও কানেকশন বিচ্ছিন্ন হয় না, কারণ QUIC connection চেনে IP/port দিয়ে নয়, **Connection ID** দিয়ে (connection migration); এবং কানেকশন সেটআপে কম RTT লাগে।
 
 ### How does HTTP/2 multiplexing reduce HTTP/1.1 blocking, and what blocking remains?
 

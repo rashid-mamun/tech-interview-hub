@@ -28,7 +28,7 @@ title: 'API Design'
 - **Layered system**: Client জানবে না সে সরাসরি server-এর সাথে কথা বলছে নাকি মাঝখানে proxy/gateway আছে।
 - **HATEOAS (Hypermedia as the Engine of Application State)**: Response-এ related resource এর link দেওয়া থাকবে, যাতে client navigate করতে পারে (বাস্তবে অনেক API এটা পুরোপুরি মানে না)।
 
-```javascript
+```http
 // RESTful example
 GET    /users/123          // fetch a specific user
 POST   /users               // create a new user
@@ -39,7 +39,7 @@ DELETE /users/123           // delete a user
 
 ### What is the Richardson Maturity Model?
 
-**Richardson Maturity Model** একটা মডেল, যেটা দিয়ে মাপা হয় একটা API কতটা "RESTful" — এটা ৪টা level-এ ভাগ করা:
+**Richardson Maturity Model** একটা মডেল, যেটা দিয়ে মাপা হয় একটা API কতটা "RESTful" — এটা 4টা level-এ ভাগ করা:
 
 ```mermaid
 graph TD
@@ -57,7 +57,7 @@ graph TD
     L0 --> L1 --> L2 --> L3
 ```
 
-- **Level 0**: সব request একটাই endpoint-এ যায় (যেমন `/api`), method বলে দেয় body-তে কী action করতে হবে — এটা আসলে RPC style, REST না।
+- **Level 0**: সব request একটাই endpoint-এ যায় (যেমন `/api`), কী action করতে হবে সেটা request body-তে encode করা থাকে — এটা আসলে RPC style, REST না।
 - **Level 1**: প্রতিটা resource-এর জন্য আলাদা URI আছে (`/users`, `/orders`), কিন্তু HTTP method সঠিকভাবে ব্যবহার হয় না (সবকিছুতে POST)।
 - **Level 2**: HTTP verb (GET, POST, PUT, DELETE) সঠিকভাবে ব্যবহার করা হয়, সঠিক status code (200, 201, 404, ইত্যাদি) return করা হয় — বেশিরভাগ "modern REST API" এই level-এ থাকে।
 - **Level 3**: HATEOAS মেনে চলে — response-এর মধ্যেই related action-এর link থাকে, client hardcode না করেও navigate করতে পারে। এই level বাস্তবে খুব কম API implement করে।
@@ -67,13 +67,77 @@ graph TD
 Public API version করার সময় লক্ষ্য থাকে existing client-দের break না করে নতুন feature/change আনা। সাধারণ approach:
 
 - **URI versioning**: `https://api.example.com/v1/users` — সবচেয়ে common ও সহজে বোঝা যায়।
-- **Header versioning**: `Accept: application/vnd.example.v2+json` — URI clean থাকে, কিন্তু client-দের header বুঝতে হয়।
+- **Header versioning / content negotiation**: custom header `X-API-Version: 2` (header versioning) বা `Accept: application/vnd.example.v2+json` (content negotiation) — URI clean থাকে, কিন্তু client-দের header বুঝতে হয়।
 - **Query parameter versioning**: `https://api.example.com/users?version=2` — implement করা সহজ, কিন্তু কম standard।
 
 সাথে সাথে প্রয়োজন:
 - Deprecation policy স্পষ্ট করে জানানো (কবে পুরনো version বন্ধ হবে)।
 - Deprecated endpoint-এ warning header পাঠানো (`Deprecation`, `Sunset` header)।
 - Migration guide/documentation দেওয়া।
+
+### What are the properties of HTTP methods (safe, idempotent, cacheable) and PUT vs PATCH?
+
+- **Safe**: server-এর state পরিবর্তন করে না (শুধু read)।
+- **Idempotent**: একই request N বার পাঠালে server state একবার পাঠানোর মতোই থাকে (response আলাদা হতে পারে, যেমন দ্বিতীয় DELETE-এ 404)।
+- **Cacheable**: response cache করা যায় (RFC 9110 অনুযায়ী GET/HEAD; POST শুধু explicit freshness info থাকলে, বাস্তবে প্রায় কখনো না)।
+
+| Method | Safe | Idempotent | Cacheable | সাধারণ ব্যবহার |
+|---|---|---|---|---|
+| `GET` | হ্যাঁ | হ্যাঁ | হ্যাঁ | Resource read |
+| `HEAD` | হ্যাঁ | হ্যাঁ | হ্যাঁ | শুধু header (body ছাড়া) — size/existence check |
+| `OPTIONS` | হ্যাঁ | হ্যাঁ | না | Allowed method জানা, CORS preflight |
+| `POST` | না | না | সাধারণত না | নতুন resource তৈরি, action trigger |
+| `PUT` | না | হ্যাঁ | না | পুরো resource replace (বা নির্দিষ্ট URI-তে create) |
+| `PATCH` | না | না (guaranteed না) | না | Partial update |
+| `DELETE` | না | হ্যাঁ | না | Resource মুছে ফেলা |
+
+**PUT vs PATCH:**
+
+| দিক | PUT | PATCH |
+|---|---|---|
+| Body | Resource-এর **সম্পূর্ণ** নতুন representation | শুধু পরিবর্তনগুলো (JSON Merge Patch / JSON Patch) |
+| বাদ পড়া field | সাধারণত null/default হয়ে যায় (পুরোটা replace) | অপরিবর্তিত থাকে |
+| Idempotent | সবসময় | Operation-এর উপর নির্ভর করে (`set` হলে হ্যাঁ, `increment`/array `add` হলে না) |
+
+```text
+User = { name: "Rahim", email: "r@x.com", phone: "017..." }
+
+PUT   /users/7  { name: "Karim", email: "r@x.com" }  -> phone মুছে যায় (full replace)
+PATCH /users/7  { name: "Karim" }                     -> শুধু name বদলায়, email/phone থাকে
+```
+
+- **Safe হলে idempotent হবেই**, কিন্তু উল্টোটা সত্য না (PUT, DELETE idempotent কিন্তু safe না)।
+- Retry-safe client/proxy সাধারণত শুধু idempotent method automatically retry করে; POST/PATCH retry করতে idempotency key লাগে (Q39)।
+
+**Exam trap:** "DELETE idempotent, তাই দ্বিতীয়বারও 200 দিতে হবে" — ভুল; idempotency মানে server state একই থাকা, response code নয় (দ্বিতীয়বার 404 দেওয়া বৈধ)। আর PATCH by definition idempotent নয়।
+
+### Which HTTP status codes matter most in API design?
+
+| Code | অর্থ | কখন ব্যবহার |
+|---|---|---|
+| `200 OK` | সফল | GET/PUT/PATCH-এর সফল response (body সহ) |
+| `201 Created` | নতুন resource তৈরি | POST সফল — `Location` header-এ নতুন URI |
+| `202 Accepted` | গ্রহণ করা হয়েছে, এখনো process হয়নি | Async job (report, video transcoding) — status URL দেওয়া |
+| `204 No Content` | সফল, body নেই | DELETE বা body ছাড়া update |
+| `301 Moved Permanently` | স্থায়ীভাবে নতুন URI | URL migration (browser cache করে) |
+| `304 Not Modified` | Cache-এর copy এখনো valid | Conditional GET (`If-None-Match`/ETag) — body পাঠানো হয় না |
+| `400 Bad Request` | Request syntax/format ভুল | Malformed JSON, ভুল type, required parameter নেই |
+| `401 Unauthorized` | Authentication নেই/invalid | Token নেই, expired বা invalid signature |
+| `403 Forbidden` | Identity জানা, কিন্তু অনুমতি নেই | Valid token, কিন্তু role/scope যথেষ্ট না |
+| `404 Not Found` | Resource নেই | ভুল ID (অনেক সময় 403-এর বদলে existence লুকাতেও ব্যবহার) |
+| `409 Conflict` | Current state-এর সাথে সংঘর্ষ | Duplicate username, version mismatch, in-progress idempotency key |
+| `422 Unprocessable Content` | Syntax ঠিক, কিন্তু semantic/validation ভুল | `age: -5`, end date start date-এর আগে |
+| `429 Too Many Requests` | Rate limit পার | সাথে `Retry-After` header (Q38) |
+| `500 Internal Server Error` | Server-এর অপ্রত্যাশিত bug | Unhandled exception |
+| `502 Bad Gateway` | Gateway/proxy upstream থেকে invalid response পেয়েছে | Upstream crash/বন্ধ connection |
+| `503 Service Unavailable` | সাময়িকভাবে সেবা দিতে অক্ষম | Overload, maintenance — `Retry-After` দেওয়া যায় |
+| `504 Gateway Timeout` | Gateway upstream-এর response সময়মতো পায়নি | Upstream slow/timeout |
+
+- **401 vs 403**: 401 = "আপনি কে জানি না" (login/token দরকার), 403 = "আপনাকে চিনি, কিন্তু এই কাজের অনুমতি নেই"।
+- **400 vs 422**: 400 = request parse-ই করা যাচ্ছে না (malformed), 422 = parse হয়েছে কিন্তু business/validation rule ভেঙেছে।
+- **Retry rule**: 4xx (408, 429 এবং in-progress idempotency key-এর 409 ছাড়া) client-এর ভুল — একই request retry করে লাভ নেই; 502/503/504 সাধারণত transient — backoff সহ retry করা যায়।
+
+**Exam trap:** নাম "401 Unauthorized" হলেও এটা আসলে **authentication** failure, authorization নয় — authorization failure হলো 403। আর 502 (invalid response) ও 504 (timeout) গুলিয়ে ফেলবেন না।
 
 ---
 
@@ -111,7 +175,7 @@ graph LR
 - **Nested/relational data** একসাথে একটা single request-এ আনতে চাইলে (যেমন user + তার posts + প্রতিটা post-এর comments), REST-এ এর জন্য multiple round-trip লাগত।
 - Rapidly evolving frontend চাহিদার সাথে backend schema change না করেই মানিয়ে নিতে চাইলে (frontend যা দরকার সেটাই query করে নেয়)।
 
-তবে GraphQL এর trade-off আছে: caching REST-এর মতো সহজ না (সব request POST দিয়ে single endpoint-এ যায়), আর query complexity বেশি হলে backend-এ N+1 বা performance সমস্যা হতে পারে (নিচে আলোচনা করা হয়েছে)।
+তবে GraphQL এর trade-off আছে: caching REST-এর মতো সহজ না (সাধারণত সব request POST দিয়ে single endpoint-এ যায়; তবে query GET দিয়েও পাঠানো যায়, আর persisted query + GET ব্যবহার করলে HTTP/CDN caching সম্ভব), আর query complexity বেশি হলে backend-এ N+1 বা performance সমস্যা হতে পারে (নিচে আলোচনা করা হয়েছে)।
 
 ### What are the performance benefits of gRPC over REST?
 
@@ -123,6 +187,8 @@ graph LR
 
 ```protobuf
 // Example: gRPC service definition (.proto file)
+syntax = "proto3";
+
 service OrderService {
   rpc GetOrder (OrderRequest) returns (OrderResponse);
   rpc StreamOrderUpdates (OrderRequest) returns (stream OrderStatus);
@@ -135,7 +201,12 @@ message OrderRequest {
 message OrderResponse {
   string order_id = 1;
   string status = 2;
-  double total_amount = 3;
+  int64 total_amount_minor = 3; // money in minor units (e.g. paisa/cents), never double
+}
+
+message OrderStatus {
+  string order_id = 1;
+  string status = 2;
 }
 ```
 
@@ -143,7 +214,7 @@ message OrderResponse {
 
 ### What is the n+1 query problem in GraphQL and how is it solved?
 
-**N+1 query problem** তখন হয়, যখন একটা GraphQL query-তে একটা list এর প্রতিটা item এর জন্য আলাদা আলাদা database query চালানো হয়। উদাহরণ: ১টা query দিয়ে সব `posts` আনার পর, প্রতিটা post-এর `author` field resolve করতে যদি আলাদা আলাদা query চলে, তাহলে ১০০টা post-এর জন্য ১০০টা extra query চলবে (মোট ১০১টা query — তাই নাম "N+1")।
+**N+1 query problem** তখন হয়, যখন একটা GraphQL query-তে একটা list এর প্রতিটা item এর জন্য আলাদা আলাদা database query চালানো হয়। উদাহরণ: 1টা query দিয়ে সব `posts` আনার পর, প্রতিটা post-এর `author` field resolve করতে যদি আলাদা আলাদা query চলে, তাহলে 100টা post-এর জন্য 100টা extra query চলবে (মোট 101টা query — তাই নাম "N+1")।
 
 ```mermaid
 graph TD
@@ -162,18 +233,24 @@ graph TD
 // Example: DataLoader batching in a GraphQL resolver (Node.js)
 const DataLoader = require('dataloader');
 
-const authorLoader = new DataLoader(async (authorIds) => {
-  const authors = await db.query(
-    'SELECT * FROM authors WHERE id = ANY($1)',
-    [authorIds]
-  );
-  // must return results in the same order as authorIds
-  return authorIds.map((id) => authors.find((a) => a.id === id));
-});
+// create a NEW loader per request (in the GraphQL context), so its cache
+// is never shared across requests/users
+function createContext() {
+  return {
+    authorLoader: new DataLoader(async (authorIds) => {
+      const { rows: authors } = await db.query(
+        'SELECT * FROM authors WHERE id = ANY($1)',
+        [authorIds]
+      );
+      // must return results in the same order as authorIds (null if not found)
+      return authorIds.map((id) => authors.find((a) => a.id === id) ?? null);
+    }),
+  };
+}
 
 const resolvers = {
   Post: {
-    author: (post) => authorLoader.load(post.authorId), // batched automatically
+    author: (post, args, ctx) => ctx.authorLoader.load(post.authorId), // batched automatically
   },
 };
 ```
@@ -241,8 +318,8 @@ Real-time feed-এ (যেমন social media timeline, notification feed) ক�
 
 ### How do you handle page size limits in a public API?
 
-- **Default page size** নির্ধারণ করা (যেমন client `limit` না দিলে default ২০টা item দেওয়া)।
-- **Maximum page size cap** বসানো (যেমন client `limit=10000` চাইলেও server সর্বোচ্চ ১০০টা দেবে) — এটা abuse বা accidental overload প্রতিরোধ করে।
+- **Default page size** নির্ধারণ করা (যেমন client `limit` না দিলে default 20টা item দেওয়া)।
+- **Maximum page size cap** বসানো (যেমন client `limit=10000` চাইলেও server সর্বোচ্চ 100টা দেবে) — এটা abuse বা accidental overload প্রতিরোধ করে।
 - Invalid বা out-of-range limit দিলে proper error response দেওয়া (400 Bad Request) অথবা silently clamp করে max limit-এ নিয়ে আসা (যেটা বেশি user-friendly)।
 - Documentation-এ স্পষ্ট করে limit বলে দেওয়া, যাতে client প্রত্যাশিতভাবে integrate করতে পারে।
 
@@ -252,8 +329,10 @@ function getPageSize(requestedLimit) {
   const DEFAULT_LIMIT = 20;
   const MAX_LIMIT = 100;
 
-  if (!requestedLimit) return DEFAULT_LIMIT;
-  return Math.min(parseInt(requestedLimit, 10), MAX_LIMIT);
+  if (requestedLimit === undefined || requestedLimit === null || requestedLimit === '') return DEFAULT_LIMIT;
+  const limit = parseInt(requestedLimit, 10);
+  if (!Number.isInteger(limit) || limit < 1) return DEFAULT_LIMIT; // invalid/NaN/0/negative (অথবা 400 Bad Request)
+  return Math.min(limit, MAX_LIMIT);
 }
 ```
 
@@ -266,14 +345,14 @@ function getPageSize(requestedLimit) {
 - **Abuse/DoS প্রতিরোধ** করতে — কোনো client (ইচ্ছাকৃত বা bug-এর কারণে) অতিরিক্ত request পাঠিয়ে server overload করতে না পারে।
 - **Fair usage** নিশ্চিত করতে — একজন client-এর ভারী ব্যবহারের কারণে অন্য client-রা যেন সমস্যায় না পড়ে।
 - **Cost control** — বিশেষ করে যেসব API downstream paid service (SMS, email, third-party API) call করে।
-- **SLA/tiered plan enforce করতে** — যেমন free tier ১০০ request/hour, paid tier ১০,০০০ request/hour।
+- **SLA/tiered plan enforce করতে** — যেমন free tier 100 request/hour, paid tier 10,000 request/hour।
 
 ### What algorithms are used for rate limiting?
 
 - **Fixed Window Counter**: একটা নির্দিষ্ট সময়ের window (যেমন প্রতি মিনিট) এ একটা counter রাখা হয়, limit পার হলে reject। সহজ কিন্তু window boundary-তে burst সমস্যা হতে পারে (যেমন window শেষের দিকে আর নতুন window শুরুতে পরপর অনেক request গেলে দ্বিগুণ traffic যেতে পারে)।
 - **Sliding Window Log**: প্রতিটা request-এর timestamp রাখা হয়, প্রতিবার নতুন request এলে গত window-এর মধ্যে কতগুলো request হয়েছে গণনা করা হয়। খুব accurate কিন্তু memory-heavy (প্রতিটা request store করতে হয়)।
 - **Sliding Window Counter**: Fixed window আর sliding log-এর মাঝামাঝি — আগের ও বর্তমান window-এর counter দিয়ে weighted average calculate করা হয়, accuracy আর efficiency-এর মধ্যে ভালো balance দেয়।
-- **Token Bucket**: একটা "bucket"-এ নির্দিষ্ট হারে token যোগ হতে থাকে (যেমন প্রতি সেকেন্ডে ১টা), প্রতিটা request একটা token consume করে। Bucket খালি হলে request reject হয়। এটা burst traffic কিছুটা allow করে (bucket ভর্তি থাকলে), কিন্তু sustained rate নিয়ন্ত্রণে রাখে।
+- **Token Bucket**: একটা "bucket"-এ নির্দিষ্ট হারে token যোগ হতে থাকে (যেমন প্রতি সেকেন্ডে 1টা), প্রতিটা request একটা token consume করে। Bucket খালি হলে request reject হয়। এটা burst traffic কিছুটা allow করে (bucket ভর্তি থাকলে), কিন্তু sustained rate নিয়ন্ত্রণে রাখে।
 - **Leaky Bucket**: Request একটা queue-তে জমা হয়, আর একটা fixed rate-এ process হয় (leak করে) — এটা output rate কে সবসময় smooth/constant রাখে, burst allow করে না।
 
 ```mermaid
@@ -321,18 +400,23 @@ class TokenBucket {
 Single server হলে in-memory counter দিয়েই rate limiting করা যায়, কিন্তু distributed system-এ (একাধিক API server instance) সব instance-কে একই limit মেনে চলতে হয়, তাই:
 
 - **Centralized store (Redis)** ব্যবহার করা — সব server instance একই Redis instance-এ counter/token রাখে ও update করে, তাই client-এর প্রকৃত global rate track হয়।
-- **Atomic operations**: Race condition এড়াতে Redis-এর `INCR`, বা Lua script দিয়ে atomic increment+check করা।
+- **Atomic operations**: Race condition এড়াতে Redis-এর `INCR`, বা Lua script দিয়ে atomic increment+check করা (`INCR` আর `EXPIRE` আলাদা command হলে মাঝখানে crash হলে key কখনো expire হয় না — তাই `INCR` + `EXPIRE` একসাথে Lua script-এ চালানো, বা `INCR`-এর পর `EXPIRE key 60 NX` (Redis 7+) দেওয়া; আলাদা `SET ... NX` তারপর `INCR`-ও atomic না — মাঝখানে key expire হলে `INCR` TTL ছাড়া key বানায়)।
 - **Sliding window with Redis sorted sets**: প্রতিটা request timestamp Redis sorted set-এ রাখা, পুরনো entry বাদ দেওয়া, বর্তমান count check করা।
 
 ```javascript
 // Example: distributed rate limiting using Redis
 async function isAllowed(userId, limit = 100, windowSeconds = 60) {
   const key = `rate_limit:${userId}`;
-  const current = await redis.incr(key);
-
-  if (current === 1) {
-    await redis.expire(key, windowSeconds); // set TTL only on first request in window
-  }
+  // INCR + EXPIRE run atomically inside one Lua script
+  // (separate commands are not atomic: a crash or expiry in between leaves a key without TTL)
+  const script = `
+    local current = redis.call('INCR', KEYS[1])
+    if redis.call('TTL', KEYS[1]) == -1 then
+      redis.call('EXPIRE', KEYS[1], ARGV[1])
+    end
+    return current
+  `;
+  const current = await redis.eval(script, 1, key, windowSeconds);
 
   return current <= limit;
 }
@@ -353,7 +437,7 @@ graph TD
 
 Standard practice হলো response-এ নির্দিষ্ট HTTP header দিয়ে rate limit status জানানো:
 
-```
+```text
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 42
 X-RateLimit-Reset: 1735300000
@@ -365,7 +449,7 @@ X-RateLimit-Reset: 1735300000
 
 Limit exceed হলে সঠিক status code আর header পাঠানো:
 
-```
+```text
 HTTP/1.1 429 Too Many Requests
 Retry-After: 30
 ```
@@ -419,36 +503,63 @@ sequenceDiagram
 
 ```javascript
 // Example: idempotency key handling in an Express.js endpoint
-app.post('/payments', async (req, res) => {
+const crypto = require('crypto');
+
+app.post('/payments', async (req, res, next) => {
   const idempotencyKey = req.headers['idempotency-key'];
 
   if (!idempotencyKey) {
     return res.status(400).json({ error: 'Idempotency-Key header is required' });
   }
 
-  const existing = await db.query(
-    'SELECT response_body, status_code FROM idempotency_keys WHERE key = $1',
-    [idempotencyKey]
+  const requestHash = crypto.createHash('sha256').update(JSON.stringify(req.body)).digest('hex');
+
+  // step 1: claim the key in its own short, auto-committed statement
+  // "key" is the PRIMARY KEY, so only one concurrent request can insert it;
+  // the committed PROCESSING row is visible to duplicates immediately
+  const claimed = await db.query(
+    `INSERT INTO idempotency_keys (key, status, request_hash) VALUES ($1, 'PROCESSING', $2)
+     ON CONFLICT (key) DO NOTHING`,
+    [idempotencyKey, requestHash]
   );
 
-  if (existing.rowCount > 0) {
-    // return the same response as before, without re-processing the payment
+  if (claimed.rowCount === 0) {
+    const existing = await db.query(
+      'SELECT status, request_hash, response_body, status_code FROM idempotency_keys WHERE key = $1',
+      [idempotencyKey]
+    );
     const cached = existing.rows[0];
+    if (cached.request_hash !== requestHash) {
+      return res.status(422).json({ error: 'Idempotency-Key reused with a different request body' });
+    }
+    if (cached.status === 'PROCESSING') {
+      return res.status(409).json({ error: 'Request with this key is still in progress' });
+    }
+    // return the same response as before, without re-processing the payment
     return res.status(cached.status_code).json(JSON.parse(cached.response_body));
   }
 
-  const payment = await processPayment(req.body);
+  try {
+    // step 2: call the provider outside any DB transaction (provider also gets the key)
+    const payment = await processPayment(req.body, idempotencyKey);
 
-  await db.query(
-    'INSERT INTO idempotency_keys (key, response_body, status_code) VALUES ($1, $2, $3)',
-    [idempotencyKey, JSON.stringify(payment), 201]
-  );
+    // step 3: store the result
+    await db.query(
+      `UPDATE idempotency_keys SET status = 'COMPLETED', response_body = $2, status_code = $3
+       WHERE key = $1`,
+      [idempotencyKey, JSON.stringify(payment), 201]
+    );
 
-  res.status(201).json(payment);
+    res.status(201).json(payment);
+  } catch (err) {
+    // release the claim so the client can retry with the same key
+    await db.query('DELETE FROM idempotency_keys WHERE key = $1 AND status = $2', [idempotencyKey, 'PROCESSING']);
+    next(err);
+  }
 });
 ```
 
-গুরুত্বপূর্ণ বিষয়: idempotency key-কে একটা reasonable time (যেমন ২৪ ঘণ্টা) পর্যন্ত store রাখা হয়, তারপর expire করে দেওয়া হয় (storage বাঁচানোর জন্য), আর payment processing + key storage একই database transaction-এ atomic ভাবে করা হয় যাতে race condition এ duplicate না হয়।
+গুরুত্বপূর্ণ বিষয়: idempotency key-কে একটা reasonable time (যেমন 24 ঘণ্টা) পর্যন্ত store রাখা হয়, তারপর expire করে দেওয়া হয় (storage বাঁচানোর জন্য), আর key-এর PRIMARY KEY constraint-এ atomic claim (নিজস্ব ছোট transaction-এ commit) হয় যাতে race condition এ duplicate না হয় — duplicate request তখন PROCESSING দেখে 409 পায়, আর একই key ভিন্ন body নিয়ে এলে 422; provider call চলাকালীন DB transaction খোলা রাখা হয় না।
 
 ---
 
@@ -474,18 +585,18 @@ graph TD
     P & H & A --> Handler[Route to v2 handler]
 ```
 
-বাস্তবে বেশিরভাগ public API (Stripe, GitHub, Twitter) **URI path versioning** বা **date-based versioning** (যেমন Stripe এর `Stripe-Version: 2023-10-16` header) ব্যবহার করে, কারণ এটা সহজে বোঝা যায় ও debug করা যায়।
+বাস্তবে বেশিরভাগ public API (Stripe, GitHub, Twitter) **URI path versioning** বা **date-based versioning** (যেমন Stripe এর `Stripe-Version: 2023-10-16` header, GitHub REST API-এর `X-GitHub-Api-Version: 2022-11-28` header — GitHub URI path-এ version রাখে না) ব্যবহার করে, কারণ এটা সহজে বোঝা যায় ও debug করা যায়।
 
 ### How long should you maintain backward compatibility in a versioned API?
 
 এটা নির্ভর করে API-এর user base ও business context-এর উপর, তবে সাধারণ best practice:
 
-- **Deprecation notice আগে থেকে দেওয়া**: নতুন version release করার সাথে সাথেই পুরনো version-এর জন্য একটা নির্দিষ্ট **sunset date** ঘোষণা করা (সাধারণত ৬ মাস থেকে ২ বছর, business-এর গুরুত্ব অনুযায়ী)।
-- **Deprecation header পাঠানো**: Response-এ `Deprecation` আর `Sunset` header যোগ করা, যাতে client automated ভাবে বুঝতে পারে।
+- **Deprecation notice আগে থেকে দেওয়া**: নতুন version release করার সাথে সাথেই পুরনো version-এর জন্য একটা নির্দিষ্ট **sunset date** ঘোষণা করা (সাধারণত 6 মাস থেকে 2 বছর, business-এর গুরুত্ব অনুযায়ী)।
+- **Deprecation header পাঠানো**: Response-এ `Deprecation` আর `Sunset` header যোগ করা, যাতে client automated ভাবে বুঝতে পারে (RFC 9745 অনুযায়ী `Deprecation`-এর value হলো `@` + Unix timestamp — কবে থেকে deprecated; পুরনো draft-এ `true` লেখা হতো। `Sunset` (RFC 8594) HTTP-date format-এ বলে কবে বন্ধ হবে)।
 
-```
-Deprecation: true
-Sunset: Sat, 31 Dec 2026 23:59:59 GMT
+```text
+Deprecation: @1767225599
+Sunset: Thu, 31 Dec 2026 23:59:59 GMT
 Link: <https://api.example.com/docs/migration-v2>; rel="deprecation"
 ```
 
@@ -537,11 +648,15 @@ graph TD
 - **Centralized authentication**: Client প্রতিটা request-এ token (JWT, OAuth2 access token) পাঠায়, gateway সেটা validate করে — backend service-গুলোকে আলাদা করে auth logic implement করতে হয় না।
 - **Token validation**: JWT হলে signature verify করা (public key দিয়ে), অথবা opaque token হলে auth server-কে call করে validate করা (introspection endpoint)।
 - **Authorization enforcement**: Token থেকে extract করা role/scope অনুযায়ী gateway ঠিক করে client নির্দিষ্ট endpoint access করতে পারবে কিনা, প্রয়োজনে backend-এ request forward করার আগেই reject করে দেয় (403 Forbidden)।
-- **Context propagation**: Validate করা user identity/claims backend service-এ header হিসেবে forward করা (যেমন `X-User-Id`, `X-User-Roles`), যাতে backend আলাদা করে token আবার validate না করেই trust করে ব্যবহার করতে পারে।
+- **Context propagation**: Validate করা user identity/claims backend service-এ header হিসেবে forward করা (যেমন `X-User-Id`, `X-User-Roles`), যাতে backend আলাদা করে token আবার validate না করেই trust করে ব্যবহার করতে পারে। তবে gateway-কে অবশ্যই client-এর পাঠানো যেকোনো `X-User-*` header আগে মুছে (strip করে) ফেলতে হবে, নইলে client নিজেই fake `X-User-Id` পাঠিয়ে অন্যের identity নিতে পারবে; আর backend যেন শুধু gateway থেকেই traffic নেয় (network policy/mTLS)।
 
 ```javascript
 // Example: API Gateway middleware for JWT authentication
 async function authenticate(req, res, next) {
+  // never trust identity headers sent by the client
+  delete req.headers['x-user-id'];
+  delete req.headers['x-user-roles'];
+
   const token = req.headers.authorization?.replace('Bearer ', '');
 
   if (!token) {
@@ -551,7 +666,7 @@ async function authenticate(req, res, next) {
   try {
     const decoded = jwt.verify(token, PUBLIC_KEY, { algorithms: ['RS256'] });
     req.headers['x-user-id'] = decoded.sub;
-    req.headers['x-user-roles'] = decoded.roles.join(',');
+    req.headers['x-user-roles'] = (decoded.roles || []).join(',');
     next(); // forward to backend service
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired token' });

@@ -18,7 +18,7 @@ flowchart TB
 
 ### What is the role of the IEEE and IETF in defining protocols?
 - **IETF (Internet Engineering Task Force):** এটি ইন্টারনেটের বিভিন্ন সফটওয়্যার এবং প্রটোকলের মান উন্নয়ন করে। যেমন: TCP/IP, HTTP, DNS প্রোটোকলের স্ট্যান্ডার্ড এবং RFC (Request for Comments) তারাই মেনটেইন করে।
-- **IEEE (Institute of Electrical and Electronics Engineers):** এরা মূলত হার্ডওয়্যার এবং ফিজিক্যাল লেয়ারের protocol এবং স্ট্যান্ডার্ড সেট করে। যেমন: Wi-Fi এর স্ট্যান্ডার্ড (IEEE 802.11) বা ইথারনেটের (Ethernet) স্ট্যান্ডার্ড।
+- **IEEE (Institute of Electrical and Electronics Engineers):** এরা মূলত হার্ডওয়্যার, ফিজিক্যাল লেয়ার (PHY) এবং data link-এর MAC sublayer-এর protocol এবং স্ট্যান্ডার্ড সেট করে। যেমন: Wi-Fi এর স্ট্যান্ডার্ড (IEEE 802.11) বা ইথারনেটের (Ethernet) স্ট্যান্ডার্ড।
 
 ### How do proprietary protocols differ from open standards?
 - **Proprietary Protocols:** এগুলো কোনো নির্দিষ্ট প্রতিষ্ঠান বা কোম্পানির তৈরি করা ব্যক্তিগত protocol, যা শুধু তাদের তৈরি হার্ডওয়্যার বা সফটওয়্যারেই কাজ করে (যেমন: Apple এর AirPlay বা Microsoft-এর RDP)।
@@ -172,6 +172,35 @@ File download বা security-তে ব্যবহৃত হয়।
 
 **Exam trap:** CRC-তে data-র শেষে (generator bit − 1) সংখ্যক 0 যোগ হয়, generator-এর সমান সংখ্যক নয়। Single parity 2-bit error ধরতে পারে না, কিন্তু 3-bit error ধরে। Fast retransmit-এর trigger 3টি duplicate ACK।
 
+### How is the Internet checksum (IP/TCP/UDP) calculated?
+
+IPv4 header, TCP ও UDP যে checksum ব্যবহার করে তা হলো **16-bit one's-complement sum**। উপরের সাধারণ addition-এর চেয়ে নিয়ম একটু আলাদা:
+
+1. Data-কে 16-bit word-এ ভাগ করুন (checksum field শুরুতে 0 ধরা হয়)।
+2. সব word যোগ করুন; 16 bit ছাড়িয়ে carry হলে সেই carry আবার নিচের দিকে যোগ করুন (**wrap-around / end-around carry**)।
+3. ফলাফলের **one's complement** (সব bit উল্টানো) = checksum।
+4. Receiver checksum-সহ সব word একইভাবে যোগ করে; ফল **0xFFFF** (সব 1) হলে no error। Complement নিলে 0 হয়।
+
+```text
+Words: 0x8A3F, 0x7C12, 0xF0F0, 0x1234
+
+  0x8A3F + 0x7C12 = 0x10651 → carry 1 wrap → 0x0651 + 1 = 0x0652
+  0x0652 + 0xF0F0 = 0xF742
+  0xF742 + 0x1234 = 0x10976 → carry 1 wrap → 0x0976 + 1 = 0x0977
+
+Sum      = 0x0977 = 0000 1001 0111 0111
+Checksum = ~Sum   = 1111 0110 1000 1000 = 0xF688
+
+Receiver: 0x8A3F + 0x7C12 + 0xF0F0 + 0x1234 + 0xF688
+        = 0x0977 + 0xF688 = 0xFFFF → সব 1 → no error ✅
+```
+
+- **কী ধরে:** যেকোনো single-bit error এবং বেশিরভাগ ছোট burst error।
+- **কী ধরে না:** 16-bit word-গুলোর ক্রম বদলে গেলে (যোগফল একই থাকে, যেমন উপরের word-গুলো উল্টো ক্রমে যোগ করলেও 0x0977), অথবা একটি word-এ +x আর অন্যটিতে −x error হলে। এজন্য link layer-এ (Ethernet) বেশি শক্তিশালী **CRC** ব্যবহার হয়।
+- **Coverage:** IPv4 header checksum শুধু **header** cover করে (data নয়) এবং প্রতিটি router-এ TTL কমার পর আবার হিসাব হয়। TCP ও UDP checksum **pseudo-header** (source IP, destination IP, protocol, length) + header + data cover করে।
+
+**Exam trap:** Internet checksum = one's-complement sum-এর complement, CRC নয়; carry ফেলে না দিয়ে wrap-around করে যোগ করতে হয়। Receiver-এ সব word + checksum = 0xFFFF হলে ঠিক। IPv4 checksum শুধু header-এর, TCP/UDP checksum pseudo-header সহ; IPv6 header-এ checksum নেই।
+
 ---
 
 ## 10. What are the key protocols: HTTP, HTTPS, FTP, and SMTP?
@@ -189,7 +218,7 @@ File download বা security-তে ব্যবহৃত হয়।
 
 ### Why is SMTP usually not used for real-time chat? Which protocol is better suited for that?
 - **SMTP রিয়েল-টাইম নয়:** SMTP ডিজাইন করা হয়েছে ইমেইল পাঠানোর জন্য এবং এটি স্টোর-অ্যান্ড-ফরওয়ার্ড (Store-and-forward) মডেলে চলে। সার্ভার মেসেজ রিসিভ করে স্টোর করে, এরপর প্রাপকের সার্ভারে পাঠায়। এভাবে কয়েক ধাপে পার হতে বেশ কিছু সময় (কয়েক সেকেন্ড বা কয়েক মিনিট) লেগে যায়, যা রিয়েল-টাইম চ্যাটের জন্য মোটেও উপযুক্ত নয়।
-- **উপযুক্ত protocol:** রিয়েল টাইমে ইনস্ট্যান্ট মেসেজিং এর জন্য **WebSocket, XMPP, বা MQTT** অনেক ভালো protocol, কারণ এগুলো সার্বক্ষণিক লাইভ কানেকশন তৈরি করে রাখে এবং সার্ভার থেকে কোনো ডিলে ছাড়াই ক্লায়েন্টকে পিন বা পুশ (Push) করতে পারে।
+- **উপযুক্ত protocol:** রিয়েল টাইমে ইনস্ট্যান্ট মেসেজিং এর জন্য **WebSocket, XMPP, বা MQTT** অনেক ভালো protocol, কারণ এগুলো সার্বক্ষণিক লাইভ কানেকশন তৈরি করে রাখে এবং সার্ভার থেকে কোনো ডিলে ছাড়াই ক্লায়েন্টকে পুশ (Push) করতে পারে।
 
 **Exam trap:** SMTP শুধু mail পাঠায় (push); mailbox থেকে পড়তে লাগে POP3/IMAP। SFTP হলো SSH-ভিত্তিক আলাদা protocol, FTPS হলো TLS যুক্ত FTP। FTP-র control port 21, active mode-এ data port 20।
 
@@ -230,7 +259,7 @@ TLS Handshake হলো Client ও Server-এর মধ্যে একটা **
 1. **ClientHello:** Browser প্রথমে Server-কে একটা message পাঠায়, যেখানে থাকে তার সাপোর্টেড TLS version, cipher suites এবং একটা random number।
 2. **ServerHello:** Server reply করে এবং জানায় কোন TLS version ও cipher suite ব্যবহৃত হবে, সাথে Server-এর নিজের random number।
 3. **Certificate পাঠানো:** Server তার SSL/TLS Certificate (Public Key, CA signature, expiry date) পাঠায়।
-4. **Certificate Verify:** Browser নিজে CA-র Public Key দিয়ে signature যাচাই করে।
+4. **Certificate validation ও CertificateVerify:** Browser CA-র Public Key দিয়ে certificate chain-এর signature, hostname ও expiry যাচাই করে (certificate validation)। এর সাথে Server একটি **CertificateVerify** message পাঠায়, যেখানে সে নিজের private key দিয়ে handshake transcript sign করে প্রমাণ করে যে certificate-এর private key তার কাছেই আছে (TLS 1.3-এ এটি উপরের diagram-এর মতো encrypted অবস্থায় যায়)।
 5. **Key Exchange:** আধুনিক TLS (TLS 1.3 ও ECDHE-ভিত্তিক TLS 1.2)-এ Client ও Server ephemeral **(EC)DHE** key share বিনিময় করে একটি shared secret তৈরি করে। পুরোনো TLS 1.2 RSA key exchange-এ Client একটা "pre-master secret" Server-এর Public Key দিয়ে encrypt করে পাঠাত; এতে forward secrecy নেই, তাই TLS 1.3-এ এটি বাদ দেওয়া হয়েছে।
 6. **Session Key তৈরি:** Client ও Server উভয়েই নিজ নিজ random number ও shared secret (বা pre-master secret) দিয়ে একটাই "Symmetric Session Key" তৈরি করে।
 7. **Finished Message:** উভয় পক্ষ নতুন Session Key দিয়ে encrypt করে message পাঠায়।
@@ -249,7 +278,7 @@ TLS Handshake হলো Client ও Server-এর মধ্যে একটা **
 ## 12. What are protocol stacks, handshakes, and encryption?
 - **Protocol Stack:** এটি হলো প্রোটোকলগুলোর একটি স্তরবিন্যাস (যেমন OSI বা TCP/IP মডেল)। এখানে নিচের স্তরের protocol ওপরের স্তরের প্রোটোকলকে সার্ভিস বা সেবা দেয়।
 - **Handshakes:** কোনো কানেকশন স্টাবলিশ করার আগে দুটি ডিভাইস যখন নিজেদের মধ্যে কিছু নিয়ম এবং কনফিগারেশন সেট করার জন্য প্রাথমিক মেসেজ বিনিময় করে, তাকে হ্যান্ডশেক বলে (যেমন TCP 3-way handshake)।
-- **Encryption:** data-কে এমন একটি অগাধ বা দুর্বোধ্য ফরম্যাটে পরিবর্তন করা, যা শুধুমাত্র অনুমোদিত রিসিভার ছাড়া আর কেউ পড়তে পারে না।
+- **Encryption:** data-কে এমন একটি দুর্বোধ্য ফরম্যাটে পরিবর্তন করা, যা শুধুমাত্র অনুমোদিত রিসিভার ছাড়া আর কেউ পড়তে পারে না।
 
 ### How does the TCP/IP stack map to the OSI model?
 OSI মডেলের 7টি লেয়ারের বিপরীতে বাস্তব জীবনে ব্যবহৃত হওয়া TCP/IP মডেলে 4টি লেয়ার থাকে:
@@ -339,7 +368,7 @@ Mnemonic (7 → 1): **All People Seem To Need Data Processing**।
 ### What challenges arise when migrating a backend system from IPv4 to IPv6?
 ব্যাকএন্ড সিস্টেমে আইপি মাইগ্রেশনের ক্ষেত্রে কিছু জটিলতা তৈরি হয়:
 - **কমপ্যাটিবিলিটি:** সব নেটওয়ার্ক বা ডিভাইস এখনো IPv6 সাপোর্ট করে না। তাই "Dual Stack" ইমপ্লিমেন্ট করতে হয় (দুটি আইপিই একসাথে রান করানো)।
-- **Database স্টোরেজ:** অনেক লেগাসি সিস্টেমে আইপি অ্যাড্রেস সংরক্ষণের জন্য ডাটাবেসের ফিল্ড `VARCHAR(15)` রাখা হত (IPv4 এর জন্য)। কিন্তু IPv6 এর জন্য সাধারণত `VARCHAR(45)` রাখা হয় (পূর্ণ IPv6 39 character, তবে IPv4-mapped form `::ffff:255.255.255.255` 45 character), অথবা binary `VARBINARY(16)`।
+- **Database স্টোরেজ:** অনেক লেগাসি সিস্টেমে আইপি অ্যাড্রেস সংরক্ষণের জন্য ডাটাবেসের ফিল্ড `VARCHAR(15)` রাখা হত (IPv4 এর জন্য)। কিন্তু IPv6 এর জন্য সাধারণত `VARCHAR(45)` রাখা হয় (পূর্ণ IPv6 39 character; IPv4-mapped form `::ffff:255.255.255.255` নিজে 22 character, কিন্তু পুরো expanded রূপ `0000:0000:0000:0000:0000:ffff:255.255.255.255` 45 character, তাই সর্বোচ্চ 45), অথবা binary `VARBINARY(16)`।
 - **IP Parsing Logic:** আইপি পার্সিং বা IP থেকে ইউজারের লোকেশন ট্র্যাকিং এর জন্য ব্যবহৃত থার্ড-পার্টি লাইব্রেরিগুলো যদি IPv6 এর জন্য আপডেট না করা থাকে তবে বাগ হতে পারে।
 
 **Exam trap:** IPv6 header 40 byte fixed, IPv4 minimum 20 byte। IPv6-এ broadcast নেই এবং header checksum নেই। `::` একবারের বেশি ব্যবহার করা যায় না। IPv6-এ router fragment করে না।
@@ -399,8 +428,8 @@ flowchart LR
 
 ### What is Protocol Buffers (protobuf) and why does gRPC use it?
 **Protocol Buffers (বা Protobuf)** হলো data সিরিয়ালাইজ করার একটি মেকানিজম বা ডাটা ফরম্যাট।
-- JSON এর মতো এতে ব্র্যাকেট বা কমার মতো মানুষের পড়ার উপযোগী ক্যারেক্টার থাকে না। এটি data-কে কমপ্লেসড বাইনারি (0 এবং 1) ফর্মেটে রূপান্তর করে।
-- এর কারণে data-র সাইজ অনেক ছোট হয়ে যায় এবং নেটওয়ার্কে দ্রুত পার হতে পারে। data-র সাইজ ছোট হওয়ায় CPU-এর পার্সিং ল্যাটেন্সিও কমে যায়, যা gRPC কে এত দ্রুত করে তোলে।
+- JSON এর মতো এতে ব্র্যাকেট বা কমার মতো মানুষের পড়ার উপযোগী ক্যারেক্টার থাকে না। এটি data-কে কমপ্যাক্ট বাইনারি (0 এবং 1) ফর্মেটে রূপান্তর করে।
+- এর কারণে data-র সাইজ অনেক ছোট হয়ে যায় এবং নেটওয়ার্কে দ্রুত পার হতে পারে। এছাড়া text (JSON) পার্স করার বদলে সরাসরি binary decode হয় বলে CPU-এর পার্সিং ল্যাটেন্সিও কমে যায়, যা gRPC কে এত দ্রুত করে তোলে।
 
 ### What are the four types of gRPC communication?
 gRPC চারটি ভিন্ন ধরণের মেসেজিং মেকানিজম সাপোর্ট করে:

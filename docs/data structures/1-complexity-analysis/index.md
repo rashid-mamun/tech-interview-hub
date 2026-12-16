@@ -3,9 +3,7 @@ sidebar_position: 1
 title: 'Complexity Analysis'
 ---
 
-
 ## 1. What is Big-O notation and why is it important?
-
 
 Big-O notation হলো একটি mathematical notation যা কোনো algorithm এর **time complexity** বা **space complexity** কে input size (সাধারণত `n` দিয়ে denote করা হয়) এর function হিসেবে প্রকাশ করে। এটা মূলত algorithm এর **growth rate** measure করে — অর্থাৎ input size বাড়লে execution time বা memory usage কতটা বাড়বে সেটা বোঝায়।
 
@@ -43,18 +41,17 @@ O(n!)
 slowest
 ```
 
-
 ### What is the difference between Big-O, Big-Theta (Θ), and Big-Omega (Ω)?
 
 এই তিনটি notation আসলে algorithm এর complexity এর **different bounds** বোঝায়:
 
-- **Big-O (O)** — এটা **upper bound** নির্দেশ করে। মানে algorithm সর্বোচ্চ কতটা সময় নিতে পারে (worst-case)। উদাহরণ: `O(n²)` মানে algorithm এর growth rate n² এর বেশি হবে না।
+- **Big-O (O)** — এটা **upper bound** নির্দেশ করে। মানে algorithm এর growth সর্বোচ্চ কতটা হতে পারে (upper limit)। উদাহরণ: `O(n²)` মানে algorithm এর growth rate n² এর বেশি হবে না।
 
-- **Big-Omega (Ω)** — এটা **lower bound** নির্দেশ করে। মানে algorithm সর্বনিম্ন কতটা সময় নেবে (best-case)। উদাহরণ: `Ω(n)` মানে algorithm কমপক্ষে n সময় নেবেই।
+- **Big-Omega (Ω)** — এটা **lower bound** নির্দেশ করে। মানে algorithm এর growth সর্বনিম্ন কতটা হবে (lower limit)। উদাহরণ: `Ω(n)` মানে algorithm কমপক্ষে n সময় নেবেই।
 
-- **Big-Theta (Θ)** — এটা **tight bound**, অর্থাৎ upper এবং lower bound দুটোই একসাথে। যখন কোনো algorithm এর best-case এবং worst-case complexity একই হয়, তখন Θ notation ব্যবহার করা হয়। উদাহরণ: `Θ(n log n)` মানে algorithm এর complexity ঠিক n log n এর কাছাকাছি, কম-বেশি হবে না।
+- **Big-Theta (Θ)** — এটা **tight bound**, অর্থাৎ upper এবং lower bound দুটোই একসাথে। যখন কোনো function এর upper এবং lower bound একই growth rate এর হয়, তখন Θ notation ব্যবহার করা হয়। উদাহরণ: `Θ(n log n)` মানে algorithm এর complexity constant factor পর্যন্ত ঠিক n log n — এর চেয়ে asymptotically বেশিও না, কমও না।
 
-সহজভাবে বললে: **O = worst case, Ω = best case, Θ = average/exact bound (both upper and lower)।**
+সহজভাবে বললে: **O = upper bound, Ω = lower bound, Θ = tight/exact bound (both upper and lower)।**
 
 > **Precision note:** `O`, `Ω`, এবং `Θ` যথাক্রমে asymptotic upper, lower, এবং tight bound; এগুলো নিজেরা worst, best, বা average case বোঝায় না। Best/average/worst হলো কোন input-case analyze করা হচ্ছে, আর notation হলো সেই case-এর growth bound। যেমন linear search-এর worst-case runtime `Θ(n)`, কিন্তু সেটি একই সঙ্গে `O(n²)`-ও—যদিও `O(n²)` tight নয়।
 
@@ -77,7 +74,6 @@ runtime
 যদি upper এবং lower দুটো একই growth rate এ tight হয়,
 তখন সেটাকে Big-Theta বলা হয়।
 ```
-
 
 ### How do you calculate the time complexity of nested loops?
 
@@ -118,7 +114,7 @@ for (int i = 0; i < n; i++) {
     }
 }
 ```
-এখানে total iterations = `1 + 2 + 3 + ... + n = n(n+1)/2`, যা simplify করলে দাঁড়ায় `O(n²)`।
+এখানে total iterations = `0 + 1 + 2 + ... + (n-1) = n(n-1)/2`, যা simplify করলে দাঁড়ায় `O(n²)`।
 
 ```text
 n = 5
@@ -146,7 +142,6 @@ for (int i = 0; i < n; i++) {
 **মূল কথা:** নেস্টেড লুপে প্রতিটি লেভেলের iteration count বের করে সেগুলো multiply করলেই মূল complexity পাওয়া যায়।
 
 > **Precision note:** শুধু independent loop bound হলে iteration count সরাসরি multiply করা যায়। Inner bound যদি outer variable-এর উপর নির্ভর করে, তাহলে summation দিয়ে মোট iteration হিসাব করতে হয়—যেমন triangular loop-এ `Σi = n(n-1)/2`।
-
 
 ### What is amortized time complexity, and can you give an example?
 
@@ -179,6 +174,49 @@ n pushes এর total cost O(n),
 so per push amortized O(1)
 ```
 
+### Formal definition: O, Ω, Θ, little-o এবং little-ω (c ও n₀ সহ)
+
+Written exam এ প্রায়ই "definition লিখুন এবং prove করুন" ধরনের প্রশ্ন আসে। সব definition এ `c` হলো positive constant এবং `n₀` হলো একটা threshold, যার পর থেকে inequality সবসময় সত্য থাকে।
+
+| Notation | Formal definition | মানে |
+|---|---|---|
+| `f(n) = O(g(n))` | কিছু `c > 0`, `n₀ ≥ 1` আছে যেন সব `n ≥ n₀` এর জন্য `0 ≤ f(n) ≤ c·g(n)` | upper bound (≤) |
+| `f(n) = Ω(g(n))` | কিছু `c > 0`, `n₀` আছে যেন সব `n ≥ n₀` এর জন্য `f(n) ≥ c·g(n) ≥ 0` | lower bound (≥) |
+| `f(n) = Θ(g(n))` | কিছু `c₁, c₂ > 0`, `n₀` আছে যেন `c₁·g(n) ≤ f(n) ≤ c₂·g(n)` | tight bound (=) |
+| `f(n) = o(g(n))` | **প্রতিটি** `c > 0` এর জন্য একটা `n₀` আছে যেন সব `n ≥ n₀` এর জন্য `f(n) < c·g(n)`; অর্থাৎ `lim f(n)/g(n) = 0` | strictly smaller (`<`) |
+| `f(n) = ω(g(n))` | **প্রতিটি** `c > 0` এর জন্য একটা `n₀` আছে যেন সব `n ≥ n₀` এর জন্য `f(n) > c·g(n)`; অর্থাৎ `lim f(n)/g(n) = ∞` | strictly larger (>) |
+
+- `Θ(g)` = `O(g)` এবং `Ω(g)` দুটোই একসাথে সত্য।
+- Big-O তে "কিছু একটা c" যথেষ্ট; little-o তে "সব c" এর জন্য সত্য হতে হবে, তাই little-o কখনো tight হয় না।
+- Limit shortcut: `lim f/g` = 0 হলে `o`, finite positive constant হলে `Θ`, ∞ হলে `ω`।
+
+**Worked proof: `3n² + 2n = O(n²)` এবং `Θ(n²)`**
+
+```text
+Upper bound:
+n ≥ 1 হলে 2n ≤ 2n², তাই
+3n² + 2n ≤ 3n² + 2n² = 5n²
+=> c = 5, n₀ = 1 নিলে f(n) ≤ 5·n²   => f(n) = O(n²)
+
+Lower bound:
+n ≥ 1 হলে 2n ≥ 0, তাই
+3n² + 2n ≥ 3n²
+=> c₁ = 3, n₀ = 1                    => f(n) = Ω(n²)
+
+দুটো মিলিয়ে: 3n² ≤ 3n² + 2n ≤ 5n² (n ≥ 1)  => f(n) = Θ(n²)
+
+Check:
+n     f(n)=3n²+2n    3n²    5n²
+1          5           3      5
+2         16          12     20
+3         33          27     45
+5         85          75    125
+```
+
+- একই function `o(n³)` (কারণ `lim (3n²+2n)/n³ = 0`), কিন্তু `o(n²)` নয় (limit = 3, zero নয়)।
+- `c` এবং `n₀` unique নয় — যেমন `c = 4, n₀ = 2` নিলেও upper bound proof কাজ করে (`3n²+2n ≤ 4n²` যখন `n ≥ 2`)।
+
+**Exam trap:** `n² = O(n³)` সত্য কিন্তু `Θ(n³)` নয়; `2^(n+1) = O(2ⁿ)` সত্য (`c = 2`), কিন্তু `2^(2n) = 4ⁿ` কখনো `O(2ⁿ)` নয় — exponent এর constant factor বাদ দেওয়া যায় না।
 
 ## 2. What is space complexity, and how is it different from time complexity?
 
@@ -206,7 +244,6 @@ Space: O(n)
 আমরা extra memory use করে time কমালাম।
 ```
 
-
 ### What is the difference between auxiliary space and total space complexity?
 
 - **Total Space Complexity** = Input data store করতে যে space লাগে + Algorithm চালানোর জন্য যে extra space লাগে (দুটোর যোগফল)।
@@ -231,7 +268,6 @@ Merge temp array:
 Total space = input + auxiliary
 Auxiliary space = only extra temp memory
 ```
-
 
 ### How does recursion affect space complexity through the call stack?
 
@@ -269,10 +305,9 @@ top -> factorial(0)
 
 এই কারণে deep recursion এ **stack overflow** হওয়ার ঝুঁকি থাকে, এবং অনেক ক্ষেত্রে **tail recursion optimization** বা iterative approach ব্যবহার করে এই space cost কমানো হয়।
 
-
 ## 3. What is the difference between best-case, average-case, and worst-case complexity?
 
-- **Best-case complexity**: সবচেয়ে favorable input এর জন্য algorithm এর performance। যেমন — array আগে থেকেই sorted থাকলে linear search এ প্রথম element এ target পেয়ে যাওয়া (`O(1)`)।
+- **Best-case complexity**: সবচেয়ে favorable input এর জন্য algorithm এর performance। যেমন — linear search এ প্রথম element এই target পেয়ে যাওয়া (`O(1)`)।
 
 - **Average-case complexity**: সব সম্ভাব্য input এর উপর expected (গড়) performance। এটা calculate করতে সাধারণত **probability distribution** বিবেচনা করতে হয়।
 
@@ -295,7 +330,6 @@ Average case:
 target random position এ থাকলে average প্রায় n/2 checks -> O(n)
 ```
 
-
 ### Why do interviewers usually focus on worst-case complexity?
 
 কয়েকটা কারণে:
@@ -307,7 +341,6 @@ target random position এ থাকলে average প্রায় n/2 checks ->
 3. **Average-case measure করা কঠিন**: Average-case complexity বের করতে input distribution সম্পর্কে assumption লাগে, যেটা বাস্তবে সবসময় accurate নাও হতে পারে। Worst-case এর জন্য এমন assumption লাগে না।
 
 4. **Scalability testing**: Interview এ candidate এর algorithmic thinking এবং edge-case handling capability যাচাই করার জন্যও worst-case analysis ভালো measure।
-
 
 ### Can you give an example where average case differs significantly from worst case (e.g., quicksort)?
 
@@ -352,7 +385,6 @@ total = O(n^2)
 
 (তুলনামূলকভাবে, **Merge Sort** এর best, average, এবং worst — সব ক্ষেত্রেই complexity `O(n log n)`, যেটা এটাকে বেশি predictable করে তোলে, যদিও এর জন্য অতিরিক্ত `O(n)` space লাগে।)
 
-
 ## 4. How do you analyze the time complexity of recursive algorithms?
 
 Recursive algorithm এর complexity analyze করার জন্য সাধারণত একটা **recurrence relation** তৈরি করা হয়, যেটা প্রতিটি recursive call এর cost এবং subproblem এর সংখ্যাকে represent করে। এরপর এই recurrence relation কে solve করে closed-form complexity বের করা হয়। এটা solve করার কয়েকটা common method:
@@ -361,13 +393,12 @@ Recursive algorithm এর complexity analyze করার জন্য সা�
 2. **Substitution Method** — একটা guess করে mathematical induction দিয়ে সেটা verify করা হয়
 3. **Master Theorem** — নির্দিষ্ট ধরনের recurrence এর জন্য direct formula ব্যবহার করা
 
-
 ### What is a recurrence relation?
 
 Recurrence relation হলো একটা equation যা কোনো function কে তার নিজের **smaller input** এর উপর define করে। এটা recursive algorithm এর time complexity কে mathematically express করার একটা way।
 
 উদাহরণ: **Binary Search** এর recurrence relation:
-```
+```text
 T(n) = T(n/2) + O(1)
 ```
 এখানে `T(n/2)` মানে হলো recursive call (input কে অর্ধেক করে), এবং `O(1)` মানে হলো প্রতি call এ constant কাজ (comparison)।
@@ -393,7 +424,7 @@ Total = O(log n)
 ```
 
 আরেকটা উদাহরণ — **Merge Sort**:
-```
+```text
 T(n) = 2T(n/2) + O(n)
 ```
 এখানে `2T(n/2)` মানে দুইটা recursive call (array কে দুইভাগে ভাগ করে), এবং `O(n)` হলো merging এর cost।
@@ -411,13 +442,12 @@ Total levels = log n
 Total cost = n * log n = O(n log n)
 ```
 
-
 ### What is the Master Theorem and when can it be applied?
 
 Master Theorem হলো একটা shortcut formula যা দিয়ে নির্দিষ্ট ধরনের recurrence relation সরাসরি solve করা যায়, recursion tree বা substitution method এ না গিয়ে।
 
 এটা এই form এর recurrence এর জন্য applicable:
-```
+```text
 T(n) = a·T(n/b) + f(n)
 ```
 যেখানে:
@@ -452,7 +482,6 @@ n^(log_b a) = n^(log_2 2) = n
 f(n) = n
 Case 2 -> T(n) = O(n log n)
 ```
-
 
 ### How would you compute the complexity of a recursive Fibonacci function vs. its memoized version?
 
@@ -516,6 +545,59 @@ Space complexity এখানে `O(n)` — memo dictionary store করার �
 | Memoized | `O(n)` | `O(n)` |
 
 এটা দেখায় যে **memoization** (একটা classic **time-space tradeoff** technique) কীভাবে exponential time কে linear time এ নামিয়ে আনতে পারে, সামান্য extra space এর বিনিময়ে।
+
+### Common recurrences এবং Master Theorem এর worked examples
+
+MCQ তে প্রায়ই সরাসরি recurrence দিয়ে complexity জিজ্ঞেস করা হয়। নিচের table টা মুখস্থ রাখলে অনেক সময় বাঁচে:
+
+| Recurrence | Solution | কোথায় দেখা যায় |
+|---|---|---|
+| `T(n) = T(n−1) + 1` | `Θ(n)` | linear recursion, factorial |
+| `T(n) = T(n−1) + n` | `Θ(n²)` (= n(n+1)/2) | selection/insertion sort worst case, quicksort worst case |
+| `T(n) = 2T(n−1) + 1` | `Θ(2ⁿ)` (= 2ⁿ − 1) | Tower of Hanoi |
+| `T(n) = T(n/2) + 1` | `Θ(log n)` | binary search |
+| `T(n) = T(n/2) + n` | `Θ(n)` (n + n/2 + n/4 + ... ≤ 2n) | halving + linear work |
+| `T(n) = 2T(n/2) + n` | `Θ(n log n)` | merge sort |
+
+**Numerical check (T(0) = 0 বা T(1) = 1 ধরে):**
+
+```text
+Tower of Hanoi: T(n) = 2T(n−1) + 1, T(0) = 0
+T(1)=1, T(2)=3, T(3)=7, ..., T(10)=1023 = 2^10 − 1
+
+T(n) = T(n−1) + n, T(1) = 1
+T(5) = 1+2+3+4+5 = 15 = 5·6/2
+
+T(n) = T(n/2) + n, T(1) = 1
+T(1024) = 1024 + 512 + ... + 1 = 2047 ≈ 2n  -> Θ(n)
+```
+
+**Master Theorem worked examples** (`T(n) = a·T(n/b) + f(n)`, compare `f(n)` vs `n^(log_b a)`):
+
+```text
+Case 1: T(n) = 8T(n/2) + n²
+a = 8, b = 2, n^(log_2 8) = n³
+f(n) = n² = O(n^(3−ε)), ε = 1   (f ছোট)
+=> T(n) = Θ(n³)
+
+Case 3: T(n) = 2T(n/2) + n²
+a = 2, b = 2, n^(log_2 2) = n
+f(n) = n² = Ω(n^(1+ε)), ε = 1   (f বড়)
+Regularity: a·f(n/b) = 2·(n/2)² = n²/2 ≤ (1/2)·n², c = 1/2 < 1 ✓
+=> T(n) = Θ(n²)
+
+Not applicable: T(n) = 2T(n/2) + n log n
+n^(log_2 2) = n, f(n) = n log n
+f(n)/n = log n -> বড়, কিন্তু কোনো n^ε এর চেয়ে polynomially বড় নয়
+=> Case 2 আর Case 3 এর মাঝের "gap" এ পড়ে, basic Master Theorem apply হয় না
+Recursion tree: প্রতি level এর cost ≈ n log(n/2^i), log n টা level
+=> T(n) = Θ(n log² n)
+```
+
+- `T(n) = 2T(n−1) + 1` বা `T(n) = T(n−1) + n` এর মতো **subtract-and-conquer** recurrence Master Theorem এর form এ নেই; এগুলো substitution/iteration দিয়ে solve করতে হয়।
+- `a` constant না হলে (যেমন `T(n) = 2ⁿ·T(n/2) + n`) বা `a < 1` হলেও Master Theorem চলে না।
+
+**Exam trap:** `n log n` কে `n` এর চেয়ে "বড়" দেখে Case 3 ধরে নেবেন না — Case 3 এর জন্য polynomially বড় (`n^ε` factor) হতে হবে এবং regularity condition ও check করতে হবে।
 
 ## Complete complexity demonstration
 

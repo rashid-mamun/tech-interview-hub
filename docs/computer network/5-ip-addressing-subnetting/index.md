@@ -39,7 +39,7 @@ Binary → Decimal: 10101000
 
 ## 41. What is classful addressing, and why was it abandoned?
 
-1981 সালের মূল scheme (RFC 791)-এ first octet-এর leading bits দেখে class ঠিক হতো, আর class থেকেই network/host boundary।
+1981 সালের মূল scheme (RFC 791)-এ first octet-এর leading bits দেখে class ঠিক হতো, আর class থেকেই network/host boundary। RFC 791-এ শুধু Class A, B, C ছিল; Class D (multicast) আসে পরে RFC 1112 (1989)-এ, Class E পরে reserved করা হয়।
 
 | Class | Leading bits | First octet | Default mask | Networks | Hosts/network (2^h − 2) | Use |
 |---|---|---|---|---|---|---|
@@ -74,6 +74,7 @@ Binary → Decimal: 10101000
 | 192.168.0.0/16 | 192.168.0.0 – 192.168.255.255 | 256 Class C | 65,536 |
 
 - Internet-এ route হয় না; বাইরে যেতে NAT লাগে (NAT-এর বিস্তারিত: TCP/IP chapter)।
+- NAT-এর তিন ধরন (MCQ): **Static NAT** (1 private ↔ 1 public, স্থায়ী), **Dynamic NAT** (public IP pool থেকে সাময়িক 1:1), **PAT / NAT overload** (অনেক private → 1 public IP, **port number** দিয়ে আলাদা করা; বাসার router এটাই করে)।
 
 ### What do loopback, APIPA, 0.0.0.0 and the broadcast addresses mean?
 
@@ -219,6 +220,40 @@ Case 2: 10.1.1.130/25 and 10.1.1.200/25
 
 **Exam trap:** Broadcast = **পরের subnet − 1**, network + block নয়। /20-এর মতো third-octet subnet-এ last host-এর 4th octet **254** (যেমন 172.16.47.254), আর broadcast 172.16.47.255 — 4th octet-কে 0–255 ধরে ভুলে যাবেন না।
 
+### (e) How many addresses are in a /20 or /22, and what are the network and broadcast?
+
+সাম্প্রতিক exam-এ (BCS, Bangladesh Bank) এই ধরনের প্রশ্ন বেশি এসেছে।
+
+```text
+Q: 200.10.10.10/20 — মোট address, usable host, network, broadcast?
+  Host bits = 32 − 20 = 12 → total = 2^12 = 4096, usable = 4094
+  /20 → 3rd octet block = 16 → 0, 16, 32 ...; 10 পড়ে 0–15-এ
+  Network   = 200.10.0.0
+  Broadcast = 200.10.15.255
+  Host range = 200.10.0.1 – 200.10.15.254
+
+Q: 192.168.16.0/20 → total 4096, usable 4094 (range .16.0 – .31.255)
+Q: /22 → 2^10 = 1024 address, 1022 usable; 3rd octet block = 4
+```
+
+### (f) Is this a valid host address?
+
+```text
+Q: 172.16.47.255/20 কি host-এ দেওয়া যায়?
+  block 16 → subnet 172.16.32.0 – 172.16.47.255
+  172.16.47.255 = ঐ subnet-এর broadcast → valid host নয়
+Q: 10.0.0.64/26 → block 64 → 64 নিজেই network address → valid host নয়
+Q: 10.0.0.65/26 → network 10.0.0.64, broadcast .127 → valid host (first host)
+```
+
+### (g) Which prefix or mask fits a given number of hosts?
+
+- নিয়ম: সবচেয়ে ছোট h খুঁজুন যাতে 2^h − 2 ≥ hosts; prefix = 32 − h।
+- 200 host → h = 8 (254) → **/24 = 255.255.255.0** (/25 দেয় মাত্র 126)।
+- 254 usable host → ঠিক **/24**; 500 host → /23 (510); 1000 host → /22 (1022)।
+
+**Exam trap:** "Address সংখ্যা" জিজ্ঞাসা করলে 2^h (4096), "usable/valid host" জিজ্ঞাসা করলে 2^h − 2 (4094) — দুটো option-ই সাধারণত দেওয়া থাকে। Third-octet subnet-এ x.x.x.0 বা x.x.x.255 সবসময় invalid নয়: 172.16.33.0/20 একটি valid host।
+
 ---
 
 ## 45. What are VLSM and supernetting (route summarization)?
@@ -261,6 +296,29 @@ Summary = 192.168.4.0/22  (mask 255.255.252.0, covers 4.0 – 7.255)
 - Over-summarization করলে যে network আপনার নেই সেটিও advertise হয় → black hole।
 
 **Exam trap:** Subnetting = prefix **বাড়ানো** (bit borrow), supernetting = prefix **কমানো**। VLSM-এ smallest-first assign করলে overlap/gap হয় — সবসময় largest first। RIPv1/IGRP classful, VLSM support করে না।
+
+### How do you solve a VLSM problem from a non-/24 block? (exam style)
+
+একটি বাস্তব exam প্রশ্ন: **192.198.10.0/22** থেকে পাঁচটি department-এর জন্য 250, 125, 120, 250 ও 60 host।
+
+```text
+Step 0: block ঠিক করুন
+  /22 → 3rd octet block = 4 → 10 পড়ে 8–11-এ
+  তাই আসল network = 192.198.8.0/22 (192.198.8.0 – 192.198.11.255, 1024 address)
+
+Step 1: বড় থেকে ছোট সাজান: 250, 250, 125, 120, 60
+
+Step 2: প্রতিটির prefix ও subnet
+  250 → /24 (254) : 192.198.8.0/24    (8.0   – 8.255)
+  250 → /24 (254) : 192.198.9.0/24    (9.0   – 9.255)
+  125 → /25 (126) : 192.198.10.0/25   (10.0  – 10.127)
+  120 → /25 (126) : 192.198.10.128/25 (10.128 – 10.255)
+   60 → /26 (62)  : 192.198.11.0/26   (11.0  – 11.63)
+
+Used = 256 + 256 + 128 + 128 + 64 = 832; free = 192.198.11.64 – 11.255 (192 address)
+```
+
+**Exam trap:** প্রশ্নে দেওয়া address (192.198.10.0/22) সবসময় network address হয় না — আগে block-এর শুরু (8.0) বের করুন, নইলে শেষ subnet block-এর বাইরে চলে যাবে। সবসময় **বড় requirement আগে** assign করুন, নইলে alignment ভেঙে যায়।
 
 ---
 
@@ -381,23 +439,6 @@ Fixed **40 byte**: Version 4 + Traffic Class 8 + **Flow Label 20** + Payload Len
 | Min MTU | 68 (host must accept 576) | 1280 |
 | DNS record | A | AAAA |
 
-### How does EUI-64 build an interface ID?
-
-48-bit MAC থেকে 64-bit interface ID:
-
-1. MAC-কে মাঝখানে ভাগ করে `FFFE` ঢোকান।
-2. প্রথম byte-এর **7th bit (U/L bit)** flip করুন।
-
-```text
-MAC          00:1A:2B:3C:4D:5E
-Insert FFFE  00:1A:2B:FF:FE:3C:4D:5E
-Flip U/L     00 = 00000000 → 00000010 = 02
-Interface ID 021a:2bff:fe3c:4d5e
-Link-local   fe80::21a:2bff:fe3c:4d5e
-```
-
-- Privacy সমস্যা: MAC ফাঁস হয়ে device track করা যায় → **privacy extension / temporary address** (RFC 8981) ও stable random ID (RFC 7217); আধুনিক OS default-এ এগুলো ব্যবহার করে।
-
 **Exam trap:** `::` একবারই; IPv6-এ broadcast নেই; header checksum নেই; router fragment করে না। Link-local **fe80::/10**, ULA **fc00::/7**, multicast **ff00::/8** — "fe80 = multicast" জাতীয় option ভুল। Loopback ::1, 0:0:0:0:0:0:0:1 একই address।
 
 ---
@@ -481,17 +522,6 @@ RA-র দুটি flag ঠিক করে host কী করবে:
 | Security | কোনোটি নেই | SEND (cryptographic) সম্ভব; IPsec-এর ওপর চলতে পারে |
 | Cache | ARP cache | Neighbor cache |
 
-### What are the security risks of NDP?
-
-- **RA spoofing / rogue RA:** attacker নিজেকে default router announce করে → MITM বা DoS; ভুলবশত Windows ICS-এর মতো device-ও rogue RA পাঠাতে পারে।
-- **NS/NA spoofing:** ARP spoofing-এর IPv6 রূপ — ভুল MAC বসিয়ে traffic hijack।
-- **DAD DoS:** প্রতিটি DAD NS-এ fake NA দিলে কোনো host address পায় না।
-- Defense:
-  - **SEND (SEcure Neighbor Discovery, RFC 3971)** — CGA (Cryptographically Generated Address) + RSA signature; শক্তিশালী কিন্তু খুব কম deploy হয়েছে।
-  - **RA Guard (RFC 6105)** — switch-এ host-facing port থেকে আসা RA drop করে (DHCP snooping-এর সমতুল্য)।
-  - ND inspection / IPv6 snooping, IPv6 source guard; PVLAN।
-  - IPv6 disable করা "fix" নয় — অনেক OS-এ default enabled থাকে, তাই IPv4-only network-এও rogue RA দিয়ে আক্রমণ সম্ভব।
-
 **Exam trap:** NDP = **Neighbor Discovery Protocol**, "Network Data Protocol" / "Node Discovery Protocol" নয়। IPv6-এ **ARP নেই** — address resolution করে NS/NA। NDP চলে **ICMPv6**-এ (UDP/TCP নয়)। RS = 133, RA = 134, NS = 135, NA = 136, Redirect = 137 — ক্রম "Router আগে, Neighbor পরে"। **CDP** (Cisco Discovery Protocol, Cisco proprietary, L2) আর **LLDP** (IEEE 802.1AB, vendor-neutral, L2) পাশের network device-এর তথ্য (model, port) জানায় — এগুলো address resolution করে না, NDP-র সাথে কোনো সম্পর্ক নেই। DAD-এর NS-এর source address **::**।
 
 ---
@@ -518,6 +548,8 @@ sequenceDiagram
 
 - DNS64 নিজে কিছু translate করে না — শুধু A record থেকে নকল AAAA বানায় (শেষ 32 bit = IPv4 address: 203.0.113.10 = cb00:710a)।
 
+- উল্টো দিকও আছে: **IPv4-in-IPv6 (4in6)** tunneling — IPv6-only ISP network-এর ভেতর দিয়ে IPv4 packet পাঠাতে IPv4 packet-কে IPv6 header-এ মোড়ানো হয় (যেমন **DS-Lite**, RFC 6333)। Exam-এ "IPv4 packet IPv6 network পার হবে কীভাবে?" → উত্তর **tunneling** (encapsulation)।
+
 **Exam trap:** Tunneling header translate **করে না**, শুধু মুড়ে দেয়; translation (NAT64) header বদলায়। Teredo UDP ব্যবহার করে কারণ NAT protocol 41 পার করতে পারে না। IPv6 ও IPv4 সরাসরি compatible নয় — transition mechanism ছাড়া কথা বলতে পারে না।
 
 ---
@@ -540,30 +572,13 @@ sequenceDiagram
 
 - Request **broadcast** হয় যাতে যেসব server offer দিয়েছিল কিন্তু বাছাই হয়নি, তারা address ফেরত নেয়।
 - Offer/Ack unicast নাকি broadcast তা client-এর broadcast flag-এর ওপর নির্ভর করে।
+- **Lease renewal:** lease-এর 50% সময়ে (**T1**) client একই server-কে unicast REQUEST দিয়ে renew করে; ব্যর্থ হলে 87.5%-এ (**T2**) broadcast REQUEST দিয়ে যেকোনো server-কে চেষ্টা করে; lease শেষ হলে address ছেড়ে আবার DISCOVER।
 - অন্য message: **NAK** (request বাতিল), **DECLINE** (client ARP দিয়ে conflict পেলে), **RELEASE** (lease ছেড়ে দেওয়া), **INFORM** (শুধু option চাওয়া)।
-
-### How do lease renewal timers T1 and T2 work?
-
-| Timer | Default | Action |
-|---|---|---|
-| T1 | Lease-এর **50%** | মূল server-কে **unicast** REQUEST (renewing) |
-| T2 | Lease-এর **87.5%** | যেকোনো server-কে **broadcast** REQUEST (rebinding) |
-| Expiry | 100% | Address ছেড়ে দিয়ে আবার DISCOVER |
-
-```text
-Lease 8 days → T1 = 8 × 0.5 = 4 days, T2 = 8 × 0.875 = 7 days
-```
-
-### What is DHCP relay?
-
-- DISCOVER broadcast, তাই router পার হয় না। Central DHCP server অন্য subnet-এ থাকলে router-এ **relay agent** লাগে।
-- Cisco: interface-এ `ip helper-address 10.0.0.5` — broadcast ধরে unicast করে server-এ পাঠায়, আর **giaddr** field-এ নিজের interface IP বসায়, যা দেখে server সঠিক scope থেকে address দেয়।
-- Option 82 (relay agent information) দিয়ে কোন switch port থেকে request এসেছে তা জানানো যায়।
 
 ### What are DHCP starvation and rogue DHCP?
 
 - **DHCP starvation:** attacker হাজারো fake MAC দিয়ে DISCOVER পাঠিয়ে পুরো pool শেষ করে → আসল client address পায় না (DoS); প্রায়ই rogue DHCP-র প্রস্তুতি।
-- **Rogue DHCP:** fake server নিজের IP-কে gateway/DNS হিসেবে দেয় → MITM; প্রতিরোধ: switch-এ **DHCP snooping** (trusted port ছাড়া Offer/Ack drop) ও port security (বিস্তারিত: Network Security chapter)।
+- **Rogue DHCP:** fake server নিজের IP-কে gateway/DNS হিসেবে দেয় → MITM; প্রতিরোধ: switch-এ **DHCP snooping** (trusted port ছাড়া Offer/Ack drop) ও port security।
 
 ### What are the main ICMP message types?
 

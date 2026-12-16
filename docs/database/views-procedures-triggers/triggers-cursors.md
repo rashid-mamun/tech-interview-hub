@@ -3,10 +3,9 @@ sidebar_position: 3
 title: "Triggers"
 ---
 
-
 # Triggers & Cursors
 
-## **66. What is a trigger?**
+## 73. What is a trigger?
 
 ```mermaid
 flowchart LR
@@ -49,13 +48,15 @@ CREATE TRIGGER trigger_name
 
 ### BEFORE vs AFTER Triggers:
 
-#### **BEFORE Triggers:**
+#### BEFORE Triggers:
+
 - Execute **before** the triggering event
 - Can **modify** the NEW values
 - Can **prevent** the operation by raising an error
 - Used for **validation** and **data transformation**
 
-#### **AFTER Triggers:**
+#### AFTER Triggers:
+
 - Triggering statement-এর row/statement action-এর পরে execute হয়, কিন্তু সাধারণত একই transaction-এর ভেতরে COMMIT-এর আগে
 - **Cannot modify** the row being changed
 - Used for **logging**, **notifications**, and **cascading operations**
@@ -67,14 +68,13 @@ CREATE TRIGGER trigger_name
 | **অপারেশন বাতিল** | Error জেনারেট করে operation আটকাতে পারে। | Error দিলে সাধারণত statement/transaction rollback হতে পারে। |
 | **Use Case** | Data Validation এবং Data Transformation. | Logging, Notifications এবং Cascading Operations. |
 
-
 ### BEFORE Trigger Examples:
 
 - **Data Validation and Transformation:**
 ডেটাবেজে ইনসার্ট হওয়ার আগেই ডেটা চেক করা এবং ঠিক করে নেওয়া।
 
 - **Business Rule Enforcement:**
-লজিক দিয়ে বিজনেস রুলস নিশ্চিত করা (যেমন: শিফট হয়ে যাওয়া অর্ডার পরিবর্তন করতে না দেওয়া)।
+লজিক দিয়ে বিজনেস রুলস নিশ্চিত করা (যেমন: শিপ (shipped) হয়ে যাওয়া অর্ডার পরিবর্তন করতে না দেওয়া)।
 
 ### AFTER Trigger Examples:
 
@@ -83,7 +83,6 @@ CREATE TRIGGER trigger_name
 
 - **Inventory Management:**
 অর্ডার হওয়ার সাথে সাথে অটোমেটিক ইনভেন্টরি কমানো।
-
 
 ### Cascading Triggers:
 
@@ -95,16 +94,18 @@ CREATE TRIGGER trigger_name
 2. **Level 2:** `price_history` টেবিলে ইনসার্ট হওয়ার কারণে  আরেকটি trigger ফায়ার হয়ে `price_change_notifications` তৈরি করলো।
 3. **Level 3:** নোটিফিকেশন তৈরি হওয়ার কারণে  আরেকটি trigger কাস্টমারদের ইমেইল বা ফ্ল্যাশ সেলের ক্যাম্পেইন তৈরি করে দিলো।
 
+#### Preventing Infinite Cascading:
 
-#### **Preventing Infinite Cascading:**
-cascading trigger যেন ডাটাবেজকে ক্র্যাশ না করে, সেজন্য একটি সেশন ভ্যারিয়েবল (`@cascade_level`) ব্যবহার করে লিমিট সেট করে দেওয়া যায়.
-
+cascading trigger যেন ডাটাবেজকে ক্র্যাশ না করে, সেজন্য একটি সেশন ভ্যারিয়েবল (`@cascade_level`) ব্যবহার করে লিমিট সেট করে দেওয়া যায়। তবে অনেক DBMS-এ built-in সীমা আছে: MySQL-এ trigger নিজের table modify বা recursion করতে পারে না, SQL Server-এ nesting সর্বোচ্চ 32 level, PostgreSQL-এ `pg_trigger_depth()` দিয়ে depth চেক করা যায়।
 
 ### Trigger Performance Optimization:
+
 trigger ডাটাবেজের পারফরম্যান্স স্লো করে দিতে পারে। তাই trigger লেখার সময় খেয়াল রাখতে হয় যেন অযথাই হেভি অপারেশন না হয়।
 
-#### **Efficient Trigger Design:**
+#### Efficient Trigger Design:
+
  শুধুমাত্র ডেটা পরিবর্তন হলেই অডিট করা উচিত
+
 ```sql
 DELIMITER //
 CREATE TRIGGER efficient_audit_trigger
@@ -113,7 +114,7 @@ FOR EACH ROW
 BEGIN
     -- Only audit significant changes (avoid unnecessary work)
     IF (OLD.status != NEW.status) OR (ABS(OLD.total_amount - NEW.total_amount) > 0.01) THEN
-        
+
         INSERT INTO order_audit (order_id, new_values, change_time)
         VALUES (
             NEW.order_id,
@@ -126,7 +127,7 @@ DELIMITER ;
 
 ```
 
-## **67. What is an INSTEAD OF trigger?**
+## 74. What is an INSTEAD OF trigger?
 
 **INSTEAD OF Trigger** মূল DML অপারেশনের (INSERT, UPDATE, DELETE) **পরিবর্তে** custom logic চালায়। এটি complex view update করতে বেশি ব্যবহৃত হয়; support DBMS-ভেদে ভিন্ন—SQL Server table ও view দুটিতেই দেয়, PostgreSQL/SQLite মূলত view-তে দেয়।
 
@@ -137,17 +138,18 @@ DELIMITER ;
 - কোন object-এ ব্যবহার করা যায় তা DBMS-নির্ভর
 - Original operation **replace** করে, supplement করে না
 - এর প্রধান কাজ হলো এমন **Complex Views**-কে Updatable করা, যেগুলো সাধারণত সরাসরি আপডেট করা যায় না (যেমন: Join করা ভিউ)।
-- এটি **FOR EACH ROW** বেসিসে কাজ করে।
+- PostgreSQL/Oracle-এ এটি **FOR EACH ROW** বেসিসে কাজ করে; SQL Server-এ statement-level।
 
 ### Making Complex Views Updatable:
 
-#### **Complex Join View with INSTEAD OF:**
+#### Complex Join View with INSTEAD OF:
+
 একটি view যা একাধিক টেবিল (`employees` এবং `departments`) join করে তৈরি। সরাসরি এই view আপডেট করা যায় না, তাই আমরা INSTEAD OF ট্রিগার দিয়ে backend আসল table গুলো আপডেট করব।
 
 ```sql
 -- Create complex view that's not naturally updatable
 CREATE VIEW employee_department_view AS
-SELECT 
+SELECT
     e.employee_id,
     e.name as employee_name,
     e.email,
@@ -168,7 +170,7 @@ BEGIN
         email = NEW.email,
         salary = NEW.salary
     WHERE employee_id = NEW.employee_id;
-    
+
     -- Update department table if department info changed
     UPDATE departments
     SET department_name = NEW.department_name,
@@ -177,8 +179,8 @@ BEGIN
     WHERE department_id = (
         SELECT department_id FROM employees WHERE employee_id = NEW.employee_id
     );
-    
-    RETURN NULL;
+
+    RETURN NEW;  -- NULL দিলে row "not modified" ধরা হয় (rows-affected = 0)
 END;
 $$ LANGUAGE plpgsql;
 
@@ -189,18 +191,19 @@ CREATE TRIGGER employee_department_update_trigger
     EXECUTE FUNCTION update_employee_department_view();
 
 -- Now the view can be updated
-UPDATE employee_department_view 
+UPDATE employee_department_view
 SET salary = 65000, department_location = 'Dhaka'
 WHERE employee_id = 123;
 ```
 
-#### **Business Logic Enforcement in Views:**
+#### Business Logic Enforcement in Views:
+
 view য়ের মাধ্যমে ডেটা ইনসার্ট করার সময় অটোমেটিক বিজনেস রুলস চেক এবং নোটিফিকেশন পাঠানো।
 
 ```sql
 -- Order summary view with complex business rules
 CREATE VIEW order_summary_view AS
-SELECT 
+SELECT
     o.order_id,
     c.customer_name,
     o.order_date,
@@ -223,34 +226,34 @@ BEGIN
     SELECT c.customer_id INTO customer_id
     FROM customers c
     WHERE c.customer_name = NEW.customer_name;
-    
+
     IF customer_id IS NULL THEN
         RAISE EXCEPTION 'Customer % not found', NEW.customer_name;
     END IF;
-    
+
     -- Insert into orders table
     INSERT INTO orders (customer_id, order_date, total_amount, status)
     VALUES (customer_id, NEW.order_date, NEW.total_amount, NEW.status)
     RETURNING order_id INTO new_order_id;
-    
+
     -- Apply business rules
     IF NEW.total_amount > 10000 THEN
         -- Large orders need approval
-        UPDATE orders SET status = 'PENDING_APPROVAL' 
+        UPDATE orders SET status = 'PENDING_APPROVAL'
         WHERE order_id = new_order_id;
-        
+
         -- Notify management
         INSERT INTO notifications (type, message, created_at)
-        VALUES ('LARGE_ORDER', 
+        VALUES ('LARGE_ORDER',
                 format('Large order %s requires approval: $%s', new_order_id, NEW.total_amount),
                 NOW());
     END IF;
-    
+
     -- Log order creation
     INSERT INTO order_audit (order_id, action, performed_by, performed_at)
     VALUES (new_order_id, 'CREATED_VIA_VIEW', current_user, NOW());
-    
-    RETURN NULL;
+
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -266,14 +269,15 @@ VALUES ('John Doe', CURRENT_DATE, 15000, 'PENDING');
 ```
 
 ### Data Transformation Through Views:
+
 user ফ্রন্টএন্ড থেকে একটি  Denormalized ফর্মে ডেটা দিবে, আর ট্রিগার সেটাকে ভেঙে ভেঙে Normalized টেবিলগুলোতে পাঠাবে।
 
+#### Normalized Data Entry Through Denormalized View:
 
-#### **Normalized Data Entry Through Denormalized View:**
 ```sql
 -- Denormalized view for easy data entry
 CREATE VIEW customer_contact_view AS
-SELECT 
+SELECT
     c.customer_id,
     c.first_name,
     c.last_name,
@@ -300,39 +304,39 @@ BEGIN
     IF NEW.email !~ '^[A-Za-z0-9._%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,4}$' THEN
         RAISE EXCEPTION 'Invalid email format: %', NEW.email;
     END IF;
-    
+
     -- Insert customer with normalized data
     INSERT INTO customers (first_name, last_name, email)
     VALUES (INITCAP(NEW.first_name), INITCAP(NEW.last_name), LOWER(NEW.email))
     RETURNING customer_id INTO new_customer_id;
-    
+
     -- Get or create country
-    SELECT country_id INTO country_id FROM countries WHERE country_name = NEW.country_name;
+    SELECT countries.country_id INTO country_id FROM countries WHERE country_name = NEW.country_name;
     IF country_id IS NULL THEN
         INSERT INTO countries (country_name) VALUES (NEW.country_name)
-        RETURNING country_id INTO country_id;
+        RETURNING countries.country_id INTO country_id;
     END IF;
-    
+
     -- Insert address if provided
     IF NEW.street_address IS NOT NULL THEN
         INSERT INTO customer_addresses (customer_id, street_address, city, postal_code, country_id)
         VALUES (new_customer_id, NEW.street_address, NEW.city, NEW.postal_code, country_id);
     END IF;
-    
+
     -- Insert phone with cleaning
     IF NEW.phone_number IS NOT NULL THEN
         INSERT INTO customer_phones (customer_id, phone_number, phone_type)
-        VALUES (new_customer_id, 
+        VALUES (new_customer_id,
                 REGEXP_REPLACE(NEW.phone_number, '[^0-9]', '', 'g'),  -- Clean phone
                 COALESCE(NEW.phone_type, 'PRIMARY'));
     END IF;
-    
+
     -- Create welcome notification
     INSERT INTO customer_notifications (customer_id, type, message, created_at)
-    VALUES (new_customer_id, 'WELCOME', 
+    VALUES (new_customer_id, 'WELCOME',
             format('Welcome %s %s!', NEW.first_name, NEW.last_name), NOW());
-    
-    RETURN NULL;
+
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -344,7 +348,7 @@ CREATE TRIGGER customer_contact_insert_trigger
 
 -- Simple insert handles complex normalization
 INSERT INTO customer_contact_view (
-    first_name, last_name, email, 
+    first_name, last_name, email,
     street_address, city, postal_code, country_name,
     phone_number, phone_type
 ) VALUES (
@@ -364,7 +368,7 @@ INSERT INTO customer_contact_view (
 | **মূল উদ্দেশ্য** | ভ্যালিডেশন, অডিটিং বা অতিরিক্ত অ্যাকশন নেওয়া। | কমপ্লেক্স ভিউয়ের মাধ্যমে ডেটাবেজ আপডেট করার কাস্টম লজিক তৈরি করা। |
 | **অরিজিনাল অপারেশন** | সম্পন্ন হয় (যদি এরর না দেয়)। | সম্পন্ন হয় না (শুধু ট্রিগারের ভেতরের লজিক রান করে)। |
 
-## **68. What are the Advantages and Disadvantages of Triggers?**
+## 75. What are the Advantages and Disadvantages of Triggers?
 
 **Advantages:**
 
@@ -389,7 +393,7 @@ flowchart LR
     Worker --> Email[Email service]
 ```
 
-## **69. What is a cursor? When would you use it?**
+## 76. What is a cursor? When would you use it?
 
 **Cursor** হলো একটি ডাটাবেজ object যা কোনো SQL query রেজাল্ট সেট থেকে Row-by-Row প্রসেস করার জন্য ব্যবহৃত হয়। সাধারণ SQL যেখানে সেট হিসেবে (সব row একসাথে) কাজ করে, cursor সেখানে একটি **Pointer** হিসেবে কাজ করে যা বর্তমানে কোন row প্রসেস হচ্ছে তা নির্দেশ করে।
 
@@ -397,7 +401,7 @@ flowchart LR
 
 ### Basic Cursor Syntax:
 
-একটি cursor মূলত ৪টি ধাপে কাজ করে:
+একটি cursor মূলত 4টি ধাপে কাজ করে:
 
 1. **DECLARE:** cursor কোন কুয়েরির ওপর কাজ করবে তা ডিফাইন করা।
 2. **OPEN:** কুয়েরিটি এক্সিকিউট করা এবং রেজাল্ট সেট মেমোরিতে লোড করা।
@@ -406,38 +410,49 @@ flowchart LR
 
 ### Complex Business Logic with Cursors:
 
-#### **Annual Salary Review Process:**
+#### Annual Salary Review Process:
+
 যখন কর্মচারীদের বেতন বাড়ানোর জন্য মাল্টিপল টেবিল থেকে ডেটা নিয়ে কন্ডিশনাল ক্যালকুলেশন করতে হয়, যা সাধারণ `UPDATE` কুয়েরি দিয়ে সম্ভব নয়।
 
-#### **Data Migration with Transformation:**
+#### Data Migration with Transformation:
+
 যখন পুরোনো ফরম্যাটের ডেটাকে ক্লিন করে এবং ফরম্যাট চেঞ্জ করে নতুন টেবিলে পাঠাতে হয়।
 
 ### When to Use Cursors:
 
-#### **✅ Good Use Cases:**
-* **Complex Calculations:** যখন প্রতিটি row-এর জন্য আলাদা এবং জটিল লজিক্যাল ক্যালকুলেশন দরকার।
-* **Sequential Processing:** যখন ডেটা প্রসেস করার একটি নির্দিষ্ট সিকোয়েন্স মেইনটেইন করা জরুরি।
-* **Batch Transformation:** ডেটা মাইগ্রেশন বা ডেটা ক্লিন-আপের সময় যেখানে `Regex` বা কাস্টম পার্সিং দরকার।
-* **Admin Tasks:** যেমন টেবিল মেইনটেন্যান্স, ব্যাকআপ বা অটোমেটেড ইমেইল পাঠানো।
+#### Good Use Cases:
 
-#### **❌ Avoid Cursors For (কখন এড়িয়ে চলবেন):**
+- **Complex Calculations:** যখন প্রতিটি row-এর জন্য আলাদা এবং জটিল লজিক্যাল ক্যালকুলেশন দরকার।
+- **Sequential Processing:** যখন ডেটা প্রসেস করার একটি নির্দিষ্ট সিকোয়েন্স মেইনটেইন করা জরুরি।
+- **Batch Transformation:** ডেটা মাইগ্রেশন বা ডেটা ক্লিন-আপের সময় যেখানে `Regex` বা কাস্টম পার্সিং দরকার।
+- **Admin Tasks:** যেমন টেবিল মেইনটেন্যান্স, ব্যাকআপ বা অটোমেটেড ইমেইল পাঠানো।
+
+#### Avoid Cursors For (কখন এড়িয়ে চলবেন):
 
 সাধারণ রিলেশনাল অপারেশনের জন্য কারসর ব্যবহার করা অত্যন্ত খারাপ অভ্যাস।
 
 ```sql
--- ❌ BAD (Slow): কারসর দিয়ে বেতন ১০% বাড়ানো
+-- ❌ BAD (Slow): কারসর দিয়ে বেতন 10% বাড়ানো (MySQL procedure body)
+DECLARE cur CURSOR FOR SELECT employee_id FROM employees;
+DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+OPEN cur;
+read_loop: LOOP
+    FETCH cur INTO emp_id;
+    IF done THEN LEAVE read_loop; END IF;
+    UPDATE employees SET salary = salary * 1.1 WHERE employee_id = emp_id;
+END LOOP;
+CLOSE cur;
+
 -- ✅ GOOD (Fast): সাধারণ সেট-বেজড কোয়েরি
 UPDATE employees SET salary = salary * 1.1;
 
 ```
 
-
-
-### 🚀 Cursor Performance Optimization
+### Cursor Performance Optimization
 
 cursor ডাটাবেজ সার্ভারের মেমোরি এবং CPU-তে চাপ সৃষ্টি করে। এটি অপ্টিমাইজ করার কিছু টিপস:
 
-- **Batch Processing:** বিশাল ডেটাসেটের ক্ষেত্রে ১০০০ row পর পর `COMMIT` করুন যাতে লক রিলিজ হয়।
+- **Batch Processing:** বিশাল ডেটাসেটের ক্ষেত্রে 1000 row পর পর `COMMIT` করুন যাতে লক রিলিজ হয়। তবে এতে পুরো কাজটি আর একটি atomic transaction থাকে না (মাঝপথে fail করলে আংশিক update থেকে যায়); Oracle-এ commit-এর পরেও fetch চালালে ORA-01555 (snapshot too old) হতে পারে, আর PostgreSQL-এ `WITH HOLD` ছাড়া cursor commit-এ বন্ধ হয়ে যায়।
 
     ```sql
     IF processed_count MOD 1000 = 0 THEN

@@ -3,10 +3,9 @@ sidebar_position: 1
 title: "Views"
 ---
 
-
 # Views & Materialized Views
 
-## **62. What is a view in database?**
+## 68. What is a view in database?
 
 ```mermaid
 flowchart LR
@@ -21,12 +20,14 @@ flowchart LR
 
 ### Types of Views:
 
-#### **1. Simple Views (Single Table):**
+#### 1. Simple Views (Single Table):
+
 যখন View শুধুমাত্র একটি মাত্র টেবিলের ওপর ভিত্তি করে তৈরি হয় এবং এতে কোনো জটিল ফাংশন (যেমন: GROUP BY, HAVING) থাকে না।
+
 ```sql
 -- Simple view from one table
 CREATE VIEW high_salary_employees AS
-SELECT 
+SELECT
     employee_id,
     name,
     email,
@@ -39,12 +40,14 @@ WHERE salary > 50000;
 SELECT * FROM high_salary_employees WHERE department = 'Engineering';
 ```
 
-#### **2. Complex Views (Multiple Tables/Joins):**
+#### 2. Complex Views (Multiple Tables/Joins):
+
 যখন View একাধিক টেবিল (JOIN ব্যবহার করে) অথবা এগ্রিগেট ফাংশন ব্যবহার করে তৈরি হয়।
+
 ```sql
 -- Complex view with joins and calculations
 CREATE VIEW employee_department_details AS
-SELECT 
+SELECT
     e.employee_id,
     e.name as employee_name,
     e.email,
@@ -54,7 +57,7 @@ SELECT
     d.budget as department_budget,
     m.name as manager_name,
     YEAR(CURDATE()) - YEAR(e.hire_date) as years_of_service,
-    CASE 
+    CASE
         WHEN e.salary > 80000 THEN 'Senior'
         WHEN e.salary > 50000 THEN 'Mid-level'
         ELSE 'Junior'
@@ -65,7 +68,7 @@ LEFT JOIN employees m ON e.manager_id = m.employee_id
 WHERE e.status = 'ACTIVE';
 
 -- Usage with additional filtering
-SELECT 
+SELECT
     employee_name,
     department_name,
     salary,
@@ -86,7 +89,7 @@ ORDER BY salary DESC;
 
 সব View আপডেট করা যায় না। View এর ধরন অনুযায়ী এটি নির্ভর করে।
 
-#### **Updatable Views:**
+#### Updatable Views:
 
 Simple view-গুলোর মাধ্যমে মূল টেবিলে ডেটা Insert, Update বা Delete করা সম্ভব (যদি তাতে কোনো Primary Key বা Not Null কলাম বাদ না পড়ে)।
 
@@ -104,13 +107,13 @@ UPDATE active_employees SET salary = 60000 WHERE employee_id = 123;
 
 ```
 
-#### **Non-Updatable Views:**
+#### Non-Updatable Views:
 
 Complex view (যেগুলোতে JOIN, GROUP BY, DISTINCT, বা Aggregate Functions থাকে) সাধারণত সরাসরি আপডেট করা যায় না।
 
 ```sql
 CREATE VIEW department_statistics AS
-SELECT 
+SELECT
     d.department_name,
     COUNT(e.employee_id) as employee_count,
     AVG(e.salary) as avg_salary
@@ -122,20 +125,22 @@ GROUP BY d.department_id, d.department_name;
 -- UPDATE department_statistics SET avg_salary = 70000;
 
 ```
+
 ### Advanced View Examples:
-#### **Data Access Control (Role-based security):**
+
+#### Data Access Control (Role-based security):
 
 সেনসিটিভ ডেটা (যেমন: বেতন বা পাসওয়ার্ড) লুকিয়ে রেখে সাধারণ ইউজারদের জন্য View তৈরি করা।
 
 ```sql
 CREATE VIEW public_employee_info AS
-SELECT 
+SELECT
     employee_id,
     name,
     department,
     email,
     -- Hide actual salary logically
-    CASE 
+    CASE
         WHEN department = 'HR' THEN 'Confidential'
         ELSE 'Not Disclosed'
     END as salary_info
@@ -146,13 +151,13 @@ GRANT SELECT ON public_employee_info TO 'intern_user'@'%';
 
 ```
 
-#### **Real-time Dashboard View:**
+#### Real-time Dashboard View:
 
 ড্যাশবোর্ডের জন্য একাধিক মেট্রিক্স একসাথে ক্যালকুলেট করে একটি View এ রাখা, যাতে ফ্রন্টএন্ড থেকে শুধু একটি কুয়েরি করলেই সব ডেটা পাওয়া যায়।
 
 ```sql
 CREATE VIEW business_dashboard AS
-SELECT 
+SELECT
     (SELECT COUNT(*) FROM orders WHERE DATE(order_date) = CURDATE()) as today_orders,
     (SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE DATE(order_date) = CURDATE()) as today_revenue,
     (SELECT COUNT(*) FROM products WHERE stock_quantity < 10) as low_stock_items;
@@ -161,7 +166,8 @@ SELECT
 SELECT * FROM business_dashboard;
 
 ```
-## **63. What is a materialized view?**
+
+## 69. What is a materialized view?
 
 **Materialized View** হল একটি view যার result set physically stored থাকে database এ। Regular view এর মতো এটি virtual নয়, বরং actual data store করে এবং periodic refresh করা হয় performance improvement এর জন্য।
 
@@ -179,14 +185,14 @@ SELECT * FROM business_dashboard;
 
 ### Basic Materialized View Creation:
 
-#### **1. Creating a Materialized View:**
+#### 1. Creating a Materialized View:
 
 ধরা যাক, আমাদের মিলিয়ন মিলিয়ন সেলস রেকর্ড আছে। আমরা মাস-ভিত্তিক একটি রিপোর্ট তৈরি করতে চাই।
 
 ```sql
 -- Creating the Materialized View
 CREATE MATERIALIZED VIEW monthly_sales_summary AS
-SELECT 
+SELECT
     DATE_TRUNC('month', order_date) as sales_month,
     d.department_name,
     COUNT(s.order_id) as total_orders,
@@ -201,7 +207,7 @@ SELECT * FROM monthly_sales_summary WHERE department_name = 'Electronics';
 
 ```
 
-#### **2. Refreshing the Data (ডেটা আপডেট করা):**
+#### 2. Refreshing the Data (ডেটা আপডেট করা):
 
 যেহেতু Materialized View ফিজিক্যাল ডেটা স্টোর করে, তাই মূল টেবিলে (sales) নতুন ডেটা আসলে ভিউটি নিজে নিজে আপডেট হয় না (যতক্ষণ না আপনি ইনস্ট্রাকশন দিচ্ছেন)। একে আপডেট করতে হয়:
 
@@ -209,22 +215,26 @@ SELECT * FROM monthly_sales_summary WHERE department_name = 'Electronics';
 -- Manual refresh (সব ডেটা নতুন করে ক্যালকুলেট করে রিপ্লেস করবে)
 REFRESH MATERIALIZED VIEW monthly_sales_summary;
 
--- Concurrent Refresh (ভিউ লক না করেই ব্যাকগ্রাউন্ডে আপডেট করবে, তবে এর জন্য ইনডেক্স থাকতে হবে)
+-- Concurrent Refresh (refresh চলাকালীন SELECT ব্লক হয় না; তবে এটি background/async নয়,
+-- view আগে থেকে populated থাকতে হবে এবং UNIQUE ইনডেক্স থাকতে হবে)
 REFRESH MATERIALIZED VIEW CONCURRENTLY monthly_sales_summary;
 
 ```
-* **Data Staleness (পুরোনো ডেটা):** Refresh করার আগ পর্যন্ত আপনি পুরোনো ডেটাই দেখতে পাবেন। রিয়েল-টাইম ট্রানজেকশনের (যেমন: ব্যাংকিং ব্যালেন্স চেক) জন্য এটি উপযুক্ত নয়।
-* **Storage Space:** যেহেতু এটি ফিজিক্যালি ডেটা স্টোর করে, তাই সাধারণ ভিউয়ের তুলনায় এটি ডাটাবেজে স্টোরেজ স্পেস দখল করে।
-* **MySQL Support:** আপনি যদি **MySQL** ব্যবহার করে থাকেন, তবে জেনে রাখা ভালো যে MySQL-এ সরাসরি (Native) `CREATE MATERIALIZED VIEW` কমান্ড নেই। MySQL-এ একটি সাধারণ টেবিল তৈরি করে Stored Procedures, Triggers অথবা Events (Cron jobs) এর মাধ্যমে ডেটা ইনসার্ট/আপডেট করে Materialized View-এর কনসেপ্টটি ইমপ্লিমেন্ট করতে হয়
+
+- **Data Staleness (পুরোনো ডেটা):** Refresh করার আগ পর্যন্ত আপনি পুরোনো ডেটাই দেখতে পাবেন। রিয়েল-টাইম ট্রানজেকশনের (যেমন: ব্যাংকিং ব্যালেন্স চেক) জন্য এটি উপযুক্ত নয়।
+- **Storage Space:** যেহেতু এটি ফিজিক্যালি ডেটা স্টোর করে, তাই সাধারণ ভিউয়ের তুলনায় এটি ডাটাবেজে স্টোরেজ স্পেস দখল করে।
+- **MySQL Support:** আপনি যদি **MySQL** ব্যবহার করে থাকেন, তবে জেনে রাখা ভালো যে MySQL-এ সরাসরি (Native) `CREATE MATERIALIZED VIEW` কমান্ড নেই। MySQL-এ একটি সাধারণ টেবিল তৈরি করে Stored Procedures, Triggers অথবা Events (Cron jobs) এর মাধ্যমে ডেটা ইনসার্ট/আপডেট করে Materialized View-এর কনসেপ্টটি ইমপ্লিমেন্ট করতে হয়
 
 ### When to Use Materialized Views:
 
-#### **Good Use Cases:**
+#### Good Use Cases:
+
 - **Performance Optimization:** বড় বড় ডেটাবেজে মিলিয়ন মিলিয়ন রো (Rows) এর ওপর JOIN বা GROUP BY চালানো অনেক সময়সাপেক্ষ। Materialized View এই ক্যালকুলেশন আগে থেকেই করে রাখে বলে রিপোর্ট বা ড্যাশবোর্ড লোড হতে সময় লাগে না।
 - **Reduced Database Load:** একই ভারী কুয়েরি বারবার রান না করে, সেভ করা রেজাল্ট দেখায় বলে ডাটাবেজ সার্ভারের ওপর প্রসেসিং লোড অনেক কমে যায়।
 - **Data Warehousing & Analytics:** হিস্টোরিক্যাল ডেটা অ্যানালাইসিস এবং রিপোর্টিংয়ের জন্য এটি সবচেয়ে বেশি ব্যবহৃত হয়।
 
-#### **Avoid When:**
+#### Avoid When:
+
 - Data changes very frequently (refresh overhead)
 - Storage space is limited
 - Real-time accuracy is critical
